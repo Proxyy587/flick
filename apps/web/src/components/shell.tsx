@@ -23,7 +23,7 @@ export function Shell({ children }: { children: ReactNode }) {
     // Desktop: the quick launcher asks this window to open a page.
     let un: (() => void) | undefined;
     void desktop()?.core.invoke("debug_report", { msg: `shell mounted at ${location.pathname}` });
-    void desktop()?.event.listen("self-test", () => { void runSelfTest(); });
+    void desktop()?.event.listen<string | null>("self-test", (e) => { void runSelfTest(e.payload); });
     void desktop()?.event.listen<string>("open-route", (e) => { if (typeof e.payload === "string" && e.payload.startsWith("/")) router.push(e.payload); }).then((f) => { un = f; });
     return () => un?.();
   }, [router]);
@@ -40,12 +40,12 @@ export function Shell({ children }: { children: ReactNode }) {
       <div className="shell">
         {menu && <div className="drawer-scrim" onClick={() => setMenu(false)} />}
         <aside className="sidebar" data-open={menu} aria-label="Sidebar">
-          <Link href="/" className="brand" aria-label="Gizmobit home"><Sprite size={32} state="idle" /><b>gizmobit</b></Link>
+          <Link href="/home/" className="brand" aria-label="Gizmobit home"><Sprite size={32} state="idle" /><b>gizmobit</b></Link>
           <button className="search-field" onClick={() => setPal(true)} aria-label="Search tools">
             <PixelIcon name="search" size={24} /><span>Search tools</span><kbd className="kbd">{mod}</kbd><kbd className="kbd">K</kbd>
           </button>
           <nav className="nav" aria-label="Main">
-            <Link href="/" aria-current={cur("/")}><PixelIcon name="home" />Home</Link>
+            <Link href="/home/" aria-current={cur("/home")}><PixelIcon name="home" />Home</Link>
             <Link href="/tools/" aria-current={path === "/tools/" || path === "/tools" ? "page" : undefined}><PixelIcon name="grid" />All tools<span className="count">{tools.length}</span></Link>
             <Link href="/workflows/" aria-current={cur("/workflows")}><PixelIcon name="flow" />Workflows</Link>
             <Link href="/favorites/" aria-current={cur("/favorites")}><PixelIcon name="star" />Favorites</Link>

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Pixelify_Sans } from "next/font/google";
 import "../styles/globals.css";
+import { ActionsHost } from "@/components/actions-host";
 
 const geist = Geist({ subsets: ["latin"], variable: "--gb-geist", display: "swap" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--gb-geist-mono", display: "swap" });
@@ -18,7 +19,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${geist.variable} ${mono.variable} ${pixel.variable}`} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
-      <body>{children}</body>
+      <body><ActionsHost>{children}</ActionsHost></body>
     </html>
   );
 }

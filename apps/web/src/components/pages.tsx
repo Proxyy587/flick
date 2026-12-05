@@ -51,7 +51,10 @@ export function SavedList({ kind }: { kind: "favorites" | "recent" }) {
 export function Settings() {
   const theme = themeStore.use(), motion = motionStore.use();
   const Seg = <T extends string>({ value, opts, set }: { value: T; opts: [T, string][]; set: (v: T) => void }) => <div className="seg" role="group">{opts.map(([v, l]) => <button key={v} aria-pressed={value === v} onClick={() => { set(v); applyTheme(); }}>{l}</button>)}</div>;
-  const [confirm, setConfirm] = useState(false), [isDesktop, setIsDesktop] = useState(false), [mac, setMac] = useState(false);
+  const [confirm, setConfirm] = useState(false), [isDesktop, setIsDesktop] = useState(false), [mac, setMac] = useState(false), [ctxMsg, setCtxMsg] = useState<string | null>(null), [dock, setDock] = useState(true);
+  useEffect(() => { try { setDock(localStorage.getItem("gb:dock:v1") !== "off"); } catch { /* default on */ } }, []);
+  const toggleDock = (on: boolean) => { setDock(on); try { localStorage.setItem("gb:dock:v1", on ? "on" : "off"); } catch { /* ignore */ } void desktop()?.core.invoke("set_dock_enabled", { enabled: on }); };
+  const installCtx = async () => { try { setCtxMsg(await desktop()!.core.invoke<string>("install_context_actions")); } catch (e) { setCtxMsg(String(e)); } };
   useEffect(() => { setIsDesktop(!!desktop()); setMac(/Mac/.test(navigator.platform)); }, []);
   return (
     <div className="page stack gap-5">
@@ -61,6 +64,11 @@ export function Settings() {
         <div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 600 }}>Motion</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Reduced motion swaps movement for simple fades.</div></div><Seg value={motion} set={(v) => motionStore.set(v)} opts={[["system", "System"], ["reduced", "Reduced"], ["full", "Full"]]} /></div>
       </section>
       {isDesktop && <section className="card stack gap-3"><div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 600 }}>Quick launcher</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Opens a search box from anywhere. The shortcut is fixed in this beta.</div></div><span className="row-flex gap-2"><kbd className="kbd">{mac ? "⌘" : "Ctrl"}</kbd><kbd className="kbd">Shift</kbd><kbd className="kbd">Space</kbd></span></div></section>}
+      {isDesktop && <section className="card stack gap-4">
+        <div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 600 }}>Edge dock</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>A thin tab on the right edge of your screen. Drag any file onto it and the wheel opens.</div></div><button role="switch" aria-checked={dock} className="switch" aria-label="Edge dock" onClick={() => toggleDock(!dock)} /></div>
+        <div className="row-flex between gap-4 wrap"><div style={{ maxWidth: 440 }}><div style={{ fontWeight: 600 }}>Right-click actions</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>{mac ? "Adds Compress, Convert, Crop and more to Finder’s Quick Actions menu." : "Adds entries to your file manager’s right-click menu (Windows entries come with the installer)."} Beta: not yet tested by hand.</div></div><button className="btn btn-secondary" onClick={installCtx}>Add to my file manager</button></div>
+        {ctxMsg && <div className="notice" role="status"><span>{ctxMsg}</span></div>}
+      </section>}
       <section className="card stack gap-3">
         <div style={{ fontWeight: 600 }}>Your data</div>
         <p className="muted" style={{ fontSize: "var(--t-sm)" }}>Favorites, recent tools, saved workflows and these settings are stored in this browser only. Files you open are processed in memory and are never saved or sent anywhere.</p>

@@ -13,8 +13,13 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "label": "main", "title": "Gizmobit", "url": "/",
-        "width": 1200, "height": 820, "minWidth": 760, "minHeight": 560,
+        "label": "main",
+        "title": "Gizmobit",
+        "url": "/home/",
+        "width": 1200,
+        "height": 820,
+        "minWidth": 760,
+        "minHeight": 560,
         "dragDropEnabled": false
       }
     ],
@@ -27,6 +32,57 @@
     "targets": "all",
     "category": "Utility",
     "shortDescription": "Free, open-source file, image, PDF and developer tools.",
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"]
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "fileAssociations": [
+      {
+        "ext": [
+          "png",
+          "jpg",
+          "jpeg",
+          "webp",
+          "gif",
+          "bmp"
+        ],
+        "name": "Image",
+        "role": "Viewer",
+        "mimeType": "image/*"
+      },
+      {
+        "ext": [
+          "pdf"
+        ],
+        "name": "PDF",
+        "role": "Viewer",
+        "mimeType": "application/pdf"
+      },
+      {
+        "ext": [
+          "json",
+          "csv"
+        ],
+        "name": "Data",
+        "role": "Viewer"
+      }
+    ],
+    "windows": {
+      "nsis": {
+        "installerHooks": "installer-hooks.nsh"
+      }
+    }
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": [
+          "gizmobit"
+        ]
+      }
+    }
   }
 }

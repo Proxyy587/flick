@@ -1,6 +1,13 @@
 # Changelog
 ## [Unreleased]
 ### Added
+- Landing page with a live demo that runs the real tools; halftone art sections.
+- Action wheel: appears on file drag, per-file-type moves, sub-wheel, keyboard control, chaining ("Keep going").
+- Editors: compress (live size), visual crop, add background (live preview), generic options; dithered image reveal and progress.
+- Tools: Add Background, PDF to text, PDF to images (51 total).
+- Desktop: edge dock, deep link, "Open with", single instance, allowlisted file read, save next to original, Finder/Linux right-click installers, Windows installer hooks.
+### Fixed
+- `"bytes" in file` is true for real Files in new browsers (Blob.bytes); pdf.js hijacked the tool worker's message channel; runner ignored-foreign-message hardening; desktop main window opened the landing page.
 - 48 tools: developer, text, security, utilities, PDF, files, images (all with tests).
 - Content-based file detection and a universal drop that offers only tools that accept the file.
 - Pixel-inspired design system: tokens, light/dark, pixel icon set, mascot, ordered-dither divider.

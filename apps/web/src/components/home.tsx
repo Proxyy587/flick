@@ -7,6 +7,7 @@ import { registry } from "@gizmobit/tools";
 import { PixelIcon, Sprite, Dither, type SpriteState } from "./pixel";
 import { DropZone } from "./dropzone";
 import { useApp } from "./app";
+import { useActions } from "./actions-host";
 import { CATEGORY_META, QUICK_ACTIONS, categories, counts, getTool, tools, toolIcon } from "@/lib/catalog";
 import { readFiles, setPending } from "@/lib/files";
 import { favoritesStore, recentStore } from "@/lib/store";
@@ -23,6 +24,7 @@ export function ToolList({ ids }: { ids: string[] }) {
 export function Home() {
   const router = useRouter();
   const { openPalette } = useApp();
+  const { offer } = useActions();
   const [q, setQ] = useState(""), [state, setState] = useState<SpriteState>("idle");
   const [dropped, setDropped] = useState<{ files: File[]; det: Detected; matches: ToolDefinition[]; note?: string } | null>(null);
   const recent = recentStore.use(), favs = favoritesStore.use();
@@ -72,7 +74,7 @@ export function Home() {
               : <div className="empty" style={{ padding: "var(--s-5)" }}><h3>No tool for this one yet</h3><p>We can’t do anything useful with {kindLabel[dropped.det.kind]?.toLowerCase()} files. Try “File Inspector” to see what it contains.</p><Link className="btn btn-secondary" href="/tools/file-inspector/" onClick={async () => { setPending((await readFiles(dropped.files)).files); }}>Open File Inspector</Link></div>}
           </div>
         ) : (
-          <DropZone onFiles={onFiles} hint="We read what it is and show only the tools that can open it.">
+          <DropZone onFiles={(f) => offer(f)} hint="A wheel of moves for that file opens. You can also drag a file anywhere on this page.">
             <div className="typebar">{TYPES.map((t) => <span className="chip" key={t}>{t}</span>)}</div>
           </DropZone>
         )}

@@ -7,15 +7,18 @@
     "build": "next build",
     "start": "npx serve out -l 3100",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "prebuild": "node scripts/copy-pdfjs-fonts.mjs",
+    "predev": "node scripts/copy-pdfjs-fonts.mjs"
   },
   "dependencies": {
     "@gizmobit/core": "workspace:*",
     "@gizmobit/tools": "workspace:*",
+    "@gizmobit/workflows": "workspace:*",
     "next": "^16.5.0",
+    "pdf-lib": "^1.17.1",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "@gizmobit/workflows": "workspace:*"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

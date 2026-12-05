@@ -1,6 +1,10 @@
 # Desktop notes
 | Feature | Status |
 | --- | --- |
+| Edge dock | A thin tab on the right screen edge (toggle in Settings). Dragging a file onto it opens the wheel; dropping on a move runs it in the main window. **Never dragged by hand** (OS drag cannot be automated here); Wayland may not deliver drags to a thin always-on-top window. |
+| Right-click actions | macOS: 7 Finder Quick Actions installed from Settings (generated files are lint-checked and their shell body is round-trip tested on awkward file names). Linux: Nautilus scripts + KDE service menu. Windows: registry entries from the installer (`installer-hooks.nsh`). **None has been clicked in a real file manager.** |
+| Open with / deep link / command line | `gizmobit --action compress a.png b.png`, `gizmobit://act?action=…&path=…`, and file associations (images, PDF, JSON, CSV). Verified from the command line on macOS; the rest unverified. |
+| Save next to original | Results are written beside the source as `name.ext`, then `name (2).ext`; never overwrites. Only files that arrived through the routes above can be read or written beside (allowlist). Verified. |
 | Global quick launcher | `Cmd+Shift+Space` (macOS), `Ctrl+Shift+Space` (Windows/Linux). Fixed in beta. If another app owns the shortcut, the app still starts and logs a warning. |
 | Native save dialog | Yes (dialog + fs plugins; write only to the picked path). |
 | Native open / drag-and-drop | Standard file inputs and HTML5 drop (Tauri's own drop interception is turned off so the web drop zone works). |

@@ -31,3 +31,10 @@ export const platform: Platform = {
   },
   async copyText(text) { await navigator.clipboard.writeText(text); },
 };
+
+/** Desktop: forward uncaught frontend errors to the host's stderr so a blank window is diagnosable. */
+if (typeof window !== "undefined" && tauri()) {
+  const send = (m: string) => { void tauri()!.core.invoke("debug_report", { msg: `ERROR ${m}`.slice(0, 600) }); };
+  window.addEventListener("error", (e) => send(`${e.message} @ ${e.filename}:${e.lineno}`));
+  window.addEventListener("unhandledrejection", (e) => send(`unhandled ${(e.reason as Error)?.stack ?? String(e.reason)}`));
+}

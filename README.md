@@ -3,17 +3,18 @@
 Free, open-source toolbox for images, PDFs, code and text. Drop a file, get it done.
 Runs in the browser and as a native app on macOS, Windows and Linux. Files are processed on your device.
 
-> **Beta.** 48 tools work today and every one has tests. The roadmap in [`docs/TOOL_ROADMAP.md`](docs/TOOL_ROADMAP.md) is much longer; nothing on it is shown in the app until it works.
+> **Beta.** 51 tools work today and every one has tests. The roadmap in [`docs/TOOL_ROADMAP.md`](docs/TOOL_ROADMAP.md) is much longer; nothing on it is shown in the app until it works.
 
 ## What you get
-- **Universal drop.** Drop any file; Gizmobit reads its *contents* (not the extension) and lists only tools that can open it.
+- **The wheel.** Drag any file over the window and a wheel of moves opens at your cursor (Compress, Convert, Crop, Add BG, Split, To text…). Drop on a move to run it, or drop anywhere and click. Keys 1–9 and arrows work too. The moves depend on what the file really is (read from its contents, not its name).
+- **Desktop, no hunting for the app.** Edge dock (drag a file to the screen edge), global launcher, Finder/file-manager right-click actions, "Open with", and results saved next to the original.
 - **⌘K / Ctrl+K** command palette, favorites, recent tools.
 - **Workflows.** Chain tools (resize → compress → WebP), save, duplicate, import, export, share by link.
 - **Desktop app** (Tauri 2): global quick launcher (`Cmd/Ctrl+Shift+Space`), native save dialogs, tray icon, works offline.
 - **Local-first.** No uploads, no accounts, no analytics in the beta. Every tool declares whether it runs locally.
 
-## Tools (48)
-Developer & data: JSON formatter, JSON⇄CSV, CSV→JSON, YAML⇄JSON, Base64, URL encode, HTML entities, UUID (v4/v7), hashes, JWT decoder, regex tester, timestamp converter, text diff, number bases · Text: case converter, slugs, word counter, sort/dedupe/clean/reverse lines, find & replace, extract emails/URLs · Security: password and key generators, AES-GCM text encrypt/decrypt · Images: compress, resize, convert, crop, rotate/flip, palette, metadata (strip EXIF/GPS) · PDF: merge, split, extract, rotate, reorder, metadata · Files: checksum, inspector, batch rename, ZIP · Design/utility: colour converter, aspect ratio, unit converter.
+## Tools (51)
+Developer & data: JSON formatter, JSON⇄CSV, CSV→JSON, YAML⇄JSON, Base64, URL encode, HTML entities, UUID (v4/v7), hashes, JWT decoder, regex tester, timestamp converter, text diff, number bases · Text: case converter, slugs, word counter, sort/dedupe/clean/reverse lines, find & replace, extract emails/URLs · Security: password and key generators, AES-GCM text encrypt/decrypt · Images: compress, resize, convert, crop, rotate/flip, add background, palette, metadata (strip EXIF/GPS) · PDF: merge, split, extract, rotate, reorder, metadata, to text, to images · Files: checksum, inspector, batch rename, ZIP · Design/utility: colour converter, aspect ratio, unit converter.
 
 ## Run it
 ```sh

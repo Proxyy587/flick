@@ -6,7 +6,7 @@ import { desktop } from "./platform";
 const violations: string[] = [];
 if (typeof document !== "undefined") document.addEventListener("securitypolicyviolation", (e) => violations.push(`${e.violatedDirective} ${e.blockedURI}`));
 
-export async function runSelfTest() {
+export async function runSelfTest(file?: string | null) {
   const t = desktop();
   if (!t) return;
   const out: Record<string, unknown> = { path: location.pathname, ua: navigator.userAgent.replace(/^Mozilla\/5.0 /, "") };
@@ -32,6 +32,16 @@ export async function runSelfTest() {
     const meta = await runTool("image-metadata", { files: [file] }, { strip: true }).promise;
     out.tool_image_metadata_strip = meta.files?.[0]?.name;
   } catch (e) { out.tool_image_error = (e as Error).message; }
+  if (file) {   // the real host pipeline: allowlisted read, a tool run, a save beside the original
+    try {
+      const { readHostFile, saveNextTo } = await import("./desktop");
+      const f = await readHostFile(file); out.host_read = `${f.name} ${f.size}B ${f.type}`;
+      const r = await runTool("image-compressor", { files: [f] }, { quality: 70, format: "image/jpeg", maxWidth: 0 }).promise;
+      const o = r.files![0]!; out.host_saved_next_to = await saveNextTo(file, o.name, o.bytes);
+      out.host_second_save = await saveNextTo(file, o.name, o.bytes);   // collision-safe: must get a different name
+      try { await readHostFile("/etc/hosts"); out.host_reads_unlisted = "YES (BAD)"; } catch (e) { out.host_reads_unlisted = `refused: ${typeof e === "string" ? e : (e as Error).message}`; }
+    } catch (e) { out.host_error = typeof e === "string" ? e : (e as Error).message; }
+  }
   out.web_crypto_subtle = typeof crypto?.subtle?.digest === "function";
   out.fonts_loaded = document.fonts ? [...document.fonts].filter((f) => f.status === "loaded").length : "n/a";
   out.csp_violations = violations.length ? violations : 0;

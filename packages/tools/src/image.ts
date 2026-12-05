@@ -187,4 +187,47 @@ export const imageMetadata = defineTool({
   },
 });
 
-export const imageTools = [imageCompressor, imageResizer, imageConverter, imageCropper, imageRotate, colorPalette, imageMetadata];
+export const BACKDROPS: Record<string, { label: string; stops: string[] }> = {
+  sunset: { label: "Sunset", stops: ["#ff9a8b", "#ff6a88", "#ffbf69"] }, dawn: { label: "Dawn", stops: ["#f6d365", "#fda085"] },
+  candy: { label: "Candy", stops: ["#f093fb", "#f5576c"] }, ocean: { label: "Ocean", stops: ["#4facfe", "#00f2fe"] },
+  mint: { label: "Mint", stops: ["#84fab0", "#8fd3f4"] }, dusk: { label: "Dusk", stops: ["#667eea", "#764ba2"] },
+  peach: { label: "Peach", stops: ["#fbc2eb", "#a6c1ee"] }, night: { label: "Night", stops: ["#232526", "#414345"] },
+  paper: { label: "Paper", stops: ["#f6f4ef"] }, sun: { label: "Sun", stops: ["#f2c14e"] }, lime: { label: "Lime", stops: ["#a3cf4f"] },
+  green: { label: "Green", stops: ["#4f9d69"] }, teal: { label: "Teal", stops: ["#3b9c94"] }, sky: { label: "Sky", stops: ["#6bcbe0"] },
+  blue: { label: "Blue", stops: ["#3b5bdb"] }, navy: { label: "Navy", stops: ["#1f2a44"] }, violet: { label: "Violet", stops: ["#6741d9"] }, ink: { label: "Ink", stops: ["#1d1a16"] },
+};
+export const imageBackground = defineTool({
+  id: "image-background", name: "Add Background", category: "images", alsoIn: ["design", "social"],
+  description: "Put a picture or screenshot on a gradient or solid backdrop with padding, rounded corners and a shadow.", keywords: ["background", "backdrop", "gradient", "screenshot", "mockup", "padding", "rounded", "shadow", "frame"],
+  accepts: { ...IMG, max: 20 }, processing: "local", needsBrowser: true,
+  options: [
+    { kind: "select", key: "background", label: "Background", default: "sunset", options: Object.entries(BACKDROPS).map(([value, b]) => ({ value, label: b.label })) },
+    { kind: "number", key: "padding", label: "Padding (px)", default: 120, min: 0, max: 600 },
+    { kind: "number", key: "radius", label: "Corners (px)", default: 40, min: 0, max: 400 },
+    { kind: "number", key: "shadow", label: "Shadow (px)", default: 40, min: 0, max: 200 },
+    { kind: "select", key: "ratio", label: "Shape", default: "auto", options: [{ value: "auto", label: "Auto" }, { value: "1:1", label: "1:1" }, { value: "16:9", label: "16:9" }, { value: "4:5", label: "4:5" }] },
+    { kind: "number", key: "scale", label: "Output scale (1 = full size)", default: 1, min: 0.1, max: 2, step: 0.1 },
+  ],
+  async run(input, o, ctx) {
+    const b = BACKDROPS[optS(o, "background")] ?? BACKDROPS.sunset!, sc = Math.min(2, Math.max(0.1, optN(o, "scale") || 1));
+    const pad = Math.max(0, optN(o, "padding")) * sc, rad = Math.max(0, optN(o, "radius")) * sc, sh = Math.max(0, optN(o, "shadow")) * sc;
+    const r = await each(input, ctx, async (f, bmp) => {
+      const cw = Math.round(bmp.width * sc), ch = Math.round(bmp.height * sc);
+      let W = cw + pad * 2, H = ch + pad * 2;
+      if (optS(o, "ratio") !== "auto") { const [x, y] = optS(o, "ratio").split(":").map(Number), t = x! / y!; if (W / H > t) H = W / t; else W = H * t; }
+      W = Math.round(W); H = Math.round(H);
+      if (W * H > MAX_PIXELS) throw new ToolError("That would be larger than 100 megapixels. Reduce the padding or scale.");
+      const c = new OffscreenCanvas(W, H), g = c.getContext("2d")!;
+      const grad = b.stops.length === 1 ? b.stops[0]! : (() => { const lg = g.createLinearGradient(0, 0, W, H); b.stops.forEach((s, i) => lg.addColorStop(i / (b.stops.length - 1), s)); return lg; })();
+      g.fillStyle = grad; g.fillRect(0, 0, W, H);
+      const x = (W - cw) / 2, y = (H - ch) / 2, rr = Math.min(rad, cw / 2, ch / 2);
+      const path = () => { g.beginPath(); g.roundRect(x, y, cw, ch, rr); };
+      if (sh > 0) { g.save(); g.shadowColor = "rgba(0,0,0,0.35)"; g.shadowBlur = sh; g.shadowOffsetY = sh / 3; g.fillStyle = "#000"; path(); g.fill(); g.restore(); }
+      g.save(); path(); g.clip(); g.imageSmoothingQuality = "high"; g.drawImage(bmp, x, y, cw, ch); g.restore();
+      return { name: `${stem(f.name)}-background.png`, mime: "image/png", bytes: await encode(c, "image/png", 1) };
+    });
+    return result(r);
+  },
+});
+
+export const imageTools = [imageBackground, imageCompressor, imageResizer, imageConverter, imageCropper, imageRotate, colorPalette, imageMetadata];

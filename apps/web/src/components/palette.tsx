@@ -10,7 +10,7 @@ import type { IconName } from "@/lib/pixel-icons";
 
 interface Item { key: string; label: string; hint: string; icon: IconName; href: string; group: string }
 const NAV: Item[] = [
-  { key: "nav-home", label: "Home", hint: "Go to", icon: "home", href: "/", group: "Go to" },
+  { key: "nav-home", label: "Home", hint: "Go to", icon: "home", href: "/home/", group: "Go to" },
   { key: "nav-all", label: "All tools", hint: "Go to", icon: "grid", href: "/tools/", group: "Go to" },
   { key: "nav-flow", label: "Workflows", hint: "Go to", icon: "flow", href: "/workflows/", group: "Go to" },
   { key: "nav-fav", label: "Favorites", hint: "Go to", icon: "star", href: "/favorites/", group: "Go to" },

@@ -1,16 +1,18 @@
 //! Gizmobit desktop shell. All tool logic lives in the web frontend (shared with the website);
 //! this crate only adds what a browser cannot do: a global shortcut, a quick-launcher window,
 //! a tray icon, and native save dialogs.
+mod context;
+mod files;
 use tauri::{
     menu::{Menu, MenuItem},
     tray::TrayIconBuilder,
-    AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent,
+    AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent,
 };
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
 const LAUNCHER: &str = "launcher";
 
-fn show_main(app: &AppHandle) {
+pub(crate) fn show_main(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.show();
         let _ = w.unminimize();
@@ -55,13 +57,57 @@ fn open_route(app: AppHandle, href: String) {
     let _ = app.emit_to("main", "open-route", href);
 }
 
+const DOCK: &str = "dock";
+const DOCK_TAB: (f64, f64) = (14.0, 260.0);
+const DOCK_OPEN: (f64, f64) = (460.0, 460.0);
+
+fn place_dock(app: &AppHandle, expanded: bool) {
+    let Some(w) = app.get_webview_window(DOCK) else { return };
+    let Ok(Some(m)) = w.current_monitor().or_else(|_| app.primary_monitor()) else { return };
+    let sf = m.scale_factor(); let (mw, mh) = (m.size().width as f64 / sf, m.size().height as f64 / sf);
+    let (mx, my) = (m.position().x as f64 / sf, m.position().y as f64 / sf);
+    let (dw, dh) = if expanded { DOCK_OPEN } else { DOCK_TAB };
+    let _ = w.set_size(LogicalSize::new(dw, dh));
+    let _ = w.set_position(LogicalPosition::new(mx + mw - dw, my + (mh - dh) / 2.0));
+}
+
+/// The dock is a thin tab on the screen edge. Dragging a file onto it expands it into the wheel.
+#[tauri::command]
+fn dock_expand(app: AppHandle, expanded: bool) { place_dock(&app, expanded); }
+
+#[tauri::command]
+fn set_dock_enabled(app: AppHandle, enabled: bool) {
+    if let Some(w) = app.get_webview_window(DOCK) { if enabled { place_dock(&app, false); let _ = w.show(); } else { let _ = w.hide(); } }
+}
+
+#[tauri::command]
+fn install_context_actions(app: AppHandle) -> Result<String, String> {
+    let home = app.path().home_dir().map_err(|e| e.to_string())?;
+    context::install(&home, None)
+}
+
 pub fn run() {
+    // `gizmobit --install-actions <dir>` writes the file-manager entries to <dir> and exits (used by tests and packagers).
+    let argv: Vec<String> = std::env::args().collect();
+    if let Some(i) = argv.iter().position(|a| a == "--install-actions") {
+        let dir = argv.get(i + 1).map(std::path::PathBuf::from);
+        let home = std::env::var("HOME").map(std::path::PathBuf::from).unwrap_or_default();
+        match context::install(&home, dir) { Ok(m) => { println!("{m}"); std::process::exit(0) } Err(e) => { eprintln!("{e}"); std::process::exit(1) } }
+    }
+
     // Cmd/Ctrl + Shift + Space. Fixed in the beta; see docs/DESKTOP.md.
     let shortcut = Shortcut::new(Some(Modifiers::SUPER | Modifiers::SHIFT), Code::Space);
     #[cfg(not(target_os = "macos"))]
     let shortcut = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::Space);
 
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
+        .manage(files::Allowed::default())
+        .manage(files::Pending::default())
+        .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+            let (paths, action) = files::parse_args(&argv);
+            if paths.is_empty() { show_main(app); } else { files::deliver(app, paths, action); }
+        }))
+        .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(
@@ -73,7 +119,7 @@ pub fn run() {
                 })
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![hide_launcher, open_route, debug_report])
+        .invoke_handler(tauri::generate_handler![hide_launcher, open_route, debug_report, files::take_pending, files::open_files, files::read_file, files::save_next_to, dock_expand, set_dock_enabled, install_context_actions])
         .setup(move |app| {
             // Created hidden at start so the shortcut feels instant.
             let launcher = WebviewWindowBuilder::new(app, LAUNCHER, WebviewUrl::App("launcher/".into()))
@@ -98,12 +144,34 @@ pub fn run() {
                 eprintln!("gizmobit: could not register the launcher shortcut: {e}");
             }
 
+            // Edge dock: a thin always-on-top tab that turns into the wheel when a file is dragged onto it.
+            if std::env::var("GIZMOBIT_NO_DOCK").is_err() {
+                let dock = WebviewWindowBuilder::new(app, DOCK, WebviewUrl::App("dock/".into()))
+                    .title("Gizmobit dock").inner_size(DOCK_TAB.0, DOCK_TAB.1).resizable(false).decorations(false)
+                    .always_on_top(true).skip_taskbar(true).focused(false).shadow(false).visible(true).build()?;
+                let _ = dock.set_ignore_cursor_events(false);
+                place_dock(app.handle(), false);
+            }
+
+            // Files from deep links (Finder actions) and from the command line this instance was started with.
+            {
+                use tauri_plugin_deep_link::DeepLinkExt;
+                let h = app.handle().clone();
+                app.deep_link().on_open_url(move |e| {
+                    let (mut paths, mut action) = (vec![], None);
+                    for u in e.urls() { if let Some((a, p)) = files::parse_url(u.as_str()) { paths.push(p); if a.is_some() { action = a; } } }
+                    files::deliver(&h, paths, action);
+                });
+            }
+            let (paths, action) = files::parse_args(&std::env::args().collect::<Vec<_>>());
+            if !paths.is_empty() { files::deliver(app.handle(), paths, action); }
+
             // Opt-in smoke test of the real webview: the frontend runs checks and reports via debug_report.
             if std::env::var("GIZMOBIT_SELFTEST").is_ok() {
                 let h = app.handle().clone();
                 std::thread::spawn(move || {
                     std::thread::sleep(std::time::Duration::from_secs(4));
-                    let _ = h.emit_to("main", "self-test", ());
+                    let _ = h.emit_to("main", "self-test", std::env::var("GIZMOBIT_SELFTEST_FILE").ok());
                 });
             }
 
@@ -139,6 +207,17 @@ pub fn run() {
             #[cfg(not(any(target_os = "macos", target_os = "windows")))]
             let _ = (window, event);
         })
-        .run(tauri::generate_context!())
-        .expect("error while running Gizmobit");
+        .build(tauri::generate_context!())
+        .expect("error while building Gizmobit");
+
+    app.run(|handle, event| {
+        // macOS "Open with Gizmobit" / drop on the Dock icon
+        #[cfg(target_os = "macos")]
+        if let tauri::RunEvent::Opened { urls } = &event {
+            let paths: Vec<std::path::PathBuf> = urls.iter().filter_map(|u| files::parse_url(u.as_str()).map(|(_, p)| p)).collect();
+            files::deliver(handle, paths, None);
+        }
+        #[cfg(not(target_os = "macos"))]
+        let _ = (handle, event);
+    });
 }
