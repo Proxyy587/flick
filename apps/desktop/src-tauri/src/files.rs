@@ -15,24 +15,35 @@ pub struct Delivery { pub paths: Vec<String>, pub action: Option<String> }
 pub const MAX_BYTES: u64 = 512 * 1024 * 1024;
 pub const ACTIONS: &[&str] = &["wheel", "compress", "to-jpg", "to-png", "to-webp", "crop", "resize", "background", "metadata", "rotate", "split", "to-txt", "merge", "zip", "inspect", "hash"];
 
-pub fn pct_decode(s: &str) -> String {
+pub fn pct_decode(s: &str) -> String { decode(s, true) }
+/// Paths inside `file://` URLs: a `+` is a plus, not a space.
+fn pct_decode_path(s: &str) -> String { decode(s, false) }
+fn decode(s: &str, plus_is_space: bool) -> String {
     let b = s.as_bytes(); let mut out = Vec::with_capacity(b.len()); let mut i = 0;
     while i < b.len() {
         if b[i] == b'%' && i + 2 < b.len() {
             if let Some(v) = std::str::from_utf8(&b[i + 1..i + 3]).ok().and_then(|h| u8::from_str_radix(h, 16).ok()) { out.push(v); i += 3; continue; }
         }
-        out.push(if b[i] == b'+' { b' ' } else { b[i] }); i += 1;
+        out.push(if plus_is_space && b[i] == b'+' { b' ' } else { b[i] }); i += 1;
     }
     String::from_utf8_lossy(&out).into_owned()
 }
 
 /// `gizmobit://act?action=compress&path=%2FUsers%2F...` -> (action, path)
 pub fn parse_url(u: &str) -> Option<(Option<String>, PathBuf)> {
-    if let Some(rest) = u.strip_prefix("file://") { return Some((None, PathBuf::from(pct_decode(rest)))); }
+    if let Some(rest) = u.strip_prefix("file://") { return Some((None, PathBuf::from(pct_decode_path(rest)))); }
     let q = u.strip_prefix("gizmobit://")?.split_once('?')?.1;
     let (mut action, mut path) = (None, None);
     for kv in q.split('&') { if let Some((k, v)) = kv.split_once('=') { match k { "action" => action = Some(pct_decode(v)), "path" => path = Some(PathBuf::from(pct_decode(v))), _ => {} } } }
     Some((action.filter(|a| ACTIONS.contains(&a.as_str())), path?))
+}
+
+/// Moves that run the moment they arrive and write a result. A deep link can be opened by any web page, so these never run from one:
+/// the file only opens the wheel and the user picks. (Command-line arguments come from the user's own shell or installer and stay trusted.)
+pub const INSTANT_ACTIONS: &[&str] = &["to-jpg", "to-png", "to-webp"];
+/// Deep-link flavour of `parse_url`: drops actions that would run without a click.
+pub fn parse_url_untrusted(u: &str) -> Option<(Option<String>, PathBuf)> {
+    parse_url(u).map(|(a, p)| (a.filter(|x| !INSTANT_ACTIONS.contains(&x.as_str())), p))
 }
 
 /// Command-line / second-instance arguments: `--action compress /a.png /b.png`, deep-link URLs, or bare paths.
@@ -91,10 +102,15 @@ pub fn save_next_to(app: AppHandle, request: tauri::ipc::Request) -> Result<Stri
     let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else { return Err("no data".into()) };
     let dir = src.parent().ok_or("no folder")?;
     let (stem, ext) = match name.rsplit_once('.') { Some((s, e)) if !s.is_empty() => (s.to_string(), format!(".{e}")), _ => (name.clone(), String::new()) };
+    // create_new: never overwrite and never write through a symlink planted at the target name.
     let mut target = dir.join(&name); let mut i = 2;
-    while target.exists() { target = dir.join(format!("{stem} ({i}){ext}")); i += 1; }
-    fs::write(&target, bytes).map_err(|e| e.to_string())?;
-    Ok(target.to_string_lossy().into_owned())
+    loop {
+        match fs::OpenOptions::new().write(true).create_new(true).open(&target) {
+            Ok(mut f) => { use std::io::Write; f.write_all(bytes).map_err(|e| e.to_string())?; return Ok(target.to_string_lossy().into_owned()); }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => { target = dir.join(format!("{stem} ({i}){ext}")); i += 1; if i > 10_000 { return Err("too many files with that name".into()); } }
+            Err(e) => return Err(e.to_string()),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -107,6 +123,12 @@ mod tests {
         assert_eq!(parse_url("gizmobit://act?action=rm-rf&path=%2Fx").unwrap().0, None);   // unknown actions are dropped
         assert!(parse_url("https://evil.example/x").is_none()); assert!(parse_url("gizmobit://act?action=compress").is_none());
     }
+    #[test] fn deep_links_never_run_instant_moves() {
+        assert_eq!(parse_url_untrusted("gizmobit://act?action=to-jpg&path=%2Ftmp%2Fa.png").unwrap().0, None);
+        assert_eq!(parse_url_untrusted("gizmobit://act?action=compress&path=%2Ftmp%2Fa.png").unwrap().0.as_deref(), Some("compress"));
+        assert_eq!(parse_url("gizmobit://act?action=to-jpg&path=%2Ftmp%2Fa.png").unwrap().0.as_deref(), Some("to-jpg"));   // trusted callers keep it
+    }
+    #[test] fn plus_in_file_urls_is_a_plus() { assert_eq!(parse_url("file:///tmp/a+b.png").unwrap().1, PathBuf::from("/tmp/a+b.png")); }
     #[test] fn parses_argv() {
         let a = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         let (p, act) = parse_args(&a(&["gizmobit", "--action", "crop", "/a.png", "/b.png"])); assert_eq!(p.len(), 2); assert_eq!(act.as_deref(), Some("crop"));

@@ -325,7 +325,10 @@ pub fn run() {
                 // Started at login (--background) or "start hidden" is on: stay in the tray, the shortcut and wheel are ready.
                 let st = read_settings(app.handle());
                 let quiet = std::env::args().any(|a| a == "--background") || st.get("startHidden").and_then(|x| x.as_bool()).unwrap_or(false);
-                WebviewWindowBuilder::from_config(app.handle(), cfg)?.initialization_script(&host_script()).visible(!quiet).build()?;
+                WebviewWindowBuilder::from_config(app.handle(), cfg)?.initialization_script(&host_script()).visible(!quiet)
+                    // The webview only ever shows Flick's own pages; a stray link or redirect to the internet is refused.
+                    .on_navigation(|url| matches!(url.scheme(), "tauri" | "about" | "blob" | "data") || url.host_str().map_or(false, |h| h == "tauri.localhost" || (cfg!(debug_assertions) && h == "localhost")))
+                    .build()?;
                 if st.get("hideDock").and_then(|x| x.as_bool()).unwrap_or(false) { apply_dock_policy(app.handle(), true); }
             }
 
@@ -382,7 +385,7 @@ pub fn run() {
                 let h = app.handle().clone();
                 app.deep_link().on_open_url(move |e| {
                     let (mut paths, mut action) = (vec![], None);
-                    for u in e.urls() { if let Some((a, p)) = files::parse_url(u.as_str()) { paths.push(p); if a.is_some() { action = a; } } }
+                    for u in e.urls() { if let Some((a, p)) = files::parse_url_untrusted(u.as_str()) { paths.push(p); if a.is_some() { action = a; } } }
                     files::deliver(&h, paths, action);
                 });
             }
