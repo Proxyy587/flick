@@ -5,11 +5,10 @@ import type { FileInput, Options, ToolOutput } from "@gizmobit/core";
 import { PixelIcon } from "./pixel";
 import { Wheel } from "./wheel";
 import { LogoMark } from "./logo";
-import { PixelRule, Scene } from "./landing-art";
+import { PixelField, PixelRule, Scene } from "./landing-art";
 import { MacDemo, useSamples } from "./landing-demo";
 import { Reveal } from "./reveal";
-import { SpecSheet } from "./spec-sheet";
-import { DownloadSplit, FinalCta, OS, ScrollPanel, SiteFooter, SiteNav, repo, useOs, type Os } from "./marketing";
+import { DownloadSplit, Eyebrow, FinalCta, OS, ScrollPanel, SiteFooter, SiteNav, repo, useOs, type Os } from "./marketing";
 import { applyTheme } from "@/lib/store";
 import { categories, tools, toolIcon } from "@/lib/catalog";
 import { wheelFor } from "@/lib/actions";
@@ -42,6 +41,7 @@ export function StaticWheel() {
 function HowItWorks({ mac }: { mac: boolean }) {
   return (
     <Reveal as="section" className="l-sec" id="how">
+      <Eyebrow n="01" label="HOW IT WORKS" tag="3 STEPS" />
       <div className="l-feat-head"><h2 className="h2">three moves, no app to open.</h2><p className="l-p">select a file, press the shortcut, pick a move. the result lands next to the original.</p></div>
       <div className="l-how-card">
         <ol className="l-steps">
@@ -62,6 +62,7 @@ function Managers({ mac }: { mac: boolean }) {
   const [os, setOs] = useState<Os>("macos"); const m = MANAGERS[os];
   return (
     <Reveal as="section" className="l-sec" id="managers">
+      <Eyebrow n="04" label="DESKTOP" tag="FINDER · EXPLORER · FILES" />
       <div className="l-feat-head"><h2 className="h2">works in any file manager.</h2><p className="l-p">{BRAND.name} sits on top of Finder, Explorer and Files. it reaches whichever file you have selected.</p></div>
       <div className="l-how-card l-mgr">
         <div className="card l-mgr-win">
@@ -93,17 +94,18 @@ function Features() {
   const after = c?.files?.reduce((n, f) => n + f.bytes.length, 0), before = img?.size, ok = !!(after && before);
   return (
     <Reveal as="section" className="l-sec l-feat" id="tools">
+      <Eyebrow n="02" label="TOOLS" tag={`${tools.length} TOOLS · RUN LOCALLY`} />
       <div className="l-feat-head"><h2 className="h2">work with every file, not one app at a time.</h2><p className="l-p">{tools.length} tools in {categories.length} categories. These previews were produced just now, in your browser, from sample files.</p></div>
       <div className="l-feat-grid">
-        <article className="fcard"><h3>see the saving before you keep it</h3><p>compress an image and read the real before and after, in bytes.</p>
+        <article className="fcard"><div className="fcard-n mono"><span>COMPRESS</span><b>LOCAL</b></div><h3>see the saving before you keep it</h3><p>compress an image and read the real before and after, in bytes.</p>
           <div className="fcard-in"><header><span><PixelIcon name="compress" size={16} />studio-shoot-04.jpg</span><small className="mono">local</small></header>
             <div className="cmp"><div><span>before</span><b className="mono">{before ? formatBytes(before) : "…"}</b><i style={{ width: "100%" }} /></div><div><span>after</span><b className="mono">{ok ? formatBytes(after!) : "…"}</b><i className="on" style={{ width: ok ? `${Math.max(6, (after! / before!) * 100)}%` : "0%" }} /></div></div></div></article>
-        <article className="fcard"><h3>chain moves into a workflow</h3><p>save a recipe once, then run it on any batch of files.</p>
+        <article className="fcard"><div className="fcard-n mono"><span>WORKFLOW</span><b>CHAINED</b></div><h3>chain moves into a workflow</h3><p>save a recipe once, then run it on any batch of files.</p>
           <div className="fcard-in"><header><span><PixelIcon name="flow" size={16} />tidy photos</span><small className="mono">3 steps</small></header>
             <ol className="flow">{[["resize", "resize", "max 1600 px"], ["compress", "compress", "quality 70"], ["convert", "convert", "to jpg, auto"]].map(([ic, n, d], i) => <li key={n}><span className="fl-n mono">{i + 1}</span><PixelIcon name={ic as "resize"} size={16} /><b>{n}</b><small className="mono">{d}</small></li>)}</ol></div></article>
-        <article className="fcard"><h3>read and fix data in place</h3><p>format, validate and convert text and data without leaving the page.</p>
+        <article className="fcard"><div className="fcard-n mono"><span>DATA</span><b>LOCAL</b></div><h3>read and fix data in place</h3><p>format, validate and convert text and data without leaving the page.</p>
           <div className="fcard-in"><header><span><PixelIcon name="developer" size={16} />project.json</span><small className="mono">formatted</small></header><pre className="code" aria-label="Formatted JSON">{clip(j?.text, 7) || "…"}</pre></div></article>
-        <article className="fcard"><h3>split a pdf in one go</h3><p>every page becomes its own file, named and ready to save.</p>
+        <article className="fcard"><div className="fcard-n mono"><span>PDF</span><b>LOCAL</b></div><h3>split a pdf in one go</h3><p>every page becomes its own file, named and ready to save.</p>
           <div className="fcard-in"><header><span><PixelIcon name="split" size={16} />quarterly-review.pdf</span><small className="mono">{sp?.files?.length ?? "…"} files</small></header>
             <ul className="outs">{(sp?.files ?? []).slice(0, 3).map((f) => <li key={f.name}><span className="mono">{f.name}</span><small className="mono">{formatBytes(f.bytes.length)}</small></li>)}{!sp && <li><span className="mono">…</span></li>}</ul></div></article>
       </div>
@@ -117,7 +119,7 @@ function Tape() {
   const row = tools.map((t) => <span key={t.id} className="tape-i"><span className="ico" data-cat={t.category}><PixelIcon name={toolIcon(t)} size={16} /></span>{t.name.toLowerCase()}</span>);
   return (
     <section className="l-tapesec" aria-label="Every tool">
-      <div className="l-sec l-tape-head"><h2 className="h2">bring the file you already have.</h2></div>
+      <div className="l-sec l-tape-head"><Eyebrow n="03" label="FILES" tag="DETECTED BY CONTENT" /><h2 className="h2">bring the file you already have.</h2></div>
       <div className="tape" data-paused={paused} aria-hidden="true"><div className="tape-track">{row}{row}</div></div>
       <div className="l-sec l-tape-cols">
         <p>drop in a photo, a pdf, a spreadsheet export or a json blob. {BRAND.name} reads the real type, not just the name.</p>
@@ -128,7 +130,7 @@ function Tape() {
   );
 }
 
-const TRUST = [["Runs on your device", "Files are processed locally. Nothing is uploaded."], ["No account", "Open it and go. No sign-up, no email."], ["Open source", "MIT licensed, so you can check every claim."]] as const;
+const STATS = [["0", "UPLOADS", "Files are read, changed and saved on your device."], ["0", "ACCOUNTS", "Open it and go. No sign-up, no email."], [String(tools.length), "TOOLS", "Images, PDFs, data, code and text. Every one tested."], ["MIT", "LICENCE", "Open source, so you can check every claim."]] as const;
 
 export function Landing() {
   const os = useOs();
@@ -138,9 +140,9 @@ export function Landing() {
   }, []);
   const mac = os === "macos";
   return (
-    <div className="landing">
+    <div className="landing" id="main">
+      <SiteNav />
       <section className="l-hero">
-        <SiteNav />
         <div className="l-hero-in">
           <p className="l-badge">available on <b>macos</b><i>·</i><b>windows</b><i>·</i><b>linux</b><i>·</i><b>web</b></p>
           <h1 className="pixel">{BRAND.lower} a file, <LogoMark size={72} /> pick a move.</h1>
@@ -148,19 +150,20 @@ export function Landing() {
           <div className="l-cta"><DownloadSplit os={os} />{repo ? <Link className="l-btn l-btn-soft" href={repo}>star on github</Link> : <Link className="l-btn l-btn-soft" href="/home/">open on the web</Link>}</div>
           <p className="l-note">free and open source. nothing is uploaded.</p>
         </div>
-        <ScrollPanel><Scene kind="sky" /><div className="l-demo-wrap"><MacDemo /></div></ScrollPanel>
+        <div className="l-panel-wrap"><div className="l-hero-field" aria-hidden="true"><PixelField /></div><ScrollPanel><Scene kind="sky" /><div className="l-demo-wrap"><MacDemo /></div></ScrollPanel></div>
       </section>
 
       <PixelRule />
-      <Reveal as="section" className="l-sec l-trustsec" aria-label="Why it is safe">
-        <ul className="l-trust">{TRUST.map(([t, d]) => <li key={t}><PixelIcon name="check" size={14} /><div><b>{t}</b><span>{d}</span></div></li>)}</ul>
+      <Reveal as="section" className="l-sec l-trustsec" id="privacy" aria-label="Why it is safe">
+        <ul className="l-stats">{STATS.map(([big, t, d]) => <li key={t}><span className="pixel">{big}</span><b className="mono">{t}</b><small>{d}</small></li>)}</ul>
       </Reveal>
 
       <HowItWorks mac={mac} />
+      <PixelRule />
       <Features />
       <Tape />
+      <PixelRule />
       <Managers mac={mac} />
-      <SpecSheet />
 
       <FinalCta><h2 className="h2">flick your first file.</h2><p>it could be working in two minutes. free on your own device.</p><div className="l-cta"><DownloadSplit os={os} /><Link className="l-btn l-btn-white-soft" href="/home/">open on the web</Link></div></FinalCta>
       <SiteFooter />

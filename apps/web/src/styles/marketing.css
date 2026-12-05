@@ -194,3 +194,61 @@ body > .seo-block { box-sizing: border-box; }
 .l-hero h1.pixel { font-family: var(--font-pixel); font-weight: 500; letter-spacing: 0; line-height: 1.08; font-size: clamp(34px, 5.2vw, 72px); max-width: 16ch; margin-inline: auto; }
 .l-hero h1.pixel svg { width: 0.9em; height: 0.9em; }
 .l-rule { display: block; width: min(1200px, calc(100% - 40px)); height: 24px; margin: 56px auto 0; image-rendering: pixelated; color: var(--l-ink-3); }
+
+/* ================= revision 3: the spec-sheet language across the page =================
+   Hairline frames, mono numbered labels, pixel numerals, and dither used as the one signature texture:
+   a field behind the hero window, a sparse rule between sections, the closing scene. Everything else stays clean. */
+
+/* sticky bar */
+.landing > .l-nav { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; margin: 0; padding: 14px max(20px, calc((100% - 1200px) / 2)); background: color-mix(in srgb, var(--l-page) 84%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 0; border-bottom: 1px solid transparent; border-radius: 0; box-shadow: none; transition: border-color 180ms var(--e-out); }
+.landing > .l-nav[data-scrolled="true"] { border-bottom-color: var(--l-line); }
+.landing > .l-nav .l-logo { font-size: 17px; padding: 0; }
+.landing > .l-nav nav { display: flex; align-items: center; gap: 26px; }
+.landing > .l-nav nav a { color: var(--l-ink); padding: 0; background: none; font-size: 16px; }
+.landing > .l-nav nav a:hover { opacity: 0.6; background: none; color: var(--l-ink); }
+.landing > .l-nav nav a[aria-current="page"] { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; }
+.landing > .l-nav nav a.l-pill-dark { background: var(--l-ink); color: var(--l-page); padding: 9px 18px; border-radius: 9999px; margin-left: -6px; } .landing > .l-nav nav a.l-pill-dark:hover { opacity: 0.85; color: var(--l-page); }
+.l-theme { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--l-line); border-radius: 50%; background: none; color: var(--l-ink); cursor: pointer; transition: background 150ms var(--e-out); } .l-theme:hover { background: var(--l-inset); }
+.l-skip { position: absolute; left: 20px; top: -60px; padding: 8px 14px; border-radius: 8px; background: var(--l-ink); color: var(--l-page); z-index: 60; } .l-skip:focus { top: 10px; }
+.l-hero .l-hero-in { padding-top: 56px; }
+
+/* mono section label */
+.l-eyebrow { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 28px; padding-bottom: 14px; border-bottom: 1px solid var(--l-line); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--l-ink-3); }
+.l-eyebrow b { font-weight: 400; color: var(--l-blue-text, var(--l-blue)); }
+.l-tape-head .l-eyebrow { max-width: none; }
+
+/* stats row (replaces the plain trust list) */
+.l-stats { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--l-line); border-radius: 6px; background: var(--l-card); }
+.l-stats li { display: grid; gap: 6px; align-content: start; padding: 28px 28px 26px; border-left: 1px solid var(--l-line); } .l-stats li:first-child { border-left: 0; }
+.l-stats .pixel { font-size: clamp(48px, 5.4vw, 80px); line-height: 0.95; color: var(--l-ink); } .l-stats b { font-weight: 400; font-size: 12px; letter-spacing: 0.14em; color: var(--l-blue-text, var(--l-blue)); }
+.l-stats small { font-size: 14px; line-height: 1.45; color: var(--l-ink-2); max-width: 20rem; }
+.landing .l-trustsec { padding-top: 0; }
+
+/* dither: the field behind the hero window, and the rule between sections */
+.l-panel-wrap { position: relative; }
+.l-hero-field { position: absolute; left: 0; right: 0; top: -52px; height: 210px; z-index: 0; pointer-events: none; color: var(--l-blue-text, var(--l-blue)); opacity: 0.55; } .l-hero-field .spec-field { height: 100%; }
+.l-panel-wrap .l-panel { position: relative; z-index: 1; }
+.spec-field { display: block; width: 100%; image-rendering: pixelated; -webkit-mask-image: linear-gradient(to top, #000 40%, transparent); mask-image: linear-gradient(to top, #000 40%, transparent); }
+.l-rule { height: 32px; margin: 72px auto 0; } .l-rule + .l-sec { padding-top: 64px; }
+
+/* cards: hairline frames instead of soft grey slabs */
+.landing .fcard, .landing .l-how-card, .landing .dl-card, .landing .dl-build-in, .landing .l-plain { border-radius: 6px; background: var(--l-card); box-shadow: none; border: 1px solid var(--l-line); }
+.landing .fcard-in { border-radius: 4px; background: var(--l-page); border: 1px solid var(--l-line); }
+.landing .fcard .code, .landing .fcard .outs li, .landing .flow li { background: var(--l-card); }
+.fcard-n { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 14px; font-size: 11px; letter-spacing: 0.14em; color: var(--l-ink-3); } .fcard-n b { font-weight: 400; color: var(--l-blue-text, var(--l-blue)); }
+.landing .l-how-card .l-wheel { border-radius: 4px; background: var(--l-page); border: 1px solid var(--l-line); }
+.landing .l-how-card .chip { border-radius: 3px; }
+.landing .dl-card[data-you="true"] { box-shadow: none; border-color: var(--l-blue); }
+.landing .dl-term, .landing .dl-menu, .landing .dl-screen { border-radius: 4px; }
+.landing .l-final-panel, .landing .l-hero .l-panel { border-radius: 8px; }
+.landing .tape { border-block: 1px solid var(--l-line); }
+.landing .acc summary i { border-radius: 4px; }
+
+:root[data-theme="dark"] .landing { --l-blue-text: #7b97ff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .landing { --l-blue-text: #7b97ff; } }
+
+@media (max-width: 900px) {
+  .landing > .l-nav nav { gap: 14px; } .landing > .l-nav nav a:not(.l-pill-dark):not([href="/download/"]) { display: none; }
+  .l-stats { grid-template-columns: 1fr 1fr; } .l-stats li:nth-child(3) { border-left: 0; } .l-stats li:nth-child(n+3) { border-top: 1px solid var(--l-line); } .l-stats li { padding: 20px 16px; }
+  .l-hero-field { top: 0; height: 160px; } .l-rule { margin-top: 48px; }
+}

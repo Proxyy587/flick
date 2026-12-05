@@ -27,8 +27,8 @@ export function DownloadPage() {
   useEffect(() => { if (desktop()) { location.replace("/home/"); return; } applyTheme(); document.documentElement.dataset.ready = "1"; }, []);
   const copy = async () => { try { await navigator.clipboard.writeText(BUILD.join("\n")); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch { /* clipboard blocked */ } };
   return (
-    <div className="landing">
-      <div className="l-hero"><SiteNav current="download" /></div>
+    <div className="landing" id="main">
+      <SiteNav current="download" />
       <section className="dl-hero">
         <p className="l-badge">beta · macOS tested · windows and linux built in CI</p>
         <h1>download {BRAND.lower}.</h1>

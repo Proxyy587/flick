@@ -6,6 +6,7 @@ import { Reveal } from "./reveal";
 import { PixelIcon } from "./pixel";
 import { LogoMark } from "./logo";
 import { BRAND } from "@/lib/brand";
+import { applyTheme, themeStore } from "@/lib/store";
 import { CATEGORY_META } from "@/lib/catalog";
 
 export const repo = process.env.NEXT_PUBLIC_REPO_URL;
@@ -30,14 +31,30 @@ export function DownloadSplit({ os }: { os: Os }) {
   );
 }
 
+/** Mono section label in the spec-sheet style: "02 · TOOLS" on the left, a status tag on the right. */
+export function Eyebrow({ n, label, tag }: { n: string; label: string; tag?: string }) {
+  return <div className="l-eyebrow mono"><span>{n} · {label}</span>{tag && <b>{tag}</b>}</div>;
+}
+
+function ThemeToggle() {
+  const t = themeStore.use();
+  const dark = () => t === "dark" || (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+  return <button type="button" className="l-theme" aria-label="Switch between light and dark" onClick={() => { themeStore.set(dark() ? "light" : "dark"); applyTheme(); }}><PixelIcon name="sun" size={16} /></button>;
+}
+
+/** Sticky top bar: logo, links, theme switch, open app. Gets a hairline and a blur once the page scrolls. */
 export function SiteNav({ current }: { current?: "download" | "tools" }) {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => { const on = () => setScrolled(scrollY > 8); on(); addEventListener("scroll", on, { passive: true }); return () => removeEventListener("scroll", on); }, []);
   return (
-    <header className="l-nav">
+    <header className="l-nav" data-scrolled={scrolled}>
+      <a className="l-skip" href="#main">Skip to content</a>
       <Link href="/" className="l-logo" aria-label={`${BRAND.name} home`}><LogoMark size={28} /><span>{BRAND.lower}</span></Link>
       <nav aria-label="Main">
         <Link href="/download/" aria-current={current === "download" ? "page" : undefined}>download</Link>
         <Link href="/tools/" aria-current={current === "tools" ? "page" : undefined}>tools</Link>
         <Link href="/workflows/">workflows</Link>
+        <ThemeToggle />
         <Link href="/home/" className="l-pill-dark">open app</Link>
       </nav>
     </header>
