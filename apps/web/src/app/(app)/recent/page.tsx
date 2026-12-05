@@ -1,3 +1,5 @@
 import { SavedList } from "@/components/pages";
-export const metadata = { title: "Recent" };
+import type { Metadata } from "next";
+import { BRAND } from "@/lib/brand";
+export const metadata: Metadata = { title: { absolute: `Recent | ${BRAND.name}` }, robots: { index: false, follow: false } };
 export default function Page() { return <SavedList kind="recent" />; }

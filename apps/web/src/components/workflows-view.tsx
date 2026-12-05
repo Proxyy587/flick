@@ -51,13 +51,13 @@ export function WorkflowsView() {
       <section className="stack gap-3"><h2 className="section-title">Your workflows</h2>
         {saved.length === 0 ? <div className="empty" style={{ padding: "var(--s-6) var(--s-4)" }}><Sprite size={64} /><h3>No saved workflows yet</h3><p>Start from a template below, or build one from scratch.</p></div>
           : <div className="list">{saved.map((w) => (
-            <div key={w.id} className="tool-row"><button className="row-flex gap-4 grow" style={{ textAlign: "left" }} onClick={() => setCur(w)}><span className="ico"><PixelIcon name="flow" /></span><div className="grow"><h3>{w.name}</h3><p>{w.steps.map((s) => getTool(s.tool)?.name ?? s.tool).join("  →  ")}</p></div></button>
+            <div key={w.id} className="tool-row"><button className="row-flex gap-4 grow" style={{ textAlign: "left" }} onClick={() => setCur(w)}><span className="ico" data-cat="developer"><PixelIcon name="flow" /></span><div className="grow"><h3>{w.name}</h3><p>{w.steps.map((s) => getTool(s.tool)?.name ?? s.tool).join("  →  ")}</p></div></button>
               <button className="icon-btn" aria-label={`Duplicate ${w.name}`} onClick={() => dup(w)}><PixelIcon name="copy" /></button>
               <button className="icon-btn" aria-label={`Delete ${w.name}`} onClick={() => { if (confirm(`Delete “${w.name}”?`)) remove(w.id); }}><PixelIcon name="trash" /></button></div>))}</div>}
       </section>
       <section className="stack gap-3"><h2 className="section-title">Templates</h2>
         <div className="list">{TEMPLATES.map((t) => { const w = t.make(); return (
-          <button key={w.id} className="tool-row" style={{ textAlign: "left" }} onClick={() => setCur({ ...w, id: uid() })}><span className="ico"><PixelIcon name="flow" /></span><div className="grow"><h3>{w.name}</h3><p>{t.blurb}</p></div><PixelIcon name="chevron" size={24} /></button>); })}</div>
+          <button key={w.id} className="tool-row" style={{ textAlign: "left" }} onClick={() => setCur({ ...w, id: uid() })}><span className="ico" data-cat="developer"><PixelIcon name="flow" /></span><div className="grow"><h3>{w.name}</h3><p>{t.blurb}</p></div><PixelIcon name="chevron" size={24} /></button>); })}</div>
       </section>
       {importing && <ImportDialog onClose={() => setImporting(false)} onImport={(w) => { setImporting(false); setCur(w); }} />}
     </div>
@@ -116,7 +116,7 @@ function Builder({ initial, isSaved, onBack, onSave, onDuplicate }: { initial: W
   return (
     <div className="page stack gap-5">
       <div><button className="btn btn-ghost btn-sm" onClick={onBack}><PixelIcon name="chevron" size={18} className="flip" />Back</button></div>
-      <header className="row-flex gap-3 wrap"><input className="input page-title grow" style={{ fontSize: 24, height: 52, fontWeight: 600, background: "transparent", boxShadow: "none", paddingLeft: 0, flex: "1 1 280px" }} value={w.name} onChange={(e) => setW({ ...w, name: e.target.value.slice(0, 80) })} aria-label="Workflow name" />
+      <header className="row-flex gap-3 wrap"><input className="input page-title grow" style={{ fontSize: 24, height: 52, fontWeight: 500, background: "transparent", boxShadow: "none", paddingLeft: 0, flex: "1 1 280px" }} value={w.name} onChange={(e) => setW({ ...w, name: e.target.value.slice(0, 80) })} aria-label="Workflow name" />
         <div className="row-flex gap-2 wrap">
           <button className="btn btn-secondary btn-sm" disabled={!w.steps.length || problems.length > 0} onClick={() => onSave(w)}>{isSaved ? "Save changes" : "Save"}</button>
           {isSaved && <button className="btn btn-ghost btn-sm" onClick={() => onDuplicate(w)}>Duplicate</button>}
@@ -168,7 +168,7 @@ function Builder({ initial, isSaved, onBack, onSave, onDuplicate }: { initial: W
           : <button className="btn btn-primary" disabled={!canRun} title={!canRun ? "Add steps and starting input first" : undefined} onClick={run}><PixelIcon name="play" size={18} />Run workflow</button>}
         {running && <Sprite state="working" size={36} />}
       </div>
-      {error && <div className="notice err" role="alert"><PixelIcon name="alert" /><div><div style={{ fontWeight: 600 }}>The workflow stopped</div><pre>{error}</pre></div></div>}
+      {error && <div className="notice err" role="alert"><PixelIcon name="alert" /><div><div style={{ fontWeight: 500 }}>The workflow stopped</div><pre>{error}</pre></div></div>}
       {result && <Result toolId="workflow" inputs={[]} out={result} canUse={false} onUse={() => {}} />}
       {picker && <StepPicker last={w.steps.at(-1)} onClose={() => setPicker(false)} onPick={(id) => { edit((s) => [...s, newStep(id)]); setPicker(false); }} />}
     </div>

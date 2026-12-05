@@ -6,6 +6,8 @@ import { AppProvider, useApp } from "./app";
 import { Palette } from "./palette";
 import { PixelIcon } from "./pixel";
 import { Logo } from "./logo";
+import { DragPill } from "./dither";
+import { BRAND } from "@/lib/brand";
 import { CATEGORY_META, categories, counts, tools, getTool } from "@/lib/catalog";
 import { applyTheme, themeStore, motionStore } from "@/lib/store";
 import { desktop, applyHost } from "@/lib/platform";
@@ -15,7 +17,7 @@ function titleFor(path: string) {
   const seg = path.split("/").filter(Boolean);
   if (seg[0] === "tools" && seg[1]) return getTool(seg[1])?.name ?? "Tool";
   if (seg[0] === "c" && seg[1]) return CATEGORY_META[seg[1] as keyof typeof CATEGORY_META]?.name ?? "Category";
-  return ({ home: "Home", tools: "All tools", workflows: "Workflows", favorites: "Favorites", recent: "Recent", settings: "Settings" } as Record<string, string>)[seg[0] ?? ""] ?? "Gizmobit";
+  return ({ home: "Home", tools: "All tools", workflows: "Workflows", favorites: "Favorites", recent: "Recent", settings: "Settings" } as Record<string, string>)[seg[0] ?? ""] ?? BRAND.name;
 }
 const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -26,7 +28,7 @@ function PermissionWatcher() {
   useEffect(() => {
     let un: (() => void) | undefined;
     void desktop()?.event.listen<{ message?: string }>("needs-permission", (e) => {
-      toast(e.payload?.message ?? "Allow Gizmobit in System Settings, Privacy & Security, Accessibility, so the shortcut can see your selection.");
+      toast(e.payload?.message ?? `Allow ${BRAND.name} in System Settings, Privacy & Security, Accessibility, so the shortcut can see your selection.`);
       void desktop()?.core.invoke("open_permission_settings");
     }).then((f) => { un = f; });
     return () => un?.();
@@ -66,7 +68,8 @@ export function Shell({ children }: { children: ReactNode }) {
         {menu && <div className="drawer-scrim" onClick={() => setMenu(false)} />}
         <aside className="sidebar" data-open={menu} aria-label="Sidebar">
           <div className="titlebar" data-tauri-drag-region />
-          <Link href="/home/" className="brand" aria-label="Gizmobit home"><Logo size={22} /><b>Gizmobit</b></Link>
+          <Link href="/home/" className="brand" aria-label={`${BRAND.name} home`}><Logo size={22} /><b>{BRAND.name}</b></Link>
+          <button className="search-field side-search" onClick={() => setPal(true)} aria-label="Search tools"><PixelIcon name="search" size={16} /><span>Search</span><kbd className="kbd">{mod}K</kbd></button>
           <nav className="nav" aria-label="Main">
             <Link href="/home/" aria-current={cur("/home")}><PixelIcon name="home" />Home</Link>
             <Link href="/tools/" aria-current={path === "/tools/" || path === "/tools" ? "page" : undefined}><PixelIcon name="grid" />All tools<span className="count">{tools.length}</span></Link>
@@ -78,16 +81,17 @@ export function Shell({ children }: { children: ReactNode }) {
             <div className="nav-label">Categories</div>
             {categories.map((c) => (
               <Link key={c} href={`/c/${c}/`} aria-current={path.startsWith(`/c/${c}`) ? "page" : undefined}>
-                <PixelIcon name={CATEGORY_META[c].icon} />{CATEGORY_META[c].name}
+                <span className="tile ico" data-cat={c}><PixelIcon name={CATEGORY_META[c].icon} /></span>{CATEGORY_META[c].name}
                 <span className="count">{counts[c] ?? "–"}</span>
               </Link>
             ))}
           </nav>
           <div className="sidebar-foot">
+            <div className="private"><i />Runs on this device</div>
             <Link className="icon-btn" href="/settings/" aria-label="Settings"><PixelIcon name="settings" /></Link>
             <button className="icon-btn" aria-label={dark ? "Switch to light theme" : "Switch to dark theme"} onClick={() => { themeStore.set(dark ? "light" : "dark"); applyTheme(); }}><PixelIcon name={dark ? "sun" : "moon"} /></button>
             <span className="grow" />
-            <Link className="web-only get-app" href="/download/"><PixelIcon name="download" size={16} />Get desktop app</Link>
+            <Link className="web-only get-app" data-web-only href="/download/"><PixelIcon name="download" size={16} />Get desktop app</Link>
           </div>
         </aside>
         <div className="main">
@@ -101,6 +105,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <main id="main">{children}</main>
         </div>
       </div>
+      <DragPill />
       {pal && <Palette onClose={() => setPal(false)} mod={mod} />}
     </AppProvider>
   );

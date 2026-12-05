@@ -5,12 +5,13 @@ import type { Category, ToolDefinition } from "@gizmobit/core";
 import { Sprite, PixelIcon } from "./pixel";
 import { ToolList } from "./home";
 import { CATEGORY_META, tools, toolIcon, toolsIn } from "@/lib/catalog";
-import { favoritesStore, recentStore, themeStore, motionStore, applyTheme, clearAllLocalData } from "@/lib/store";
+import { favoritesStore, recentStore, hapticsStore, themeStore, motionStore, applyTheme, clearAllLocalData } from "@/lib/store";
 import { searchTools } from "@gizmobit/core";
 import { desktop } from "@/lib/platform";
+import { BRAND } from "@/lib/brand";
 
 function Rows({ list }: { list: ToolDefinition[] }) {
-  return <div className="list">{list.map((t) => <Link key={t.id} href={`/tools/${t.id}/`} className="tool-row"><span className="ico"><PixelIcon name={toolIcon(t)} /></span><div className="grow"><div className="name"><h3>{t.name}</h3></div><p>{t.description}</p></div></Link>)}</div>;
+  return <div className="list">{list.map((t) => <Link key={t.id} href={`/tools/${t.id}/`} className="tool-row"><span className="ico" data-cat={t.category}><PixelIcon name={toolIcon(t)} /></span><div className="grow"><div className="name"><h3>{t.name}</h3></div><p>{t.description}</p></div></Link>)}</div>;
 }
 
 export function ToolIndex({ title, blurb, category }: { title: string; blurb: string; category?: Category }) {
@@ -51,6 +52,9 @@ export function SavedList({ kind }: { kind: "favorites" | "recent" }) {
 export function Settings() {
   const theme = themeStore.use(), motion = motionStore.use();
   const Seg = <T extends string>({ value, opts, set }: { value: T; opts: [T, string][]; set: (v: T) => void }) => <div className="seg" role="group">{opts.map(([v, l]) => <button key={v} aria-pressed={value === v} onClick={() => { set(v); applyTheme(); }}>{l}</button>)}</div>;
+  const haptics = hapticsStore.use();
+  const [canHaptic, setCanHaptic] = useState(false);
+  useEffect(() => { setCanHaptic((!!desktop() && /Mac/.test(navigator.platform)) || typeof navigator.vibrate === "function"); }, []);
   const [confirm, setConfirm] = useState(false), [isDesktop, setIsDesktop] = useState(false), [mac, setMac] = useState(false), [ctxMsg, setCtxMsg] = useState<string | null>(null), [dock, setDock] = useState(true);
   useEffect(() => { try { setDock(localStorage.getItem("gb:dock:v1") !== "off"); } catch { /* default on */ } }, []);
   const toggleDock = (on: boolean) => { setDock(on); try { localStorage.setItem("gb:dock:v1", on ? "on" : "off"); } catch { /* ignore */ } void desktop()?.core.invoke("set_dock_enabled", { enabled: on }); };
@@ -60,22 +64,23 @@ export function Settings() {
     <div className="page stack gap-5">
       <header><h1 className="page-title">Settings</h1></header>
       <section className="card stack gap-5">
-        <div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 600 }}>Theme</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>System follows your device.</div></div><Seg value={theme} set={(v) => themeStore.set(v)} opts={[["system", "System"], ["light", "Light"], ["dark", "Dark"]]} /></div>
-        <div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 600 }}>Motion</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Reduced motion swaps movement for simple fades.</div></div><Seg value={motion} set={(v) => motionStore.set(v)} opts={[["system", "System"], ["reduced", "Reduced"], ["full", "Full"]]} /></div>
+        <div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 500 }}>Theme</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>System follows your device.</div></div><Seg value={theme} set={(v) => themeStore.set(v)} opts={[["system", "System"], ["light", "Light"], ["dark", "Dark"]]} /></div>
+        <div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 500 }}>Motion</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Reduced motion swaps movement for simple fades.</div></div><Seg value={motion} set={(v) => motionStore.set(v)} opts={[["system", "System"], ["reduced", "Reduced"], ["full", "Full"]]} /></div>
       </section>
-      {isDesktop && <section className="card stack gap-3"><div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 600 }}>Quick launcher</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Opens a search box from anywhere. The shortcut is fixed in this beta.</div></div><span className="row-flex gap-2"><kbd className="kbd">{mac ? "⌘" : "Ctrl"}</kbd><kbd className="kbd">Shift</kbd><kbd className="kbd">Space</kbd></span></div></section>}
+      {isDesktop && <section className="card stack gap-3"><div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 500 }}>Quick launcher</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Opens a search box from anywhere. The shortcut is fixed in this beta.</div></div><span className="row-flex gap-2"><kbd className="kbd">{mac ? "⌘" : "Ctrl"}</kbd><kbd className="kbd">Shift</kbd><kbd className="kbd">Space</kbd></span></div></section>}
       {isDesktop && <section className="card stack gap-4">
-        <div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 600 }}>Edge dock</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>A thin tab on the right edge of your screen. Drag any file onto it and the wheel opens.</div></div><button role="switch" aria-checked={dock} className="switch" aria-label="Edge dock" onClick={() => toggleDock(!dock)} /></div>
-        <div className="row-flex between gap-4 wrap"><div style={{ maxWidth: 440 }}><div style={{ fontWeight: 600 }}>Right-click actions</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>{mac ? "Adds Compress, Convert, Crop and more to Finder’s Quick Actions menu." : "Adds entries to your file manager’s right-click menu (Windows entries come with the installer)."} Beta: not yet tested by hand.</div></div><button className="btn btn-secondary" onClick={installCtx}>Add to my file manager</button></div>
+        <div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 500 }}>Edge dock</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>A thin tab on the right edge of your screen. Drag any file onto it and the wheel opens.</div></div><button role="switch" aria-checked={dock} className="switch" aria-label="Edge dock" onClick={() => toggleDock(!dock)} /></div>
+        <div className="row-flex between gap-4 wrap"><div style={{ maxWidth: 440 }}><div style={{ fontWeight: 500 }}>Right-click actions</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>{mac ? "Adds Compress, Convert, Crop and more to Finder’s Quick Actions menu." : "Adds entries to your file manager’s right-click menu (Windows entries come with the installer)."} Beta: not yet tested by hand.</div></div><button className="btn btn-secondary" onClick={installCtx}>Add to my file manager</button></div>
         {ctxMsg && <div className="notice" role="status"><span>{ctxMsg}</span></div>}
       </section>}
+      {canHaptic && <section className="card stack gap-3"><div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 500 }}>Haptic feedback</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Feels the wheel on your trackpad.</div></div><button role="switch" aria-checked={haptics} className="switch" aria-label="Haptic feedback" onClick={() => hapticsStore.set(!haptics)} /></div></section>}
       <section className="card stack gap-3">
-        <div style={{ fontWeight: 600 }}>Your data</div>
+        <div style={{ fontWeight: 500 }}>Your data</div>
         <p className="muted" style={{ fontSize: "var(--t-sm)" }}>Favorites, recent tools, saved workflows and these settings are stored in this browser only. Files you open are processed in memory and are never saved or sent anywhere.</p>
         <div><button className="btn btn-secondary" onClick={() => setConfirm(true)}>Clear local data…</button></div>
       </section>
       {confirm && <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && setConfirm(false)} style={{ alignItems: "center", paddingTop: 0 }}><div className="dialog stack gap-4" role="dialog" aria-modal="true" aria-label="Clear local data"><h2 className="section-title">Clear local data?</h2><p className="muted">This removes favorites, recent tools, saved workflows and settings from this device. It can’t be undone.</p><div className="row-flex gap-2" style={{ justifyContent: "flex-end" }}><button className="btn btn-ghost" onClick={() => setConfirm(false)}>Cancel</button><button className="btn" style={{ background: "var(--danger)", color: "#fff" }} onClick={clearAllLocalData}>Clear data</button></div></div></div>}
-      <p className="faint" style={{ fontSize: "var(--t-xs)" }}>Gizmobit beta · MIT licensed · {tools.length} tools · {Object.keys(CATEGORY_META).length} categories</p>
+      <p className="faint" style={{ fontSize: "var(--t-xs)" }}>{BRAND.name} beta · MIT licensed · {tools.length} tools · {Object.keys(CATEGORY_META).length} categories</p>
     </div>
   );
 }

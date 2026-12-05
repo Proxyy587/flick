@@ -27,7 +27,7 @@ export async function makeSampleFiles(): Promise<Sample[]> {
   const pdf = await doc.save();
   out.push({ file: { name: "quarterly-review.pdf", type: "application/pdf", size: pdf.length, bytes: pdf }, icon: "pdf" });
 
-  const json = enc(JSON.stringify({ project: "gizmobit", tools: 51, platforms: ["macos", "windows", "linux", "web"], local: true, team: [{ name: "Ada", role: "design" }, { name: "Lin", role: "engineering" }] }));
+  const json = enc(JSON.stringify({ project: "flick", tools: 51, platforms: ["macos", "windows", "linux", "web"], local: true, team: [{ name: "Ada", role: "design" }, { name: "Lin", role: "engineering" }] }));
   out.push({ file: { name: "project.json", type: "application/json", size: json.length, bytes: json }, icon: "data" });
   const csv = enc("name,role,city\nAda,design,Lisbon\nLin,engineering,Taipei\nSam,support,Austin\n");
   out.push({ file: { name: "team.csv", type: "text/csv", size: csv.length, bytes: csv }, icon: "data" });

@@ -5,7 +5,7 @@ use crate::selection::{file_url_to_path, keep_files, run_with_timeout, settle, S
 use core_graphics::event::{CGEvent, CGEventFlags, CGEventTapLocation};
 use core_graphics::event_source::{CGEventSource, CGEventSourceStateID};
 use objc2::{rc::Retained, runtime::ProtocolObject};
-use objc2_app_kit::{NSPasteboardWriting, NSEvent, NSEventModifierFlags, NSPasteboard, NSPasteboardItem, NSWorkspace};
+use objc2_app_kit::{NSHapticFeedbackManager, NSHapticFeedbackPattern, NSHapticFeedbackPerformanceTime, NSHapticFeedbackPerformer, NSPasteboardWriting, NSEvent, NSEventModifierFlags, NSPasteboard, NSPasteboardItem, NSWorkspace};
 use objc2_foundation::{NSArray, NSData, NSString};
 use std::{path::PathBuf, process::Command, time::{Duration, Instant}};
 
@@ -16,9 +16,16 @@ const FILE_URL: &str = "public.file-url";
 const DRAG_PASTEBOARD: &str = "Apple CFPasteboard drag"; // value of NSPasteboardNameDrag
 const KEY_C: u16 = 8;
 
+/// Trackpad tap: Alignment for a tick between petals, Generic for a pick, LevelChange for completion.
+pub fn haptic(kind: crate::haptics::Kind) {
+    use crate::haptics::Kind;
+    let pattern = match kind { Kind::Tick => NSHapticFeedbackPattern::Alignment, Kind::Pick => NSHapticFeedbackPattern::Generic, Kind::Success => NSHapticFeedbackPattern::LevelChange };
+    NSHapticFeedbackManager::defaultPerformer().performFeedbackPattern_performanceTime(pattern, NSHapticFeedbackPerformanceTime::Now);
+}
+
 pub fn accessibility_granted() -> bool { unsafe { AXIsProcessTrusted() } }
 
-/// Shows the system "Gizmobit would like to control this computer" dialog (once per launch; macOS itself remembers the answer).
+/// Shows the system "Flick would like to control this computer" dialog (once per launch; macOS itself remembers the answer).
 pub fn request_accessibility() {
     use core_foundation_sys::{base::CFRelease, dictionary::*, number::kCFBooleanTrue, string::*};
     #[link(name = "ApplicationServices", kind = "framework")]

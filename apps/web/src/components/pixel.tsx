@@ -56,7 +56,7 @@ export function Sprite({ state = "idle", size = 96, label }: { state?: SpriteSta
   }, [state]);
   const rows = FRAMES[frame];
   return (
-    <svg className="px" width={size} height={size} viewBox="0 0 16 16" role="img" aria-label={label ?? "Gizmobit"}>
+    <svg className="px" width={size} height={size} viewBox="0 0 16 16" role="img" aria-label={label ?? "Flick"}>
       {["o", "c", "y", "e", "x", "a"].map((ch) => <path key={ch} d={pathFor(rows, ch)} style={{ fill: state === "error" && ch === "c" ? "var(--danger)" : FILL[ch] }} />)}
     </svg>
   );

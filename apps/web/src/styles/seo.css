@@ -1,0 +1,16 @@
+/* On-page SEO content. Server-rendered, hidden in the native desktop host where it adds nothing. */
+html[data-host="desktop"] .seo-block { display: none; }
+.seo-block { max-width: 920px; margin: 0 auto; padding: var(--s-6) var(--s-5) var(--s-8); color: var(--ink-2); }
+.seo-block h2 { font-size: var(--t-xl); font-weight: 500; letter-spacing: -0.02em; color: var(--ink); margin: var(--s-7) 0 var(--s-3); }
+.seo-block h2:first-child { margin-top: 0; }
+.seo-block h3 { font-size: var(--t-lg); font-weight: 500; color: var(--ink); margin: var(--s-4) 0 var(--s-1); }
+.seo-block p, .seo-block li { font-size: var(--t-lg); line-height: 1.6; max-width: 68ch; }
+.seo-block ol { padding-left: 1.25rem; display: grid; gap: var(--s-2); }
+.seo-block a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--ink-4); }
+.seo-block a:hover { text-decoration-color: var(--ink); }
+.seo-links { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.seo-links li { max-width: none; }
+.seo-links a { display: inline-block; padding: 6px 14px; border-radius: var(--r-pill); background: var(--panel); text-decoration: none; font-size: var(--t-md); }
+.seo-list { list-style: none; padding: 0; display: grid; gap: var(--s-3); }
+.seo-list a { font-weight: 500; }
+@media (max-width: 640px) { .seo-block { padding: var(--s-5) var(--s-4) var(--s-7); } }

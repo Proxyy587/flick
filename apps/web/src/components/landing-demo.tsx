@@ -4,10 +4,12 @@ import type { FileInput, Options, OutputFile } from "@gizmobit/core";
 import { PixelIcon } from "./pixel";
 import { Wheel } from "./wheel";
 import { LogoMark } from "./logo";
+import { ResolveThumb } from "./landing-art";
 import { kindFromMime, wheelFor, type Kind, type QuickAction } from "@/lib/actions";
 import { makeSampleFiles, type Sample } from "@/lib/samples";
 import { runTool } from "@/lib/runner";
 import { formatBytes } from "@/lib/format";
+import { BRAND } from "@/lib/brand";
 
 /** The sample files, made once per page view. */
 let cache: Promise<Sample[]> | null = null;
@@ -32,6 +34,7 @@ const fromOut = (o: OutputFile): FileInput => ({ name: o.name, type: o.mime, siz
 const ext = (n: string) => (n.split(".").pop() ?? "").slice(0, 4).toUpperCase();
 
 function FileGlyph({ e }: { e: Entry }) {
+  if (e.thumb && e.fresh) return <ResolveThumb src={e.thumb} />;
   if (e.thumb) return <img className="fi-thumb" src={e.thumb} alt="" draggable={false} />;
   return <span className="fi-doc" style={{ ["--ext" as string]: EXT_COLOR[e.kind] }}><i>{ext(e.file.name)}</i></span>;
 }
@@ -100,11 +103,11 @@ export function MacDemo() {
 
   const selected = entries.find((e) => e.id === sel);
   return (
-    <div className="macwin" role="group" aria-label="Interactive demo: a Finder window running Gizmobit">
+    <div className="macwin" role="group" aria-label={`Interactive demo: a Finder window running ${BRAND.name}`}>
       <div className="mac-title">
         <span className="lights" aria-hidden="true"><i /><i /><i /></span>
         <span className="mac-nav" aria-hidden="true"><PixelIcon name="chevron" size={14} /></span>
-        <b>Studio</b><span className="grow" />
+        <b className="mono">Studio</b><span className="grow" />
         <span className="mac-search" aria-hidden="true"><PixelIcon name="search" size={13} />Search</span>
       </div>
       <div className="mac-main">
@@ -126,7 +129,7 @@ export function MacDemo() {
           {menu && (
             <div className="mac-ctx" style={{ left: menu.x, top: menu.y }} role="menu" onClick={(ev) => ev.stopPropagation()}>
               <span className="dim">Open</span><span className="dim">Get Info</span><span className="dim">Quick Look</span><hr />
-              <button role="menuitem" onClick={() => openWheel(menu.id)}><LogoMark size={15} />Open in Gizmobit</button>
+              <button role="menuitem" onClick={() => openWheel(menu.id)}><LogoMark size={15} />Open in {BRAND.name}</button>
             </div>
           )}
           {wheel && spec && (

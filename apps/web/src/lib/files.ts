@@ -15,7 +15,7 @@ export async function readFiles(list: File[]): Promise<{ files: FileInput[]; rej
   return { files, rejected };
 }
 export async function downloadOutput(f: OutputFile) { await platform.saveFile(f.name, f.mime, f.bytes); }
-export async function downloadZip(files: OutputFile[], name = "gizmobit-output.zip") { await platform.saveFile(name, "application/zip", zipOutputs(files)); }
+export async function downloadZip(files: OutputFile[], name = "flick-output.zip") { await platform.saveFile(name, "application/zip", zipOutputs(files)); }
 
 /** In-memory handoff so a file dropped on Home is already loaded when the tool page opens. Never persisted. */
 let pending: FileInput[] = [];

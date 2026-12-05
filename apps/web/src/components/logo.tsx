@@ -1,4 +1,4 @@
-/** Gizmobit mark: an app tile holding four tidy document tiles, one lifted. Uses the accent token, falls back to the brand blue. */
+/** Flick mark: an app tile holding four tidy document tiles, one lifted. Uses the accent token, falls back to the brand blue. */
 const docs = [[11, 11], [35, 11], [11, 35], [35, 35]] as const;
 
 export function LogoMark({ size = 28, title }: { size?: number; title?: string }) {
@@ -12,4 +12,4 @@ export function LogoMark({ size = 28, title }: { size?: number; title?: string }
     </svg>
   );
 }
-export const Logo = ({ size = 28 }: { size?: number }) => <LogoMark size={size} title="Gizmobit logo" />;
+export const Logo = ({ size = 28 }: { size?: number }) => <LogoMark size={size} title="Flick logo" />;

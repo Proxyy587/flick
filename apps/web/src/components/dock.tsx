@@ -42,7 +42,7 @@ export function Dock() {
     /* eslint-disable-next-line */
   }, []);
 
-  if (!open) return <div className="dock-tab" aria-label="Gizmobit dock: drop a file here"><PixelIcon name="upload" size={12} /></div>;
+  if (!open) return <div className="dock-tab" aria-label="Flick dock: drop a file here"><PixelIcon name="upload" size={12} /></div>;
   return (
     <div className="dock-open" role="presentation">
       <div ref={wheelBox} className="dock-wheel"><Wheel items={spec.actions} center={spec.center} active={active} onActive={setActive} onPick={() => {}} size={SIZE} hint="drop on a move" dragging preview={{ icon: kindIcon(kind), name: count > 1 ? `${count} files` : basename(paths.current[0] ?? "") }} outName={(i) => { const a = spec.actions[i]; return a ? outputHint(a, kind, basename(paths.current[0] ?? "")) : undefined; }} /></div>

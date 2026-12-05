@@ -75,7 +75,7 @@ pub fn open_files(app: AppHandle, paths: Vec<String>, action: Option<String>) {
 #[tauri::command]
 pub fn read_file(app: AppHandle, path: String) -> Result<tauri::ipc::Response, String> {
     let p = PathBuf::from(&path).canonicalize().map_err(|_| "That file is no longer there.".to_string())?;
-    if !app.state::<Allowed>().0.lock().unwrap().contains(&p) { return Err("That file was not opened through Gizmobit.".into()); }
+    if !app.state::<Allowed>().0.lock().unwrap().contains(&p) { return Err("That file was not opened through Flick.".into()); }
     let meta = fs::metadata(&p).map_err(|e| e.to_string())?;
     if meta.len() > MAX_BYTES { return Err("That file is larger than 512 MB.".into()); }
     Ok(tauri::ipc::Response::new(fs::read(&p).map_err(|e| e.to_string())?))
@@ -86,7 +86,7 @@ pub fn read_file(app: AppHandle, path: String) -> Result<tauri::ipc::Response, S
 pub fn save_next_to(app: AppHandle, request: tauri::ipc::Request) -> Result<String, String> {
     let h = |k: &str| request.headers().get(k).and_then(|v| v.to_str().ok()).map(pct_decode).ok_or(format!("missing {k}"));
     let src = PathBuf::from(h("src")?).canonicalize().map_err(|_| "The original file is no longer there.".to_string())?;
-    if !app.state::<Allowed>().0.lock().unwrap().contains(&src) { return Err("That file was not opened through Gizmobit.".into()); }
+    if !app.state::<Allowed>().0.lock().unwrap().contains(&src) { return Err("That file was not opened through Flick.".into()); }
     let name = Path::new(&h("name")?).file_name().and_then(|n| n.to_str()).map(String::from).ok_or("bad name")?;
     let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else { return Err("no data".into()) };
     let dir = src.parent().ok_or("no folder")?;

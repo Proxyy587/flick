@@ -25,6 +25,8 @@ export const recentStore = createStore<string[]>("gb:recent:v1", []);
 export const themeStore = createStore<"system" | "light" | "dark">("gb:theme:v1", "system");
 export const motionStore = createStore<"system" | "reduced" | "full">("gb:motion:v1", "system");
 
+export const hapticsStore = createStore<boolean>("gb:haptics:v1", true);
+
 export const toggleFavorite = (id: string) => { const f = favoritesStore.get(); favoritesStore.set(f.includes(id) ? f.filter((x) => x !== id) : [id, ...f]); };
 export const pushRecent = (id: string) => recentStore.set([id, ...recentStore.get().filter((x) => x !== id)].slice(0, 12));
 export function applyTheme() {

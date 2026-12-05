@@ -33,7 +33,7 @@ clipboard-rs = "0.3.5"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
-objc2-app-kit = { version = "0.3", features = ["NSPasteboard", "NSPasteboardItem", "NSEvent", "NSWorkspace", "NSRunningApplication", "NSResponder"] }
+objc2-app-kit = { version = "0.3", features = ["NSPasteboard", "NSPasteboardItem", "NSEvent", "NSWorkspace", "NSRunningApplication", "NSResponder", "NSHapticFeedback"] }
 objc2-foundation = { version = "0.3", features = ["NSString", "NSArray", "NSURL", "NSData", "NSDictionary"] }
 core-graphics = "0.25"
 core-foundation-sys = "0.8"

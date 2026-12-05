@@ -152,7 +152,7 @@ test("json file dropped: Format works; invalid JSON falls back to the general fi
 
 test("landing: select a file in the Finder demo, press the shortcut, pick a move, a new file appears", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("your files");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Flick a file");
   const demo = page.getByRole("group", { name: /Interactive demo/ });
   await demo.getByRole("button", { name: /studio-shoot-04/ }).click();
   await page.keyboard.press("Control+Shift+Space");
@@ -162,11 +162,11 @@ test("landing: select a file in the Finder demo, press the shortcut, pick a move
   await expect(demo.getByRole("button", { name: /compress/i }).first()).toBeVisible({ timeout: 20000 });
 });
 
-test("landing: right-click a file shows a context menu with Open in Gizmobit that opens the wheel", async ({ page }) => {
+test("landing: right-click a file shows a context menu with Open in Flick that opens the wheel", async ({ page }) => {
   await page.goto("/");
   const demo = page.getByRole("group", { name: /Interactive demo/ });
   await demo.getByRole("button", { name: /project\.json/ }).click({ button: "right" });
-  await demo.getByRole("menuitem", { name: "Open in Gizmobit" }).click();
+  await demo.getByRole("menuitem", { name: "Open in Flick" }).click();
   await expect(demo.locator(".mac-wheel-layer").getByRole("menuitem", { name: "Format" })).toBeVisible();
 });
 
@@ -352,7 +352,7 @@ test.describe("workflows", () => {
     await expect(page.locator(".step[data-state='done']")).toHaveCount(0);
     await page.goto("/workflows/");
     await page.goto(`/workflows/#w=${b64url("garbage")}`);
-    await expect(page.getByText(/isn’t a Gizmobit workflow|damaged|not valid JSON/).first()).toBeVisible();
+    await expect(page.getByText(/isn’t a Flick workflow|damaged|not valid JSON/).first()).toBeVisible();
     await expect(page.getByRole("heading", { name: "Workflows", exact: true })).toBeVisible();
   });
 

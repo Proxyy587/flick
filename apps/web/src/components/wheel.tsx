@@ -1,7 +1,8 @@
 "use client";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { type IconName } from "@/lib/pixel-icons";
 import { PixelIcon } from "./pixel";
+import { tick, pick, success } from "@/lib/haptics";
 
 export interface WheelItem { id: string; label: string; icon: IconName }
 export interface WheelPreview { src?: string; icon?: IconName; name?: string; size?: string }
@@ -63,10 +64,10 @@ export function Wheel({ items, center, active, onActive, onPick, onDropOn, size 
             const mid = -90 + i * step, on = i === active, ang = rad(mid), rm = (R_OUT + R_IN) / 2 + 2, ix = C + rm * Math.cos(ang), iy = C + rm * Math.sin(ang);
             return (
               <g key={it.id} className="wheel-petal" data-active={on} role="menuitem" tabIndex={0} aria-label={it.label} style={{ ["--i" as string]: i }}
-                onPointerEnter={() => onActive(i)} onClick={() => onPick(i)} onFocus={() => onActive(i)}
-                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPick(i); } }}
-                onDragEnter={(e) => { e.preventDefault(); onActive(i); trackPill(e); }} onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; onActive(i); trackPill(e); }}
-                onDrop={(e) => { e.preventDefault(); e.stopPropagation(); onDropOn?.(i, e); }}>
+                onPointerEnter={() => { if (i !== active) tick(); onActive(i); }} onClick={() => { pick(); onPick(i); }} onFocus={() => onActive(i)}
+                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); onPick(i); } }}
+                onDragEnter={(e) => { e.preventDefault(); if (i !== active) tick(); onActive(i); trackPill(e); }} onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; onActive(i); trackPill(e); }}
+                onDrop={(e) => { e.preventDefault(); e.stopPropagation(); pick(); onDropOn?.(i, e); }}>
                 <path className="wheel-face" d={petal(mid, span)} style={on ? { opacity: 0 } : undefined} />
                 <path className="wheel-hit" d={sector(mid - step / 2, mid + step / 2)} />
                 <g className="wheel-content">
@@ -97,6 +98,7 @@ export function Wheel({ items, center, active, onActive, onPick, onDropOn, size 
 /** Hub-sized progress disc: a determinate ring around the file, a check morph when done. Used while an action runs. */
 export function ProgressDisc({ value, done, preview }: { value: number; done?: boolean; preview?: WheelPreview }) {
   const r = 62, len = 2 * Math.PI * r;
+  useEffect(() => { if (done) success(); }, [done]);
   return (
     <div className="pdisc" data-done={!!done} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((done ? 1 : value) * 100)} aria-label="Progress">
       <div className="pdisc-face">{preview?.src ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={preview.src} alt="" /> : <PixelIcon name={preview?.icon ?? "file"} size={40} />}</div>
