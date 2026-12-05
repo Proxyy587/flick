@@ -7,7 +7,7 @@ import { Wheel } from "./wheel";
 import { LogoMark } from "./logo";
 import { MacDemo, useSamples } from "./landing-demo";
 import { Reveal } from "./reveal";
-import { HeroDither } from "./hero-dither";
+import { Scene } from "./landing-art";
 import { CountUp, DownloadSplit, Eyebrow, FinalCta, OS, ScrollPanel, SiteFooter, SiteNav, repo, useOs, type Os } from "./marketing";
 import { applyTheme } from "@/lib/store";
 import { categories, tools, toolIcon } from "@/lib/catalog";
@@ -143,7 +143,6 @@ export function Landing() {
     <div className="landing" id="main">
       <SiteNav />
       <section className="l-hero">
-        <HeroDither />
         <div className="l-hero-in">
           <p className="l-badge">available on <b>macos</b><i>·</i><b>windows</b><i>·</i><b>linux</b><i>·</i><b>web</b></p>
           <h1 className="pixel">{BRAND.lower} a file, <LogoMark size={72} /> pick a move.</h1>
@@ -151,7 +150,7 @@ export function Landing() {
           <div className="l-cta"><DownloadSplit os={os} /><Link className="l-btn l-btn-soft" href={repo} target="_blank" rel="noopener noreferrer"><PixelIcon name="star" size={16} />star on github</Link></div>
           <p className="l-note">free and open source. nothing is uploaded.</p>
         </div>
-        <div className="l-panel-wrap"><ScrollPanel><div className="l-demo-wrap"><MacDemo /></div></ScrollPanel></div>
+        <div className="l-panel-wrap"><ScrollPanel><Scene kind="sky" /><div className="l-demo-wrap"><MacDemo /></div></ScrollPanel></div>
       </section>
 
       <Reveal as="section" className="l-sec l-trustsec" id="privacy" aria-label="Why it is safe">

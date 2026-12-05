@@ -301,20 +301,9 @@ body > .seo-block { box-sizing: border-box; }
   .l-bleed-blue .l-wheel { padding: 20px; }
 }
 
-/* live hero dither (dithercn engine) sits under the demo window */
-.l-dither-fill { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 
-/* ================= revision 5: hero on the page, no grey slabs ================= */
-.landing .l-hero { position: relative; isolation: isolate; overflow: hidden; }
-.l-dither-fill { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-.landing .l-hero .l-panel { background: none; box-shadow: none; border-radius: 0; padding: 0; overflow: visible; width: min(1040px, calc(100% - 40px)); margin: 56px auto 0; }
-.landing .l-hero .l-panel .l-demo-wrap { width: 100%; margin: 0; }
-.landing .l-panel-wrap { padding-bottom: 150px; }
-.landing .macwin { height: 600px; border-radius: 12px; box-shadow: 0 0 0 1px var(--l-line), 0 28px 50px -30px rgb(0 0 0 / 0.35); }
-.landing .l-hero-in { position: relative; z-index: 1; }
-
+/* ================= revision 5: no grey slabs ================= */
 /* no grey: the stats strip and the "three moves" band sit on the page with hairlines */
 .l-stats { background: none; border: 0; border-block: 1px solid var(--l-line); border-radius: 0; }
 .l-stats li { border-left-color: var(--l-line); }
 .l-bleed-blue { background: none; border-block: 1px solid var(--l-line); }
-@media (max-width: 900px) { .landing .l-hero .l-panel { margin-top: 36px; } .landing .macwin { height: 520px; } .landing .l-panel-wrap { padding-bottom: 96px; } }
