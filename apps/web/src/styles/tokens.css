@@ -7,7 +7,7 @@
   --ink-3: color-mix(in srgb, var(--ink) 64%, transparent);
   --edge: color-mix(in srgb, var(--ink) 9%, transparent);
   --tint: color-mix(in srgb, var(--ink) 6%, transparent);
-  --accent: #d9480f; --accent-text: #b13a0a; --on-accent: #ffffff; --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --accent: #c9430b; --accent-text: #b13a0a; --on-accent: #ffffff; --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
   --ok: #1f7a54; --danger: #c52a40; --warn: #a15c00;
   --focus: #6b6b6b;
   --shadow-pop: 0 12px 40px rgb(30 20 10 / 0.16), 0 2px 8px rgb(30 20 10 / 0.08);

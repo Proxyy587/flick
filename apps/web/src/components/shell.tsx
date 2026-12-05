@@ -1,21 +1,29 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { AppProvider } from "./app";
 import { Palette } from "./palette";
 import { PixelIcon, Sprite } from "./pixel";
 import { CATEGORY_META, categories, counts, tools } from "@/lib/catalog";
 import { applyTheme, themeStore, motionStore } from "@/lib/store";
+import { desktop } from "@/lib/platform";
 
 const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname() ?? "/";
+  const router = useRouter();
   const [menu, setMenu] = useState(false), [pal, setPal] = useState(false), [mac, setMac] = useState(true);
   const theme = themeStore.use(); motionStore.use();
   useEffect(() => { setMac(isMac()); applyTheme(); document.documentElement.dataset.ready = "1"; }, []);
   useEffect(() => { setMenu(false); }, [path]);
+  useEffect(() => {
+    // Desktop: the quick launcher asks this window to open a page.
+    let un: (() => void) | undefined;
+    void desktop()?.event.listen<string>("open-route", (e) => { if (typeof e.payload === "string" && e.payload.startsWith("/")) router.push(e.payload); }).then((f) => { un = f; });
+    return () => un?.();
+  }, [router]);
   useEffect(() => {
     const h = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPal((p) => !p); } };
     window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h);

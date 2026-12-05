@@ -17,7 +17,7 @@ const NAV: Item[] = [
   { key: "nav-set", label: "Settings", hint: "Go to", icon: "settings", href: "/settings/", group: "Go to" },
 ];
 
-export function Palette({ onClose, mod, launcher = false }: { onClose: () => void; mod: string; launcher?: boolean }) {
+export function Palette({ onClose, mod, launcher = false, onNavigate }: { onClose: () => void; mod: string; launcher?: boolean; onNavigate?: (href: string) => void }) {
   const router = useRouter();
   const [q, setQ] = useState(""), [sel, setSel] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null), listRef = useRef<HTMLDivElement>(null);
@@ -40,7 +40,7 @@ export function Palette({ onClose, mod, launcher = false }: { onClose: () => voi
 
   useEffect(() => setSel(0), [q]);
   useEffect(() => { listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" }); }, [sel]);
-  const go = (i?: Item) => { if (!i) return; onClose(); router.push(i.href); };
+  const go = (i?: Item) => { if (!i) return; if (onNavigate) { onNavigate(i.href); return; } onClose(); router.push(i.href); };
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown") { e.preventDefault(); setSel((s) => Math.min(items.length - 1, s + 1)); }
     else if (e.key === "ArrowUp") { e.preventDefault(); setSel((s) => Math.max(0, s - 1)); }

@@ -116,7 +116,7 @@ function Builder({ initial, isSaved, onBack, onSave, onDuplicate }: { initial: W
   return (
     <div className="page stack gap-5">
       <div><button className="btn btn-ghost btn-sm" onClick={onBack}><PixelIcon name="chevron" size={18} className="flip" />Back</button></div>
-      <header className="row-flex gap-3 wrap"><input className="input page-title grow" style={{ fontSize: 24, height: 52, fontWeight: 600, background: "transparent", boxShadow: "none", paddingLeft: 0 }} value={w.name} onChange={(e) => setW({ ...w, name: e.target.value.slice(0, 80) })} aria-label="Workflow name" />
+      <header className="row-flex gap-3 wrap"><input className="input page-title grow" style={{ fontSize: 24, height: 52, fontWeight: 600, background: "transparent", boxShadow: "none", paddingLeft: 0, flex: "1 1 280px" }} value={w.name} onChange={(e) => setW({ ...w, name: e.target.value.slice(0, 80) })} aria-label="Workflow name" />
         <div className="row-flex gap-2 wrap">
           <button className="btn btn-secondary btn-sm" disabled={!w.steps.length || problems.length > 0} onClick={() => onSave(w)}>{isSaved ? "Save changes" : "Save"}</button>
           {isSaved && <button className="btn btn-ghost btn-sm" onClick={() => onDuplicate(w)}>Duplicate</button>}
@@ -131,8 +131,13 @@ function Builder({ initial, isSaved, onBack, onSave, onDuplicate }: { initial: W
             <div key={s.id}>
               <div className="step" data-state={st?.s ?? "pending"}>
                 <span className="n">{st?.s === "done" ? <PixelIcon name="check" size={18} /> : i + 1}</span>
-                <div className="stack gap-3" style={{ minWidth: 0 }}>
-                  <div className="row-flex gap-2"><PixelIcon name={toolIcon(t)} /><strong>{t.name}</strong></div>
+                <div className="row-flex gap-2" style={{ minHeight: 28 }}><PixelIcon name={toolIcon(t)} /><strong>{t.name}</strong></div>
+                <div className="row-flex">
+                  <button className="icon-btn" aria-label={`Move ${t.name} up`} disabled={i === 0 || running} onClick={() => move(i, -1)}><PixelIcon name="arrowUp" /></button>
+                  <button className="icon-btn" aria-label={`Move ${t.name} down`} disabled={i === w.steps.length - 1 || running} onClick={() => move(i, 1)}><PixelIcon name="arrowDown" /></button>
+                  <button className="icon-btn" aria-label={`Remove ${t.name}`} disabled={running} onClick={() => edit((all) => all.filter((x) => x.id !== s.id))}><PixelIcon name="trash" /></button>
+                </div>
+                <div className="stack gap-3" style={{ gridColumn: "2 / -1", minWidth: 0 }}>
                   {st?.s === "running" && <Progress value={st.p ?? 0} />}
                   {st?.s === "running" && st.m && <span className="faint" style={{ fontSize: "var(--t-xs)" }}>{st.m}</span>}
                   {st?.s === "error" && <span style={{ color: "var(--danger)", fontSize: "var(--t-sm)" }}>{st.e}</span>}
@@ -140,11 +145,6 @@ function Builder({ initial, isSaved, onBack, onSave, onDuplicate }: { initial: W
                   {st?.s === "skipped" && <span className="faint" style={{ fontSize: "var(--t-xs)" }}>Skipped</span>}
                   {t.options.length > 0 && <button className="btn btn-ghost btn-sm" style={{ alignSelf: "flex-start", marginLeft: -12 }} aria-expanded={exp} onClick={() => setOpen(exp ? null : s.id)}>{exp ? "Hide options" : "Options"}</button>}
                   {exp && <div className="options">{t.options.map((f) => <Field key={f.key} f={f} v={s.options[f.key]!} set={(v) => edit((all) => all.map((x) => (x.id === s.id ? { ...x, options: { ...x.options, [f.key]: v } } : x)))} />)}</div>}
-                </div>
-                <div className="row-flex">
-                  <button className="icon-btn" aria-label={`Move ${t.name} up`} disabled={i === 0 || running} onClick={() => move(i, -1)}><PixelIcon name="arrowUp" /></button>
-                  <button className="icon-btn" aria-label={`Move ${t.name} down`} disabled={i === w.steps.length - 1 || running} onClick={() => move(i, 1)}><PixelIcon name="arrowDown" /></button>
-                  <button className="icon-btn" aria-label={`Remove ${t.name}`} disabled={running} onClick={() => edit((all) => all.filter((x) => x.id !== s.id))}><PixelIcon name="trash" /></button>
                 </div>
               </div>
               {i < w.steps.length - 1 && <div className="step-link" aria-hidden />}

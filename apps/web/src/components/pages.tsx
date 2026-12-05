@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Category, ToolDefinition } from "@gizmobit/core";
 import { Sprite, PixelIcon } from "./pixel";
 import { ToolList } from "./home";
 import { CATEGORY_META, tools, toolIcon, toolsIn } from "@/lib/catalog";
 import { favoritesStore, recentStore, themeStore, motionStore, applyTheme, clearAllLocalData } from "@/lib/store";
 import { searchTools } from "@gizmobit/core";
+import { desktop } from "@/lib/platform";
 
 function Rows({ list }: { list: ToolDefinition[] }) {
   return <div className="list">{list.map((t) => <Link key={t.id} href={`/tools/${t.id}/`} className="tool-row"><span className="ico"><PixelIcon name={toolIcon(t)} /></span><div className="grow"><div className="name"><h3>{t.name}</h3>{t.needsBrowser && <span className="badge">needs a modern browser engine</span>}</div><p>{t.description}</p></div></Link>)}</div>;
@@ -50,7 +51,8 @@ export function SavedList({ kind }: { kind: "favorites" | "recent" }) {
 export function Settings() {
   const theme = themeStore.use(), motion = motionStore.use();
   const Seg = <T extends string>({ value, opts, set }: { value: T; opts: [T, string][]; set: (v: T) => void }) => <div className="seg" role="group">{opts.map(([v, l]) => <button key={v} aria-pressed={value === v} onClick={() => { set(v); applyTheme(); }}>{l}</button>)}</div>;
-  const [confirm, setConfirm] = useState(false);
+  const [confirm, setConfirm] = useState(false), [isDesktop, setIsDesktop] = useState(false), [mac, setMac] = useState(false);
+  useEffect(() => { setIsDesktop(!!desktop()); setMac(/Mac/.test(navigator.platform)); }, []);
   return (
     <div className="page stack gap-5">
       <header><h1 className="page-title">Settings</h1></header>
@@ -58,6 +60,7 @@ export function Settings() {
         <div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 600 }}>Theme</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>System follows your device.</div></div><Seg value={theme} set={(v) => themeStore.set(v)} opts={[["system", "System"], ["light", "Light"], ["dark", "Dark"]]} /></div>
         <div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 600 }}>Motion</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Reduced motion swaps movement for simple fades.</div></div><Seg value={motion} set={(v) => motionStore.set(v)} opts={[["system", "System"], ["reduced", "Reduced"], ["full", "Full"]]} /></div>
       </section>
+      {isDesktop && <section className="card stack gap-3"><div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 600 }}>Quick launcher</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Opens a search box from anywhere. The shortcut is fixed in this beta.</div></div><span className="row-flex gap-2"><kbd className="kbd">{mac ? "⌘" : "Ctrl"}</kbd><kbd className="kbd">Shift</kbd><kbd className="kbd">Space</kbd></span></div></section>}
       <section className="card stack gap-3">
         <div style={{ fontWeight: 600 }}>Your data</div>
         <p className="muted" style={{ fontSize: "var(--t-sm)" }}>Favorites, recent tools, saved workflows and these settings are stored in this browser only. Files you open are processed in memory and are never saved or sent anywhere.</p>
