@@ -5,8 +5,9 @@ import { securityTools } from "./security";
 import { utilityTools } from "./utilities";
 import { pdfTools } from "./pdf";
 import { fileTools } from "./files";
+import { imageTools } from "./image";
 
 export * from "./util";
 export { zipOutputs, uniqueName } from "./files";
-export const allTools = [...developerTools, ...textTools, ...securityTools, ...utilityTools, ...pdfTools, ...fileTools];
+export const allTools = [...developerTools, ...textTools, ...securityTools, ...utilityTools, ...pdfTools, ...fileTools, ...imageTools];
 export const registry = new Registry().register(...allTools);
