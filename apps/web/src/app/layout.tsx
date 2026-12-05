@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: [{ media: "(prefers-color-scheme: light)", color: "#ffffff" }, { media: "(prefers-color-scheme: dark)", color: "#0a0a0b" }] };
 
-const themeScript = `try{var d=document.documentElement,t=JSON.parse(localStorage.getItem('gb:theme:v1')||'null'),m=JSON.parse(localStorage.getItem('gb:motion:v1')||'null');if(t==='light'||t==='dark')d.dataset.theme=t;if(m==='reduced'||m==='full')d.dataset.reducedMotion=String(m==='reduced')}catch(e){}`;
+const themeScript = `try{var d=document.documentElement,t=JSON.parse(localStorage.getItem('gb:theme:v1')||'null'),m=JSON.parse(localStorage.getItem('gb:motion:v1')||'null'),a=JSON.parse(localStorage.getItem('gb:accent:v1')||'null');if(a&&a!=='blue')d.dataset.accent=a;if(t==='light'||t==='dark')d.dataset.theme=t;if(m==='reduced'||m==='full')d.dataset.reducedMotion=String(m==='reduced')}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

@@ -189,3 +189,8 @@ body > .seo-block { max-width: 1200px; padding: 0 20px 64px; margin: 0 auto; } b
 .l-final .l-btn { height: 56px; padding: 0 28px; font-size: 17px; }
 .l-final .l-caret { padding: 0 16px; }
 body > .seo-block { box-sizing: border-box; }
+
+/* a little pixel on the landing: pixel headline, one sparse rule under the hero (everything else stays clean) */
+.l-hero h1.pixel { font-family: var(--font-pixel); font-weight: 500; letter-spacing: 0; line-height: 1.08; font-size: clamp(34px, 5.2vw, 72px); max-width: 16ch; margin-inline: auto; }
+.l-hero h1.pixel svg { width: 0.9em; height: 0.9em; }
+.l-rule { display: block; width: min(1200px, calc(100% - 40px)); height: 24px; margin: 56px auto 0; image-rendering: pixelated; color: var(--l-ink-3); }

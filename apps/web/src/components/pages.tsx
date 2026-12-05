@@ -9,6 +9,7 @@ import { favoritesStore, recentStore, hapticsStore, themeStore, motionStore, app
 import { searchTools } from "@gizmobit/core";
 import { desktop } from "@/lib/platform";
 import { BRAND } from "@/lib/brand";
+import { BackgroundCard, ShortcutCard, ThemeCard } from "./settings-native";
 
 function Rows({ list }: { list: ToolDefinition[] }) {
   return <div className="list">{list.map((t) => <Link key={t.id} href={`/tools/${t.id}/`} className="tool-row"><span className="ico" data-cat={t.category}><PixelIcon name={toolIcon(t)} /></span><div className="grow"><div className="name"><h3>{t.name}</h3></div><p>{t.description}</p></div></Link>)}</div>;
@@ -80,7 +81,7 @@ export function SavedList({ kind }: { kind: "favorites" | "recent" }) {
 }
 
 export function Settings() {
-  const theme = themeStore.use(), motion = motionStore.use();
+  const motion = motionStore.use();
   const Seg = <T extends string>({ value, opts, set }: { value: T; opts: [T, string][]; set: (v: T) => void }) => <div className="seg" role="group">{opts.map(([v, l]) => <button key={v} aria-pressed={value === v} onClick={() => { set(v); applyTheme(); }}>{l}</button>)}</div>;
   const haptics = hapticsStore.use();
   const [canHaptic, setCanHaptic] = useState(false);
@@ -93,11 +94,12 @@ export function Settings() {
   return (
     <div className="page stack gap-5">
       <header><h1 className="page-title">Settings</h1></header>
+      <ThemeCard />
       <section className="card stack gap-5">
-        <div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 500 }}>Theme</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>System follows your device.</div></div><Seg value={theme} set={(v) => themeStore.set(v)} opts={[["system", "System"], ["light", "Light"], ["dark", "Dark"]]} /></div>
         <div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 500 }}>Motion</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Reduced motion swaps movement for simple fades.</div></div><Seg value={motion} set={(v) => motionStore.set(v)} opts={[["system", "System"], ["reduced", "Reduced"], ["full", "Full"]]} /></div>
       </section>
-      {isDesktop && <section className="card stack gap-3"><div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 500 }}>Quick launcher</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Opens a search box from anywhere. The shortcut is fixed in this beta.</div></div><span className="row-flex gap-2"><kbd className="kbd">{mac ? "⌘" : "Ctrl"}</kbd><kbd className="kbd">Shift</kbd><kbd className="kbd">Space</kbd></span></div></section>}
+      {isDesktop && <ShortcutCard />}
+      {isDesktop && <BackgroundCard />}
       {isDesktop && <section className="card stack gap-4">
         <div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 500 }}>Edge dock</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Off by default. A thin tab on the right edge of your screen: drag any file onto it and the wheel opens.</div></div><button role="switch" aria-checked={dock} className="switch" aria-label="Edge dock" onClick={() => toggleDock(!dock)} /></div>
         <div className="row-flex between gap-4 wrap"><div style={{ maxWidth: 440 }}><div style={{ fontWeight: 500 }}>Right-click actions</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>{mac ? "Adds Compress, Convert, Crop and more to Finder’s Quick Actions menu." : "Adds entries to your file manager’s right-click menu (Windows entries come with the installer)."} Beta: not yet tested by hand.</div></div><button className="btn btn-secondary" onClick={installCtx}>Add to my file manager</button></div>

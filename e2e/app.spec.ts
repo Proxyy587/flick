@@ -419,3 +419,20 @@ test("the faq accordion opens one answer at a time", async ({ page }) => {
   await expect(items.nth(1)).toHaveAttribute("open", "");
   await expect(items.nth(0)).not.toHaveAttribute("open", "");
 });
+
+test("settings: accent colour changes the accent token and persists", async ({ page }) => {
+  await page.goto("/settings/");
+  const accent = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim());
+  const before = await accent();
+  await page.getByRole("button", { name: "Tangerine" }).click();
+  expect(await accent()).not.toBe(before);
+  await page.reload(); await page.waitForSelector("html[data-ready]", { state: "attached" });
+  await expect(page.locator("html")).toHaveAttribute("data-accent", "tangerine");
+});
+
+test("desktop shell: a short window scrolls the sidebar instead of squashing the search box", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 420 });
+  await page.goto("/home/");
+  const h = await page.locator(".side-search").evaluate((e) => e.getBoundingClientRect().height);
+  expect(h).toBeGreaterThanOrEqual(34);
+});

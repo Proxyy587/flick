@@ -188,6 +188,42 @@ static ASKED_ACCESSIBILITY: AtomicBool = AtomicBool::new(false);
 
 fn settings_path(app: &AppHandle) -> Option<std::path::PathBuf> { app.path().app_config_dir().ok().map(|d| d.join("settings.json")) }
 
+fn read_settings(app: &AppHandle) -> serde_json::Value {
+    settings_path(app).and_then(|p| std::fs::read_to_string(p).ok()).and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_else(|| serde_json::json!({}))
+}
+/// Sets one key in settings.json without losing the others.
+fn write_setting(app: &AppHandle, key: &str, value: serde_json::Value) {
+    let mut v = read_settings(app);
+    if let Some(o) = v.as_object_mut() { o.insert(key.to_string(), value); }
+    if let Some(p) = settings_path(app) { let _ = p.parent().map(std::fs::create_dir_all); let _ = std::fs::write(p, v.to_string()); }
+}
+
+/// Background behaviour: the app already lives in the tray when its window is closed. These two options make it feel like part of the OS.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Background { hide_dock: bool, start_hidden: bool, supports_dock: bool }
+
+#[tauri::command]
+fn get_background(app: AppHandle) -> Background {
+    let v = read_settings(&app);
+    Background { hide_dock: v.get("hideDock").and_then(|x| x.as_bool()).unwrap_or(false), start_hidden: v.get("startHidden").and_then(|x| x.as_bool()).unwrap_or(false), supports_dock: cfg!(target_os = "macos") }
+}
+#[tauri::command]
+fn set_hide_dock(app: AppHandle, hidden: bool) {
+    write_setting(&app, "hideDock", serde_json::json!(hidden));
+    apply_dock_policy(&app, hidden);
+}
+#[tauri::command]
+fn set_start_hidden(app: AppHandle, hidden: bool) { write_setting(&app, "startHidden", serde_json::json!(hidden)); }
+
+/// macOS: with the Dock icon hidden Flick is a menu-bar utility (tray, shortcut and wheel only). Elsewhere this does nothing.
+fn apply_dock_policy(app: &AppHandle, hidden: bool) {
+    #[cfg(target_os = "macos")]
+    { let _ = app.set_activation_policy(if hidden { tauri::ActivationPolicy::Accessory } else { tauri::ActivationPolicy::Regular }); }
+    #[cfg(not(target_os = "macos"))]
+    { let _ = (app, hidden); }
+}
+
 fn configured_shortcut(app: &AppHandle) -> String {
     if let Ok(v) = std::env::var("GIZMOBIT_SHORTCUT") { if v.parse::<Shortcut>().is_ok() { return v; } }
     settings_path(app).and_then(|p| std::fs::read_to_string(p).ok()).and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
@@ -209,10 +245,7 @@ fn set_shortcut(app: AppHandle, shortcut: String) -> Result<String, String> {
         return Err(format!("Could not use {shortcut}: {e}"));
     }
     *app.state::<CurrentShortcut>().0.lock().unwrap() = shortcut.clone();
-    if let Some(p) = settings_path(&app) {
-        let _ = p.parent().map(std::fs::create_dir_all);
-        let _ = std::fs::write(p, serde_json::json!({ "shortcut": shortcut }).to_string());
-    }
+    write_setting(&app, "shortcut", serde_json::json!(shortcut));
     Ok(shortcut)
 }
 
@@ -275,6 +308,7 @@ pub fn run() {
             if paths.is_empty() { show_main(app); } else { files::deliver(app, paths, action); }
         }))
         .plugin(tauri_plugin_deep_link::init())
+        .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--background"])))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(
@@ -284,11 +318,15 @@ pub fn run() {
                 })
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![hide_launcher, open_route, debug_report, files::take_pending, files::open_files, files::read_file, editor_layout, hide_editor, files::save_next_to, dock_expand, set_dock_enabled, install_context_actions, get_shortcut, set_shortcut, open_permission_settings, haptics::haptic])
+        .invoke_handler(tauri::generate_handler![hide_launcher, open_route, debug_report, files::take_pending, files::open_files, files::read_file, editor_layout, hide_editor, files::save_next_to, dock_expand, set_dock_enabled, install_context_actions, get_shortcut, set_shortcut, get_background, set_hide_dock, set_start_hidden, open_permission_settings, haptics::haptic])
         .setup(move |app| {
             // The main window comes from tauri.conf.json (plus per-OS overrides) so the host script can run before first paint.
             if let Some(cfg) = app.config().app.windows.iter().find(|w| w.label == "main") {
-                WebviewWindowBuilder::from_config(app.handle(), cfg)?.initialization_script(&host_script()).build()?;
+                // Started at login (--background) or "start hidden" is on: stay in the tray, the shortcut and wheel are ready.
+                let st = read_settings(app.handle());
+                let quiet = std::env::args().any(|a| a == "--background") || st.get("startHidden").and_then(|x| x.as_bool()).unwrap_or(false);
+                WebviewWindowBuilder::from_config(app.handle(), cfg)?.initialization_script(&host_script()).visible(!quiet).build()?;
+                if st.get("hideDock").and_then(|x| x.as_bool()).unwrap_or(false) { apply_dock_policy(app.handle(), true); }
             }
 
             // Created hidden at start so the shortcut feels instant.

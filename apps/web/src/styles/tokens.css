@@ -68,3 +68,20 @@
 }
 :root[data-reduced-motion="true"] { --motion-scale: 0; }
 @media (prefers-reduced-motion: reduce) { :root:not([data-reduced-motion="false"]) { --motion-scale: 0; } }
+
+/* accent presets (Settings > Theme). Blue is the default and lives above. */
+html[data-accent="tangerine"] { --accent: #e8590c; --accent-text: #b84500; --on-accent: #ffffff; --focus: #e8590c; }
+html[data-accent="tangerine"][data-theme="dark"] { --accent: #ff8a4c; --accent-text: #ffa46f; --on-accent: #2a1203; --focus: #ff8a4c; }
+@media (prefers-color-scheme: dark) { html[data-accent="tangerine"]:not([data-theme="light"]) { --accent: #ff8a4c; --accent-text: #ffa46f; --on-accent: #2a1203; --focus: #ff8a4c; } }
+html[data-accent="green"] { --accent: #1f9d63; --accent-text: #14744a; --on-accent: #ffffff; --focus: #1f9d63; }
+html[data-accent="green"][data-theme="dark"] { --accent: #4cc38a; --accent-text: #7ad8aa; --on-accent: #06210f; --focus: #4cc38a; }
+@media (prefers-color-scheme: dark) { html[data-accent="green"]:not([data-theme="light"]) { --accent: #4cc38a; --accent-text: #7ad8aa; --on-accent: #06210f; --focus: #4cc38a; } }
+html[data-accent="violet"] { --accent: #7048e8; --accent-text: #5a36c8; --on-accent: #ffffff; --focus: #7048e8; }
+html[data-accent="violet"][data-theme="dark"] { --accent: #a38bff; --accent-text: #bfaeff; --on-accent: #150a3a; --focus: #a38bff; }
+@media (prefers-color-scheme: dark) { html[data-accent="violet"]:not([data-theme="light"]) { --accent: #a38bff; --accent-text: #bfaeff; --on-accent: #150a3a; --focus: #a38bff; } }
+html[data-accent="pink"] { --accent: #d6336c; --accent-text: #b0204f; --on-accent: #ffffff; --focus: #d6336c; }
+html[data-accent="pink"][data-theme="dark"] { --accent: #ff7aa8; --accent-text: #ff9bbf; --on-accent: #3a0a1a; --focus: #ff7aa8; }
+@media (prefers-color-scheme: dark) { html[data-accent="pink"]:not([data-theme="light"]) { --accent: #ff7aa8; --accent-text: #ff9bbf; --on-accent: #3a0a1a; --focus: #ff7aa8; } }
+html[data-accent="ink"] { --accent: #1c1b19; --accent-text: #1c1b19; --on-accent: #f4f1ec; --focus: #1c1b19; }
+html[data-accent="ink"][data-theme="dark"] { --accent: #efece6; --accent-text: #efece6; --on-accent: #141311; --focus: #efece6; }
+@media (prefers-color-scheme: dark) { html[data-accent="ink"]:not([data-theme="light"]) { --accent: #efece6; --accent-text: #efece6; --on-accent: #141311; --focus: #efece6; } }

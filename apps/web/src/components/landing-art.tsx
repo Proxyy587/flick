@@ -94,3 +94,18 @@ export function ResolveThumb({ src, size = 72 }: { src: string; size?: number })
   }, [src, size]);
   return <canvas ref={ref} className="fi-thumb" style={{ width: size, height: size }} aria-hidden="true" />;
 }
+
+/** One sparse, quiet rule of square pixels: dense in the middle, fading to nothing at both ends. Drawn once, ink colour from the page. */
+export function PixelRule() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = ref.current; if (!c) return; let last = 0;
+    const draw = () => {
+      const w = c.clientWidth; if (!w || w === last) return; last = w; const cell = 8, cols = Math.ceil(w / cell), rows = 3; c.width = cols; c.height = rows;
+      const g = c.getContext("2d"); if (!g) return; g.clearRect(0, 0, cols, rows); g.fillStyle = getComputedStyle(c).color;
+      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { const edge = Math.sin((x / cols) * Math.PI) ** 1.5, dens = edge * (1 - y / rows) * 0.55; if (hash(x * 3.7 + y * 91.3) < dens) g.fillRect(x, y, 1, 1); }
+    };
+    draw(); const ro = new ResizeObserver(draw); ro.observe(c); return () => ro.disconnect();
+  }, []);
+  return <canvas ref={ref} className="l-rule" aria-hidden="true" />;
+}

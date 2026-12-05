@@ -5,7 +5,7 @@ import type { FileInput, Options, ToolOutput } from "@gizmobit/core";
 import { PixelIcon } from "./pixel";
 import { Wheel } from "./wheel";
 import { LogoMark } from "./logo";
-import { Scene } from "./landing-art";
+import { PixelRule, Scene } from "./landing-art";
 import { MacDemo, useSamples } from "./landing-demo";
 import { Reveal } from "./reveal";
 import { DownloadSplit, FinalCta, OS, ScrollPanel, SiteFooter, SiteNav, repo, useOs, type Os } from "./marketing";
@@ -153,7 +153,7 @@ export function Landing() {
         <SiteNav />
         <div className="l-hero-in">
           <p className="l-badge">available on <b>macos</b><i>·</i><b>windows</b><i>·</i><b>linux</b><i>·</i><b>web</b></p>
-          <h1>{BRAND.lower} a file, <LogoMark size={72} /> pick a move.</h1>
+          <h1 className="pixel">{BRAND.lower} a file, <LogoMark size={72} /> pick a move.</h1>
           <p className="l-sub">select any file, press a shortcut, and a ring of moves opens right where you are. <span className="l-chip"><PixelIcon name="compress" size={16} />compress</span>, <span className="l-chip"><PixelIcon name="convert" size={16} />convert</span>, <span className="l-chip"><PixelIcon name="crop" size={16} />crop</span> or <span className="l-chip"><PixelIcon name="split" size={16} />split</span> it without opening an app.</p>
           <div className="l-cta"><DownloadSplit os={os} />{repo ? <Link className="l-btn l-btn-soft" href={repo}>star on github</Link> : <Link className="l-btn l-btn-soft" href="/home/">open on the web</Link>}</div>
           <p className="l-note">free and open source. nothing is uploaded.</p>
@@ -161,6 +161,7 @@ export function Landing() {
         <ScrollPanel><Scene kind="sky" /><div className="l-demo-wrap"><MacDemo /></div></ScrollPanel>
       </section>
 
+      <PixelRule />
       <Reveal as="section" className="l-sec l-trustsec" aria-label="Why it is safe">
         <ul className="l-trust">{TRUST.map(([t, d]) => <li key={t}><PixelIcon name="check" size={14} /><div><b>{t}</b><span>{d}</span></div></li>)}</ul>
       </Reveal>
