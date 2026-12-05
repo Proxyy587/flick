@@ -203,6 +203,9 @@ importers:
       '@gizmobit/tools':
         specifier: workspace:*
         version: link:../../packages/tools
+      '@gizmobit/workflows':
+        specifier: workspace:*
+        version: link:../../packages/workflows
       next:
         specifier: ^16.5.0
         version: 16.5.0(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
