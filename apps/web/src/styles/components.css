@@ -218,3 +218,9 @@ svg.flip { transform: scaleX(-1); }
 .ghost-chip { position: fixed; z-index: 150; pointer-events: none; display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 8px; border-radius: var(--r-3); background: var(--raised); box-shadow: var(--shadow-pop); font: 600 13px/1 var(--font-mono); transform: rotate(-3deg); }
 @media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
 :root[data-reduced-motion="true"] .sheet { animation: none; }
+
+/* ---------- desktop edge dock ---------- */
+html:has(.dock-tab), html:has(.dock-open), body:has(.dock-tab), body:has(.dock-open) { background: var(--panel); overflow: hidden; }
+.dock-tab { position: fixed; inset: 0; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); border-radius: 8px 0 0 8px; }
+.dock-open { position: fixed; inset: 0; display: grid; place-items: center; background: var(--panel); }
+.dock-wheel { width: 400px; height: 400px; }

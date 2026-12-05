@@ -10,7 +10,8 @@ import { getTool } from "@/lib/catalog";
 import { downloadOutput, downloadZip } from "@/lib/files";
 import { isCancel, runTool, type Run } from "@/lib/runner";
 import { formatBytes } from "@/lib/format";
-import { platform } from "@/lib/platform";
+import { platform, desktop } from "@/lib/platform";
+import { errMsg, saveNextTo } from "@/lib/desktop";
 import type { QuickAction } from "@/lib/actions";
 
 const blobUrl = (b: Uint8Array, mime: string) => URL.createObjectURL(new Blob([b as BlobPart], { type: mime }));
@@ -40,12 +41,14 @@ function useToolRun(toolId: string) {
 
 /** Result card: dithered reveal of the new picture, sizes, save, keep going. */
 const EXT: Record<string, string> = { "json-formatter": ".json", "json-to-csv": ".csv", "csv-to-json": ".json", "yaml-json": ".yaml", "base64": ".txt" };
-function ResultView({ out, inputBytes, onChain, onClose, name, toolId }: { out: ToolOutput; inputBytes: number; onChain: (f: FileInput[]) => void; onClose: () => void; name?: string; toolId?: string }) {
+function ResultView({ out, inputBytes, onChain, onClose, name, toolId, srcPath }: { out: ToolOutput; inputBytes: number; onChain: (f: FileInput[]) => void; onClose: () => void; name?: string; toolId?: string; srcPath?: string }) {
   const textFile = out.text && !(out.files?.length) ? { name: `${(name ?? "result").replace(/\.[^.]+$/, "")}${EXT[toolId ?? ""] ?? ".txt"}`, mime: "text/plain", bytes: new TextEncoder().encode(out.text) } : null;
   const files = out.files?.length ? out.files : textFile ? [textFile] : [], urls = useObjectUrls(files), [reveal, setReveal] = useState(motionAllowed() ? 0 : 1), [saved, setSaved] = useState("");
   useEffect(() => { if (reveal >= 1) return; const t0 = performance.now(); let raf = 0; const tick = () => { const p = Math.min(1, (performance.now() - t0) / 800); setReveal(p); if (p < 1) raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf); }, []); // eslint-disable-line
   const total = files.reduce((s, f) => s + f.bytes.length, 0), delta = inputBytes ? Math.round((1 - total / inputBytes) * 100) : 0;
   const save = async (f: OutputFile) => { await downloadOutput(f); setSaved(`Saved ${f.name}`); };
+  const beside = !!srcPath && !!desktop();
+  const saveBeside = async () => { try { const paths: string[] = []; for (const f of files) paths.push(await saveNextTo(srcPath!, f.name, f.bytes)); setSaved(`Saved next to the original: ${paths.map((p) => p.split(/[\\/]/).pop()).join(", ")}`); } catch (e) { setSaved(errMsg(e)); } };
   const meta = Object.entries(out.meta ?? {}).filter(([k]) => !["swatches", "before", "after", "saved", "done"].includes(k));
   return (
     <div className="stack gap-4">
@@ -60,8 +63,9 @@ function ResultView({ out, inputBytes, onChain, onClose, name, toolId }: { out: 
         {meta.slice(0, 4).map(([k, v]) => <span key={k} className="chip num">{k}: {String(v)}</span>)}
       </div>
       <div className="row-flex gap-2 wrap">
-        {files.length === 1 && <button className="btn btn-primary" onClick={() => save(files[0]!)}><PixelIcon name="download" size={18} />Save</button>}
-        {files.length > 1 && <button className="btn btn-primary" onClick={async () => { await downloadZip(files); setSaved("Saved ZIP"); }}><PixelIcon name="download" size={18} />Save all as ZIP</button>}
+        {beside && files.length > 0 && <button className="btn btn-primary" onClick={saveBeside}><PixelIcon name="download" size={18} />Save next to original</button>}
+        {files.length === 1 && <button className={beside ? "btn btn-secondary" : "btn btn-primary"} onClick={() => save(files[0]!)}><PixelIcon name="download" size={18} />{beside ? "Save as…" : "Save"}</button>}
+        {files.length > 1 && <button className={beside ? "btn btn-secondary" : "btn btn-primary"} onClick={async () => { await downloadZip(files); setSaved("Saved ZIP"); }}><PixelIcon name="download" size={18} />Save all as ZIP</button>}
         {out.text && <button className="btn btn-secondary" onClick={async () => { await platform.copyText(out.text!); setSaved("Copied"); }}><PixelIcon name="copy" size={18} />Copy text</button>}
         {files.length > 0 && <button className="btn btn-secondary" onClick={() => onChain(files.map((f) => ({ name: f.name, type: f.mime, size: f.bytes.length, bytes: f.bytes })))}><PixelIcon name="wand" size={18} />Keep going</button>}
         <button className="btn btn-ghost" onClick={onClose}>Done</button>
@@ -191,7 +195,7 @@ export function ActionSheet({ action, files, onClose, onChain }: { action: Quick
         : <OptionsEditor toolId={tool} preset={action.options} onApply={apply} />)}
       {phase === "run" && run.running && <Working files={files} prog={run.prog} label={action.label + "…"} />}
       {phase === "run" && run.err && <div className="stack gap-3"><div className="notice err" role="alert"><PixelIcon name="alert" /><div><div style={{ fontWeight: 600 }}>That didn’t work</div><pre>{run.err}</pre></div></div><div className="row-flex gap-2"><button className="btn btn-secondary" onClick={() => { run.reset(); setPhase(action.mode === "instant" ? "run" : "edit"); if (action.mode === "instant") void run.start(files, action.options ?? {}); }}>Try again</button><button className="btn btn-ghost" onClick={onClose}>Close</button></div></div>}
-      {phase === "run" && run.out && !run.running && <ResultView out={run.out} inputBytes={inputBytes} onChain={onChain} onClose={onClose} name={files[0]?.name} toolId={tool} />}
+      {phase === "run" && run.out && !run.running && <ResultView out={run.out} inputBytes={inputBytes} onChain={onChain} onClose={onClose} name={files[0]?.name} toolId={tool} srcPath={files[0]?.path} />}
     </Frame>
   );
 }

@@ -7,8 +7,10 @@ import { PixelIcon } from "./pixel";
 import { kindFromDetected, kindFromMime, wheelFor, type Kind, type QuickAction, type WheelSpec } from "@/lib/actions";
 import { readFiles } from "@/lib/files";
 import { getTool } from "@/lib/catalog";
+import { desktop } from "@/lib/platform";
+import { errMsg, readHostFile, takePending } from "@/lib/desktop";
 
-interface Api { offer: (files: File[] | FileInput[]) => void; busy: boolean }
+interface Api { offer: (files: File[] | FileInput[], actionId?: string) => void; busy: boolean }
 const Ctx = createContext<Api>({ offer() {}, busy: false });
 export const useActions = () => useContext(Ctx);
 
@@ -23,13 +25,15 @@ export function ActionsHost({ children }: { children: ReactNode }) {
   const [active, setActive] = useState(-1), [busy, setBusy] = useState(false), [note, setNote] = useState<string | null>(null);
   const depth = useRef(0);
 
-  const open = useCallback(async (list: File[] | FileInput[]) => {
+  const open = useCallback(async (list: File[] | FileInput[], actionId?: string) => {
     setBusy(true);
     try {
       const files = list.length && fromFileInput(list[0]!) ? (list as FileInput[]) : (await readFiles(list as File[])).files;
       if (!files.length) { setNote("That file couldn’t be read."); return null; }
       const d = detectFile(files[0]!.name, files[0]!.type, files[0]!.bytes);
       const s: Session = { files, kind: files.length > 1 && files.some((f) => detectFile(f.name, f.type, f.bytes).kind !== d.kind) ? "other" : kindFromDetected(d.kind) };
+      const direct = actionId && actionId !== "wheel" ? wheelFor(s.kind, s.files.length).actions.flatMap((a) => [a, ...(a.menu ?? [])]).find((a) => a.id === actionId) : undefined;
+      if (direct && direct.mode !== "menu") { setSession(null); setSheet({ action: direct, files }); return s; }   // e.g. a Finder "Compress" entry goes straight to the editor
       setSession(s); setActive(-1); return s;
     } finally { setBusy(false); }
   }, []);
@@ -51,13 +55,14 @@ export function ActionsHost({ children }: { children: ReactNode }) {
     return () => { window.removeEventListener("dragenter", enter); window.removeEventListener("dragover", over); window.removeEventListener("dragleave", leave); window.removeEventListener("drop", drop); };
   }, [open]);
 
-  // ---- desktop: the shell forwards files (quick launcher, edge dock, Finder actions) as an event
+  // ---- desktop: files arrive from the dock, Finder actions, "Open with" or the command line. The host queues them; we pull.
   useEffect(() => {
-    let un: (() => void) | undefined;
-    const t = (window as unknown as { __TAURI__?: { event: { listen: <T>(n: string, cb: (e: { payload: T }) => void) => Promise<() => void> } } }).__TAURI__;
-    void t?.event.listen<{ name: string; type: string; bytes: number[] | string }[]>("files-ready", () => {}).then((f) => { un = f; });
-    return () => un?.();
-  }, []);
+    const t = desktop(); if (!t) return;
+    let un: (() => void) | undefined, stop = false;
+    const pull = async () => { for (const d of await takePending()) { if (stop) return; try { const files = await Promise.all(d.paths.map(readHostFile)); await open(files, d.action ?? undefined); } catch (e) { setNote(errMsg(e)); } } };
+    void pull(); void t.event.listen("files-pending", () => void pull()).then((f) => { un = f; });
+    return () => { stop = true; un?.(); };
+  }, [open]);
 
   const spec: WheelSpec | null = useMemo(() => {
     if (session?.sub) return { kind: session.kind, center: "CONVERT", actions: session.sub.menu! };
@@ -82,7 +87,7 @@ export function ActionsHost({ children }: { children: ReactNode }) {
   useEffect(() => { if (!note) return; const t = setTimeout(() => setNote(null), 3200); return () => clearTimeout(t); }, [note]);
 
   const chain = useCallback((files: FileInput[]) => { setSheet(null); void open(files); }, [open]);
-  const api = useMemo<Api>(() => ({ offer: (f) => void open(f), busy }), [open, busy]);
+  const api = useMemo<Api>(() => ({ offer: (f, a) => void open(f, a), busy }), [open, busy]);
   const showing = !!spec && (!!drag || !!session);
   const pos = session ? { x: innerWidth / 2, y: innerHeight / 2 } : drag ? { x: drag.x, y: drag.y } : { x: 0, y: 0 };
   const size = typeof innerWidth !== "undefined" ? Math.min(400, innerWidth - 24) : 380;

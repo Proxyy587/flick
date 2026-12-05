@@ -10,6 +10,8 @@ export interface FileInput {
   type: string;
   size: number;
   bytes: Uint8Array;
+  /** Desktop only: where the file lives, so results can be saved next to it. */
+  path?: string;
 }
 
 export interface OutputFile {
