@@ -1,0 +1,145 @@
+import { PDFDocument, degrees } from "pdf-lib";
+import { ToolError, throwIfAborted, type FileInput, type ToolInput } from "@gizmobit/core";
+import { defineTool, formatBytes, optN, optS } from "./util";
+
+export const MAX_PDF_BYTES = 200 * 1024 * 1024;
+
+/** "1-3, 5, 8-" -> zero-based indices, validated against page count. */
+export function parseRanges(spec: string, total: number): number[] {
+  const out: number[] = [];
+  for (const raw of spec.split(",").map((s) => s.trim()).filter(Boolean)) {
+    const m = raw.match(/^(\d*)\s*-\s*(\d*)$/) ?? raw.match(/^(\d+)$/);
+    if (!m) throw new ToolError(`"${raw}" is not a page or range. Use something like 1-3, 5, 8-.`);
+    const a = m[2] === undefined ? Number(m[1]) : m[1] === "" ? 1 : Number(m[1]);
+    const b = m[2] === undefined ? a : m[2] === "" ? total : Number(m[2]);
+    if (a < 1 || b < 1 || a > total || b > total) throw new ToolError(`Page ${a > total || a < 1 ? a : b} is outside this ${total}-page document.`);
+    if (a <= b) for (let i = a; i <= b; i++) out.push(i - 1); else for (let i = a; i >= b; i--) out.push(i - 1);
+  }
+  if (!out.length) throw new ToolError("Enter at least one page.");
+  return out;
+}
+
+async function load(f: FileInput): Promise<PDFDocument> {
+  if (f.size > MAX_PDF_BYTES) throw new ToolError(`${f.name} is larger than 200 MB, which is more than this tool handles safely.`);
+  try { return await PDFDocument.load(f.bytes, { ignoreEncryption: false, updateMetadata: false }); }
+  catch (e) {
+    if (/encrypted/i.test((e as Error).message)) throw new ToolError(`${f.name} is password-protected. Remove the password first.`);
+    throw new ToolError(`${f.name} could not be read as a PDF. It may be damaged.`);
+  }
+}
+const files = (i: ToolInput, min = 1, max = 1): FileInput[] => {
+  const f = i.files ?? [];
+  if (f.length < min) throw new ToolError(min === 1 ? "Add a PDF first." : `Add at least ${min} PDFs.`);
+  if (f.length > max) throw new ToolError(`This tool takes ${max === 1 ? "one PDF" : `up to ${max} PDFs`}.`);
+  return f;
+};
+const outName = (n: string, suffix: string) => n.replace(/\.pdf$/i, "") + suffix + ".pdf";
+const PDF = { mime: ["application/pdf"] };
+const save = (d: PDFDocument) => d.save();
+
+export const pdfMerge = defineTool({
+  id: "pdf-merge", name: "Merge PDF", category: "pdf",
+  description: "Combine several PDFs into one, in the order you add them.", keywords: ["merge", "combine", "join", "pdf"],
+  accepts: { ...PDF, min: 2, max: 50 }, processing: "local", options: [],
+  async run(input, _o, ctx) {
+    const fs = files(input, 2, 50);
+    const out = await PDFDocument.create();
+    let pages = 0;
+    for (const [i, f] of fs.entries()) {
+      throwIfAborted(ctx);
+      const src = await load(f);
+      for (const p of await out.copyPages(src, src.getPageIndices())) { out.addPage(p); pages++; }
+      ctx.onProgress((i + 1) / fs.length, `Added ${f.name}`);
+    }
+    const bytes = await save(out);
+    return { files: [{ name: "merged.pdf", mime: "application/pdf", bytes }], meta: { pages, size: formatBytes(bytes.length) } };
+  },
+});
+
+export const pdfSplit = defineTool({
+  id: "pdf-split", name: "Split PDF", category: "pdf",
+  description: "Split a PDF into single pages or into chunks of N pages.", keywords: ["split", "separate", "pages", "burst"],
+  accepts: { ...PDF, min: 1, max: 1 }, processing: "local",
+  options: [{ kind: "number", key: "every", label: "Pages per file", default: 1, min: 1 }],
+  async run(input, o, ctx) {
+    const f = files(input)[0]!, src = await load(f), n = src.getPageCount();
+    const every = Math.max(1, Math.floor(optN(o, "every")));
+    const outFiles = [];
+    for (let s = 0; s < n; s += every) {
+      throwIfAborted(ctx);
+      const d = await PDFDocument.create();
+      const idx = Array.from({ length: Math.min(every, n - s) }, (_, k) => s + k);
+      for (const p of await d.copyPages(src, idx)) d.addPage(p);
+      outFiles.push({ name: outName(f.name, every === 1 ? `-page-${s + 1}` : `-pages-${s + 1}-${s + idx.length}`), mime: "application/pdf", bytes: await save(d) });
+      ctx.onProgress(Math.min(1, (s + every) / n));
+    }
+    return { files: outFiles, meta: { "source pages": n, "files made": outFiles.length } };
+  },
+});
+
+export const pdfExtract = defineTool({
+  id: "pdf-extract-pages", name: "Extract PDF Pages", category: "pdf",
+  description: "Keep only the pages you choose, like 1-3, 5, 8-.", keywords: ["extract", "pages", "select", "keep", "delete pages"],
+  accepts: { ...PDF, min: 1, max: 1 }, processing: "local",
+  options: [{ kind: "text", key: "pages", label: "Pages", default: "1", placeholder: "1-3, 5, 8-" }],
+  async run(input, o) {
+    const f = files(input)[0]!, src = await load(f);
+    const idx = parseRanges(optS(o, "pages"), src.getPageCount());
+    const d = await PDFDocument.create();
+    for (const p of await d.copyPages(src, idx)) d.addPage(p);
+    const bytes = await save(d);
+    return { files: [{ name: outName(f.name, "-extract"), mime: "application/pdf", bytes }], meta: { pages: idx.length, size: formatBytes(bytes.length) } };
+  },
+});
+
+export const pdfRotate = defineTool({
+  id: "pdf-rotate", name: "Rotate PDF Pages", category: "pdf",
+  description: "Rotate all pages, or only the ones you choose.", keywords: ["rotate", "turn", "landscape", "portrait", "orientation"],
+  accepts: { ...PDF, min: 1, max: 1 }, processing: "local",
+  options: [
+    { kind: "select", key: "angle", label: "Rotate", default: "90", options: [{ value: "90", label: "90° clockwise" }, { value: "180", label: "180°" }, { value: "270", label: "90° counter-clockwise" }] },
+    { kind: "text", key: "pages", label: "Pages (blank = all)", default: "", placeholder: "1-3, 5" },
+  ],
+  async run(input, o) {
+    const f = files(input)[0]!, d = await load(f), n = d.getPageCount();
+    const idx = optS(o, "pages").trim() ? parseRanges(optS(o, "pages"), n) : d.getPageIndices();
+    for (const i of new Set(idx)) { const p = d.getPage(i); p.setRotation(degrees((p.getRotation().angle + Number(optS(o, "angle"))) % 360)); }
+    return { files: [{ name: outName(f.name, "-rotated"), mime: "application/pdf", bytes: await save(d) }], meta: { "pages rotated": new Set(idx).size } };
+  },
+});
+
+export const pdfReorder = defineTool({
+  id: "pdf-reorder-pages", name: "Reorder PDF Pages", category: "pdf",
+  description: "Set a new page order, e.g. 3,1,2 or reverse with 5-1. Pages you leave out are dropped.", keywords: ["reorder", "rearrange", "sort", "reverse", "move pages", "organize"],
+  accepts: { ...PDF, min: 1, max: 1 }, processing: "local",
+  options: [{ kind: "text", key: "order", label: "New order", default: "", placeholder: "3, 1, 2   or   end-1 as 5-1" }],
+  async run(input, o) {
+    const f = files(input)[0]!, src = await load(f);
+    const idx = parseRanges(optS(o, "order"), src.getPageCount());
+    const d = await PDFDocument.create();
+    for (const p of await d.copyPages(src, idx)) d.addPage(p);
+    return { files: [{ name: outName(f.name, "-reordered"), mime: "application/pdf", bytes: await save(d) }], meta: { pages: idx.length } };
+  },
+});
+
+export const pdfMetadata = defineTool({
+  id: "pdf-metadata", name: "PDF Metadata", category: "pdf", alsoIn: ["security"],
+  description: "Read a PDF's title, author, page count and size, and optionally strip the metadata.", keywords: ["metadata", "info", "author", "properties", "inspect", "remove metadata"],
+  accepts: { ...PDF, min: 1, max: 1 }, processing: "local",
+  options: [{ kind: "boolean", key: "strip", label: "Remove metadata and download a clean copy", default: false }],
+  async run(input, o) {
+    const f = files(input)[0]!, d = await load(f);
+    const first = d.getPage(0).getSize();
+    const info: Record<string, string | number> = {
+      pages: d.getPageCount(), "page size (pt)": `${Math.round(first.width)} × ${Math.round(first.height)}`, size: formatBytes(f.size),
+      title: d.getTitle() ?? "—", author: d.getAuthor() ?? "—", subject: d.getSubject() ?? "—", creator: d.getCreator() ?? "—", producer: d.getProducer() ?? "—",
+      created: d.getCreationDate()?.toISOString() ?? "—", modified: d.getModificationDate()?.toISOString() ?? "—",
+    };
+    const text = Object.entries(info).map(([k, v]) => `${k.padEnd(15)}${v}`).join("\n");
+    if (!o.strip) return { text, meta: { pages: d.getPageCount() } };
+    d.setTitle(""); d.setAuthor(""); d.setSubject(""); d.setKeywords([]); d.setCreator(""); d.setProducer("");
+    return { text: text + "\n\nA clean copy is ready to download.", files: [{ name: outName(f.name, "-clean"), mime: "application/pdf", bytes: await save(d) }] };
+  },
+});
+
+export const pdfTools = [pdfMerge, pdfSplit, pdfExtract, pdfRotate, pdfReorder, pdfMetadata];

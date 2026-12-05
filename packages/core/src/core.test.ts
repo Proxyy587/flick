@@ -48,5 +48,8 @@ describe("Registry + search", () => {
     const rr = new Registry().register(tool({ id: "pdf-merge", name: "Merge", accepts: { mime: ["application/pdf"] } }));
     expect(rr.forFile({ kind: "pdf", mime: "application/pdf", mismatch: false })).toHaveLength(1);
     expect(rr.forFile({ kind: "png", mime: "image/png", mismatch: false })).toHaveLength(0);
+    const any = new Registry().register(tool({ id: "any-file", name: "Any", accepts: { mime: ["*/*"] } }), tool({ id: "txt", name: "T", accepts: { text: true } }));
+    expect(any.forFile({ kind: "png", mime: "image/png", mismatch: false }).map((t) => t.id)).toEqual(["any-file"]);
+    expect(any.forFile({ kind: "json", mime: "application/json", mismatch: false }).map((t) => t.id)).toEqual(["any-file", "txt"]);
   });
 });
