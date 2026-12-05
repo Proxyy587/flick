@@ -117,10 +117,10 @@ export function ToolView({ id }: { id: string }) {
               {files.map((f, i) => (
                 <div className="filerow" key={`${f.name}-${i}`}>
                   <PixelIcon name="file" /><span className="nm" title={f.name}>{f.name}</span><span className="sz">{formatBytes(f.size)}</span>
-                  <button className="icon-btn" aria-label={`Remove ${f.name}`} onClick={() => setFiles(files.filter((_, j) => j !== i))}><PixelIcon name="x" /></button>
+                  <button className="icon-btn" aria-label={`Remove ${f.name}`} onClick={() => { setFiles(files.filter((_, j) => j !== i)); setErr(null); setOut(null); }}><PixelIcon name="x" /></button>
                 </div>
               ))}
-              {files.length > 1 && <div className="row-flex between faint" style={{ fontSize: "var(--t-xs)" }}><span>{files.length} files</span><button className="btn btn-ghost btn-sm" onClick={() => { setFiles([]); setOut(null); }}>Remove all</button></div>}
+              {files.length > 1 && <div className="row-flex between faint" style={{ fontSize: "var(--t-xs)" }}><span>{files.length} files</span><button className="btn btn-ghost btn-sm" onClick={() => { setFiles([]); setOut(null); setErr(null); }}>Remove all</button></div>}
             </div>
           )}
         </section>
