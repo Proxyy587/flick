@@ -49,7 +49,7 @@ function Download({ os, mac }: { os: Os; mac: boolean }) {
 function StaticWheel() {
   const [on, setOn] = useState(false), items = wheelFor("image").actions;
   useEffect(() => setOn(true), []);
-  return <div className="l-wheel" aria-hidden="true">{on && <Wheel items={items} center="IMAGE" active={1} onActive={() => {}} onPick={() => {}} size={248} />}</div>;
+  return <div className="l-wheel" aria-hidden="true" inert>{on && <Wheel items={items} center="IMAGE" active={1} onActive={() => {}} onPick={() => {}} size={248} />}</div>;
 }
 function HowItWorks({ mac }: { mac: boolean }) {
   return (
@@ -151,18 +151,18 @@ export function Landing() {
   return (
     <div className="landing">
       <section className="l-hero">
-        <Scene kind="dusk" />
         <header className="l-nav">
-          <Link href="/" className="l-logo" aria-label={`${BRAND.name} home`}><LogoMark size={22} /><span>{BRAND.name}</span></Link>
-          <nav aria-label="Main"><Link href="/tools/">Tools</Link><Link href="/workflows/">Workflows</Link><Link href="/home/">Open on the web</Link><Link href="/download/" className="l-pill-white">Download</Link></nav>
+          <Link href="/" className="l-logo" aria-label={`${BRAND.name} home`}><LogoMark size={28} /><span>{BRAND.lower}</span></Link>
+          <nav aria-label="Main"><Link href="/download/">download</Link><Link href="/tools/">tools</Link><Link href="/workflows/">workflows</Link><Link href="/home/" className="l-pill-dark">open app</Link></nav>
         </header>
         <div className="l-hero-in">
-          <p className="l-badge"><i />Runs on your device</p>
-          <h1>{BRAND.tagline}</h1>
-          <p className="l-sub">Select a file, press a shortcut, and a ring of moves opens under your cursor. Nothing is uploaded.</p>
-          <div className="l-cta"><Download os={os} mac={mac} /><Link className="l-quiet" href="/home/">Open on the web</Link></div>
+          <p className="l-badge">available on <b>macos</b><i>·</i><b>windows</b><i>·</i><b>linux</b><i>·</i><b>web</b></p>
+          <h1>{BRAND.lower} a file, <LogoMark size={72} /> pick a move.</h1>
+          <p className="l-sub">select any file, press a shortcut, and a ring of moves opens right where you are. <span className="l-chip"><PixelIcon name="compress" size={16} />compress</span>, <span className="l-chip"><PixelIcon name="convert" size={16} />convert</span>, <span className="l-chip"><PixelIcon name="crop" size={16} />crop</span> or <span className="l-chip"><PixelIcon name="split" size={16} />split</span> it without opening an app.</p>
+          <div className="l-cta"><Download os={os} mac={mac} />{repo ? <Link className="l-btn l-btn-soft" href={repo}>star on github</Link> : <Link className="l-btn l-btn-soft" href="/home/">open on the web</Link>}</div>
+          <p className="l-note">free and open source. nothing is uploaded.</p>
         </div>
-        <div className="l-demo-wrap"><MacDemo /></div>
+        <div className="l-panel"><Scene kind="sky" /><div className="l-demo-wrap"><MacDemo /></div></div>
       </section>
 
       <Reveal as="section" className="l-sec l-trustsec" aria-label="Why it is safe">

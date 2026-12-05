@@ -2,13 +2,14 @@
 import { useEffect, useRef } from "react";
 
 /** Original procedural art: ordered (Bayer 8x8) dither drawn once on a canvas, deterministic, no loop. */
-export type SceneKind = "dusk" | "ember";
+export type SceneKind = "dusk" | "ember" | "sky";
 const bayer8 = (() => { let m = [0]; for (let n = 1; n < 8; n *= 2) { const o = n * 2, r: number[] = new Array(o * o); for (let y = 0; y < o; y++) for (let x = 0; x < o; x++) { const q = (y >= n ? 2 : 0) + (x >= n ? 1 : 0), base = m[(y % n) * n + (x % n)]! * 4; r[y * o + x] = base + [0, 2, 3, 1][q]!; } m = r; } return m; })();
 const th = (x: number, y: number) => (bayer8[(y & 7) * 8 + (x & 7)]! + 0.5) / 64;
 
 /** Tones from darkest to lightest (four steps, so the ordered dither reads as soft gradients). */
 export const SCENES: Record<SceneKind, string[]> = {
   dusk: ["#0f1530", "#1f2d7a", "#5b73e6", "#f4f1ec"],
+  sky: ["#2447e8", "#4f78f5", "#a9c4ff", "#f4f1ec"],
   ember: ["#1c1b19", "#4a3a31", "#a8806a", "#f4f1ec"],
 };
 const hash = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
@@ -16,7 +17,7 @@ const cloud = (u: number, v: number, cx: number, cy: number, w: number) => { con
 
 /** Brightness 0..1 for the sky and hills; hills are near-solid steps so the shapes stay readable. */
 function value(kind: SceneKind, u: number, v: number, aspect: number) {
-  const horizon = 0.76, sx = kind === "dusk" ? 0.74 : 0.26;
+  const horizon = 0.76, sx = kind !== "ember" ? 0.74 : 0.26;
   for (let i = 2; i >= 0; i--) {
     const base = horizon + 0.03 + i * 0.075, a = 0.03 + i * 0.012;
     const h = base - a * (Math.sin(u * (3.1 + i * 1.7) + i * 2.3 + (kind === "ember" ? 2 : 0)) + 0.5 * Math.sin(u * (7.3 + i * 2.1) + i));

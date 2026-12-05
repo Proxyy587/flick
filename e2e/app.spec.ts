@@ -152,7 +152,7 @@ test("json file dropped: Format works; invalid JSON falls back to the general fi
 
 test("landing: select a file in the Finder demo, press the shortcut, pick a move, a new file appears", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Flick a file");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(/flick a file/i);
   const demo = page.getByRole("group", { name: /Interactive demo/ });
   await demo.getByRole("button", { name: /studio-shoot-04/ }).click();
   await page.keyboard.press("Control+Shift+Space");

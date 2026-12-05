@@ -152,3 +152,29 @@
 .mac-pane dl { margin: 0; display: grid; gap: 6px; font-size: 12px; } .mac-pane dl div { display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid var(--mac-line); padding-top: 6px; } .mac-pane dt { color: var(--l-ink-3); } .mac-pane dd { margin: 0; font-family: var(--font-mono); }
 .pane-hint, .pane-empty { margin: 0; font-size: 12px; color: var(--l-ink-2); line-height: 1.5; } .pane-hint kbd { font: 400 11px var(--font-mono); background: var(--l-inset); border-radius: 4px; padding: 1px 5px; margin: 0 2px; }
 @media (max-width: 900px) { .mac-main { grid-template-columns: 1fr; } .mac-pane { display: none; } .l-sec { padding-top: 56px; } .l-demo-wrap { margin-bottom: 32px; } }
+
+/* ---- hero v4: clean light page, one saturated panel with the demo (layout only inspired by dusk.bot) ---- */
+.l-hero { background: none; color: var(--l-ink); overflow: visible; isolation: auto; }
+.l-hero::after { display: none; }
+.l-hero .l-nav { background: none; box-shadow: none; backdrop-filter: none; width: min(1200px, calc(100% - 40px)); margin: 0 auto; padding: 22px 0; border-radius: 0; }
+.l-hero .l-logo { font-size: 17px; } .l-hero .l-nav nav { gap: 28px; } .l-hero .l-nav nav a { color: var(--l-ink); padding: 0; background: none; font-size: 16px; }
+.l-hero .l-nav nav a:hover { opacity: 0.6; background: none; color: var(--l-ink); }
+.l-hero .l-nav nav a.l-pill-dark { background: var(--l-ink); color: var(--l-page); padding: 10px 18px; border-radius: 9999px; margin-left: -4px; } .l-hero .l-nav nav a.l-pill-dark:hover { opacity: 0.85; color: var(--l-page); }
+.l-hero-in { padding: 44px 20px 0; }
+.l-hero .l-badge { background: var(--l-inset); box-shadow: none; backdrop-filter: none; color: var(--l-ink-2); font-size: 14px; padding: 8px 18px; gap: 6px; } .l-hero .l-badge b { font-weight: 500; color: var(--l-ink); } .l-hero .l-badge i { width: auto; height: auto; background: none; border-radius: 0; font-style: normal; color: var(--l-ink-3); }
+.l-hero h1 { margin-top: 36px; max-width: none; font-size: clamp(38px, 6.4vw, 92px); letter-spacing: -0.05em; line-height: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 0.22em; }
+.l-hero h1 svg { width: 0.88em; height: 0.88em; flex: none; }
+.l-hero .l-sub { text-shadow: none; max-width: 46rem; margin-top: 30px; font-size: clamp(16px, 1.6vw, 20px); line-height: 1.9; color: var(--l-ink-2); }
+.l-chip { display: inline-flex; align-items: center; gap: 5px; padding: 0 10px 0 8px; margin: 0 1px; border-radius: 8px; background: var(--l-inset); color: var(--l-ink); font-weight: 500; line-height: 1.7; vertical-align: baseline; }
+.l-hero .l-cta { margin-top: 30px; gap: 10px; }
+.l-hero .l-btn { height: 52px; padding: 0 26px; font-size: 17px; }
+.l-hero .l-btn-white { background: var(--l-ink); color: var(--l-page); } @media (hover: hover) { .l-hero .l-btn-white:hover { background: var(--l-ink); opacity: 0.88; } }
+.l-hero .l-caret { box-shadow: inset 1px 0 0 rgb(244 241 236 / 0.22); }
+.l-hero .l-menu { top: 58px; background: var(--l-card); color: var(--l-ink); box-shadow: 0 12px 32px rgb(0 0 0 / 0.18), 0 0 0 1px var(--l-line); }
+.l-btn-soft { background: var(--l-inset); color: var(--l-ink); } @media (hover: hover) { .l-btn-soft:hover { background: color-mix(in srgb, var(--l-inset) 80%, var(--l-ink)); } }
+.l-note { margin-top: 18px; font-size: 14px; color: var(--l-ink-3); }
+.l-panel { position: relative; isolation: isolate; overflow: hidden; width: min(1200px, calc(100% - 40px)); margin: 56px auto 0; padding: 56px 56px 0; border-radius: 36px; background: #2447e8; }
+.l-panel .l-demo-wrap { width: 100%; margin: 0 0 56px; }
+.l-trustsec { padding-top: 56px; }
+@media (max-width: 900px) { .l-hero .l-nav nav a:not(.l-pill-dark):not([href="/download/"]) { display: none; } .l-panel { padding: 20px 14px 0; border-radius: 24px; margin-top: 36px; } .l-panel .l-demo-wrap { margin-bottom: 20px; } .l-hero .l-btn { height: 48px; font-size: 16px; } }
+.mac-file[data-selected="true"] small { color: var(--l-ink-2); }
