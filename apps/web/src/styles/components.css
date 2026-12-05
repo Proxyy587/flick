@@ -169,3 +169,8 @@
 :root[data-reduced-motion="true"] .scrim, :root[data-reduced-motion="true"] .palette, :root[data-reduced-motion="true"] .dialog, :root[data-reduced-motion="true"] .toast { animation: none; }
 
 svg.flip { transform: scaleX(-1); }
+
+/* desktop quick launcher fills its own small window */
+.launcher-root .scrim { position: static; padding: 0; background: none; animation: none; display: block; height: 100dvh; }
+.launcher-root .palette { width: 100%; height: 100%; border-radius: 0; box-shadow: none; animation: none; display: flex; flex-direction: column; }
+.launcher-root .palette-list { flex: 1; max-height: none; }

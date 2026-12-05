@@ -17,14 +17,14 @@ Updated: 2026-12-05 by main session (owner asked to run the whole board without 
 |----|-------|-------|--------|-----------|--------|
 | T-00 | Scaffold, core types, registry, detect | infra | done | – | main |
 | T-01 | Spec, design doc, ledger, skills | docs | done | T-00 | main |
-| T-02 | Tools: developer + text + security + utilities (text-based) | be | todo | T-00 | feat/tools-text |
-| T-03 | Tools: files + PDF (pdf-lib) | be | todo | T-00 | feat/tools-pdf |
-| T-04 | Tools: image (canvas) | be | todo | T-00 | feat/tools-image |
-| T-05 | Web app + design system (tokens, pixel kit, shell, home, palette, category, tool page, drop) | fe | todo | T-02 | feat/web-app |
-| T-06 | Workflows (engine + UI + import/export) | fe+be | todo | T-05 | feat/workflows |
-| T-07 | Desktop (Tauri 2: launcher, dialogs, tray, shortcuts) | desktop | todo | T-05 | feat/desktop |
-| T-08 | QA: Playwright, screenshots, a11y/contrast, fixes | qa | todo | T-06 | fix/qa-pass |
-| T-09 | Release: CI matrix mac/win/linux, docs, README, changelog | infra | todo | T-07 | docs/release |
+| T-02 | Tools: developer + text + security + utilities (text-based) | be | done | T-00 | feat/tools-text |
+| T-03 | Tools: files + PDF (pdf-lib) | be | done | T-00 | feat/tools-pdf |
+| T-04 | Tools: image (canvas) | be | done | T-00 | feat/tools-image |
+| T-05 | Web app + design system (tokens, pixel kit, shell, home, palette, category, tool page, drop) | fe | done | T-02 | feat/web-app |
+| T-06 | Workflows (engine + UI + import/export) | fe+be | done | T-05 | feat/workflows |
+| T-07 | Desktop (Tauri 2: launcher, dialogs, tray, shortcuts) | desktop | review | T-05 | feat/desktop |
+| T-08 | QA: Playwright, screenshots, a11y/contrast, fixes | qa | doing | T-06 | fix/qa-pass |
+| T-09 | Release: CI matrix mac/win/linux, docs, README, changelog | infra | doing | T-07 | docs/release |
 
 Critical path: T-02 → T-05 → T-06/T-07 → T-08 → T-09. T-03 and T-04 are parallel-safe with T-02 (disjoint folders).
 
@@ -40,4 +40,4 @@ Critical path: T-02 → T-05 → T-06/T-07 → T-08 → T-09. T-03 and T-04 are 
 - Code signing / notarisation certificates (owner, out of beta).
 
 ## Handoff note
-Last session: scaffold, core package (7 tests), competitive analysis, SPEC, DESIGN, this ledger. Next: T-02. Gotchas: pnpm ignored esbuild build script (approve in workspace config). Rust installing via rustup in background (check `~/.cargo/bin`).
+Last session: all tool packages, web app, workflows, desktop shell, CI files, docs. 48 tools; unit tests in core/tools/workflows/web; 22 Playwright tests; contrast script passes. Next: verify the macOS .app launches (T-07 review), final QA pass, `docs/COMPATIBILITY.md` update from real results. Gotchas: Windows/Linux never run, only compiled in CI (CI has not run: nothing pushed). `apps/web/out` is deleted and recreated by every build, so restart any static server after building. Nothing has been pushed, published, deployed or bought.

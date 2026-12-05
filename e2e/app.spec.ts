@@ -77,6 +77,9 @@ test("image compressor shrinks a noisy PNG to WebP/JPEG and reports savings", as
   await page.getByRole("button", { name: "Run" }).click();
   await expect(page.locator(".result")).toContainText("saved:");
   await expect(page.locator(".result")).toContainText("big-compressed.jpg");
+  await page.getByLabel("Output format").selectOption("auto");   // Chromium can write WebP, so auto picks it
+  await page.getByRole("button", { name: /Run/ }).click();
+  await expect(page.locator(".result")).toContainText("big-compressed.webp");
 });
 
 test("image palette extractor lists real colours", async ({ page }) => {
@@ -248,4 +251,14 @@ test.describe("workflows", () => {
     await page.getByRole("link", { name: "Add to workflow" }).click();
     await expect(page.locator(".step strong").first()).toHaveText("Slug Generator");
   });
+});
+
+test("quick launcher page is chromeless, focused, and searches", async ({ page }) => {
+  await page.goto("/launcher/");
+  await expect(page.getByRole("combobox")).toBeFocused();
+  await expect(page.locator(".sidebar")).toHaveCount(0);
+  await page.getByRole("combobox").fill("base64");
+  await expect(page.getByRole("option").first()).toContainText("Base64");
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("option", { selected: true })).toHaveCount(1);
 });
