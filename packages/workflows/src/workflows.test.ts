@@ -25,6 +25,13 @@ describe("validation", () => {
   });
 });
 
+describe("step defaults", () => {
+  it("template steps carry every option of their tool, not just the ones they set", () => {
+    for (const t of TEMPLATES) for (const s of t.make().steps) for (const f of registry.get(s.tool)!.options) expect(s.options, `${s.tool}.${f.key}`).toHaveProperty(f.key);
+    expect(newStep("image-resizer", { width: 1600 }).options).toMatchObject({ width: 1600, percent: 50, mode: "fit" });
+  });
+});
+
 describe("running", () => {
   it("chains text steps and reports states in order", async () => {
     const states: string[] = [];

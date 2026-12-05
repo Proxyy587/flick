@@ -20,7 +20,7 @@ export function produces(t: ToolDefinition, options: Options): Flow {
 export const takesFiles = (t: ToolDefinition) => (t.accepts.mime?.length ?? 0) > 0;
 export const takesText = (t: ToolDefinition) => t.accepts.text === true;
 export const defaultOptions = (t: ToolDefinition): Options => Object.fromEntries(t.options.map((f) => [f.key, f.default]));
-export const newStep = (tool: string, options?: Options): WorkflowStep => ({ id: Math.random().toString(36).slice(2, 10), tool, options: options ?? defaultOptions(registry.get(tool)!) });
+export const newStep = (tool: string, options?: Options): WorkflowStep => ({ id: Math.random().toString(36).slice(2, 10), tool, options: { ...defaultOptions(registry.get(tool)!), ...(options ?? {}) } });
 
 /** File types a file-producing step writes. null = same kind it was given (e.g. the renamer). */
 export function outputMimes(t: ToolDefinition): string[] | null {

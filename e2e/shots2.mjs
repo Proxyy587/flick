@@ -1,0 +1,22 @@
+import { chromium } from "@playwright/test";
+const out = process.argv[2];
+const b = await chromium.launch();
+const run = async (theme, w, h, tag) => {
+  const ctx = await b.newContext({ viewport: { width: w, height: h }, colorScheme: theme }); const p = await ctx.newPage();
+  const go = async (u) => { await p.goto("http://localhost:3100" + u, { waitUntil: "networkidle" }); await p.waitForSelector("html[data-ready]"); };
+  await go("/workflows/"); await p.screenshot({ path: `${out}/wf-list-${theme}-${tag}.png` });
+  await p.getByRole("button", { name: /Web-ready photos/ }).click(); 
+  const png = await p.evaluate(() => { const c = document.createElement("canvas"); c.width = 900; c.height = 600; const g = c.getContext("2d"); for (let i = 0; i < 300; i++) { g.fillStyle = `hsl(${i * 9 % 360} 70% 55%)`; g.fillRect((i * 37) % 900, (i * 53) % 600, 70, 70); } return c.toDataURL().split(",")[1]; });
+  await p.locator('input[type=file]').last().setInputFiles({ name: "holiday.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
+  await p.getByRole("button", { name: "Options" }).first().click();
+  await p.screenshot({ path: `${out}/wf-build-${theme}-${tag}.png` });
+  await p.getByRole("button", { name: "Run workflow" }).click(); await p.waitForSelector(".result"); await p.waitForTimeout(300);
+  await p.screenshot({ path: `${out}/wf-done-${theme}-${tag}.png`, fullPage: true });
+  await go("/"); await p.keyboard.press("Control+k"); await p.getByRole("combobox").fill("pdf"); await p.waitForTimeout(250);
+  await p.screenshot({ path: `${out}/palette-${theme}-${tag}.png` });
+  await go("/tools/regex-tester/"); await p.getByLabel("Pattern").fill("(\\w+)@(\\w+)\\.com"); await p.getByLabel("Input text").fill("mail bob@acme.com or amy@corp.com"); await p.waitForTimeout(500);
+  await p.screenshot({ path: `${out}/regex-${theme}-${tag}.png` });
+  await ctx.close();
+};
+await run("light", 1360, 900, "d"); await run("dark", 1360, 900, "d"); await run("light", 390, 844, "m");
+await b.close(); console.log("ok");

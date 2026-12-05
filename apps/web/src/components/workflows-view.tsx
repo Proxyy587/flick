@@ -115,7 +115,7 @@ function Builder({ initial, isSaved, onBack, onSave, onDuplicate }: { initial: W
 
   return (
     <div className="page stack gap-5">
-      <div><button className="btn btn-ghost btn-sm" onClick={onBack}><PixelIcon name="chevron" size={18} />Back</button></div>
+      <div><button className="btn btn-ghost btn-sm" onClick={onBack}><PixelIcon name="chevron" size={18} className="flip" />Back</button></div>
       <header className="row-flex gap-3 wrap"><input className="input page-title grow" style={{ fontSize: 24, height: 52, fontWeight: 600, background: "transparent", boxShadow: "none", paddingLeft: 0 }} value={w.name} onChange={(e) => setW({ ...w, name: e.target.value.slice(0, 80) })} aria-label="Workflow name" />
         <div className="row-flex gap-2 wrap">
           <button className="btn btn-secondary btn-sm" disabled={!w.steps.length || problems.length > 0} onClick={() => onSave(w)}>{isSaved ? "Save changes" : "Save"}</button>

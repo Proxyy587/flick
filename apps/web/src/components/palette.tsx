@@ -65,7 +65,7 @@ export function Palette({ onClose, mod, launcher = false }: { onClose: () => voi
               </button></div>);
           })}
         </div>
-        <div className="palette-foot"><span><kbd className="kbd">↑</kbd> <kbd className="kbd">↓</kbd> move</span><span><kbd className="kbd">↵</kbd> open</span><span>{mod}+K toggles</span></div>
+        <div className="palette-foot"><span><kbd className="kbd">↑</kbd> <kbd className="kbd">↓</kbd> move</span><span><kbd className="kbd">↵</kbd> open</span><span>{mod === "⌘" ? "⌘K" : "Ctrl+K"} toggles</span></div>
       </div>
     </div>
   );
