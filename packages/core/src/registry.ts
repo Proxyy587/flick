@@ -28,12 +28,13 @@ export class Registry {
 
   /** Tools that can really take this file. Only implemented tools are ever returned. */
   forFile(d: Detected): ToolDefinition[] {
-    return this.all().filter((t) => acceptsMime(t.accepts, d.mime) && !t.accepts.text);
+    const textual = d.kind === "text" || d.kind === "json" || d.kind === "csv" || d.kind === "svg";
+    return this.all().filter((t) => acceptsMime(t.accepts, d.mime) || (textual && t.accepts.text === true));
   }
 }
 
 function acceptsMime(a: Accepts, mime: string): boolean {
-  return (a.mime ?? []).some((m) => (m.endsWith("/") ? mime.startsWith(m) : m === mime));
+  return (a.mime ?? []).some((m) => m === "*/*" || (m.endsWith("/") ? mime.startsWith(m) : m === mime));
 }
 
 /** Small weighted search: name > keyword > description. No fuzzy deps. */
