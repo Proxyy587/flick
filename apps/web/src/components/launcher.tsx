@@ -8,7 +8,7 @@ import { desktop } from "@/lib/platform";
 export function Launcher() {
   const [nonce, setNonce] = useState(0);
   const close = () => { void desktop()?.core.invoke("hide_launcher"); };
-  useEffect(() => { applyTheme(); document.documentElement.style.background = "var(--raised)"; document.body.style.background = "var(--raised)"; }, []);
+  useEffect(() => { applyTheme(); document.documentElement.dataset.ready = "1"; document.documentElement.style.background = "var(--raised)"; document.body.style.background = "var(--raised)"; }, []);
   useEffect(() => {
     // Fresh, focused search box every time the shortcut shows the window.
     let un: (() => void) | undefined;
