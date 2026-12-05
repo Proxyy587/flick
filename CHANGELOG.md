@@ -1,5 +1,10 @@
 # Changelog
 ## [Unreleased]
+### Added (catalog expansion: 51 to 528 tools)
+- 477 new tools across all 12 categories (images 107, developer 149, text 83, utilities 89, design 57, pdf 55, data 46, media 37, business 37, social 32, security 32, files 16; tools listed in several categories count in each). Each batch lives in `packages/tools/src/more/<batch>.ts` with its own tests (790 tool tests in total, all pass).
+- Every new tool runs on the device and has a known-answer test. Tools that need a browser (canvas, audio decode, video) are marked `needsBrowser`; their pure maths is tested in Node, their browser glue is UNVERIFIED (see `docs/catalog/` for the batch briefs).
+- Per-tool SEO pages are generated from each tool's own definition for tools without hand-written copy; category titles and descriptions refreshed.
+- Not included, on purpose: live tools (recorders, stopwatch/timers, viewers, playgrounds), HTTP Client (network), QR Code Scanner, PDF Unlock/Protect/Change password/Restrict permissions (no honest implementation without a PDF security handler), and the Career category.
 ### Added (launch round)
 - Landing, tools and download pages redesigned on one grid: feature cards with real previews, tool tape, accordion FAQ, scroll-grown hero panel, readable closing panel, footer.
 - Web drops show the upload card (real read progress) and an "Open with" list. The wheel opens only in the desktop floating window.
