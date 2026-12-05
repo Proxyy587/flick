@@ -250,19 +250,17 @@ body > .seo-block { box-sizing: border-box; }
 }
 
 /* ================= revision 4: fill it up =================
-   Smooth colour instead of texture: a gradient hero window, one full-bleed blue band, tinted feature cards, a bold closing panel.
+   Flat colour with the dithered pixel scenes: hero window and closing panel keep the dither, one full-bleed blue band, tinted feature cards, a bold closing panel.
    Bigger type, tighter vertical rhythm, a little lift on hover. No dither anywhere on the landing page. */
 
-/* hero: colour wash behind the headline, gradient window */
+/* hero: dithered sky window (the Scene canvas) on flat blue */
 .landing { --tint-blue: #e3e9ff; --tint-orange: #ffe6d4; --tint-green: #d9f2e4; --tint-violet: #ece4ff; }
 :root[data-theme="dark"] .landing { --tint-blue: #1a2252; --tint-orange: #3a2112; --tint-green: #12301f; --tint-violet: #2a1f4f; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .landing { --tint-blue: #1a2252; --tint-orange: #3a2112; --tint-green: #12301f; --tint-violet: #2a1f4f; } }
 .l-hero { position: relative; }
-.l-hero::before { content: ""; position: absolute; inset: -120px 0 auto 0; height: 760px; z-index: -1; pointer-events: none;
-  background: radial-gradient(46% 60% at 22% 30%, color-mix(in srgb, #5b7cff 34%, transparent), transparent 70%), radial-gradient(40% 55% at 80% 22%, color-mix(in srgb, #ff8a4c 26%, transparent), transparent 70%), radial-gradient(40% 50% at 55% 70%, color-mix(in srgb, #9a6cff 22%, transparent), transparent 70%); }
 .l-hero h1.pixel { font-size: clamp(40px, 6.2vw, 92px); max-width: 15ch; }
 .l-hero .l-sub { font-size: clamp(17px, 1.7vw, 21px); }
-.l-hero .l-panel { background: radial-gradient(70% 90% at 15% 0%, #6f8bff 0%, transparent 60%), radial-gradient(60% 80% at 92% 15%, #a173ff 0%, transparent 62%), radial-gradient(60% 70% at 70% 100%, #ff9a5c 0%, transparent 60%), linear-gradient(160deg, #2447e8, #1b2aa6); box-shadow: 0 40px 90px -30px rgb(36 71 232 / 0.55); }
+.l-hero .l-panel { background: #2447e8; box-shadow: 0 40px 90px -30px rgb(36 71 232 / 0.55); }
 .macwin { height: 660px; box-shadow: 0 30px 70px -20px rgb(8 14 60 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.12); }
 
 /* stats: filled strip with big numerals */
@@ -272,7 +270,7 @@ body > .seo-block { box-sizing: border-box; }
 
 /* one full-bleed band of solid colour */
 .l-bleed { margin-top: 112px; } .l-bleed .l-sec { padding-top: 96px; padding-bottom: 104px; }
-.l-bleed-blue { background: linear-gradient(160deg, #2447e8, #1b2aa6); color: #fff; }
+.l-bleed-blue { background: #2447e8; color: #fff; }
 .l-bleed-blue .l-eyebrow { color: rgb(255 255 255 / 0.7); border-bottom-color: rgb(255 255 255 / 0.22); } .l-bleed-blue .l-eyebrow b { color: #fff; }
 .l-bleed-blue .h2 { color: #fff; } .l-bleed-blue .l-p { color: rgb(255 255 255 / 0.88); }
 .l-bleed-blue .l-how-card { background: none; border: 0; padding: 0; }
@@ -297,9 +295,8 @@ body > .seo-block { box-sizing: border-box; }
 
 /* file managers + closing */
 .landing .l-how-card:not(.l-bleed-blue *) { border-radius: 16px; background: var(--tint-violet); border: 0; padding: 48px; }
-.landing .l-final-panel { background: radial-gradient(60% 90% at 12% 0%, #6f8bff 0%, transparent 60%), radial-gradient(55% 80% at 95% 10%, #a173ff 0%, transparent 62%), radial-gradient(60% 80% at 60% 110%, #ff9a5c 0%, transparent 60%), linear-gradient(160deg, #2447e8, #1b2aa6); border-radius: 24px; box-shadow: 0 40px 90px -30px rgb(36 71 232 / 0.55); }
-.l-final-in { padding: 120px 24px 120px; } .l-final-in .h2 { font-size: clamp(44px, 7.4vw, 104px); }
-.l-glow { position: absolute; inset: auto -10% -45% -10%; height: 70%; z-index: 0; background: radial-gradient(50% 60% at 50% 40%, rgb(255 255 255 / 0.28), transparent 70%); pointer-events: none; }
+.landing .l-final-panel { background: #2447e8; border-radius: 24px; box-shadow: 0 40px 90px -30px rgb(36 71 232 / 0.55); }
+.l-final-in { padding: 120px 24px 64px; } .l-final-in .h2 { font-size: clamp(44px, 7.4vw, 104px); }
 .landing .l-final-panel, .landing .l-hero .l-panel { border-radius: 24px; }
 
 @media (max-width: 900px) {

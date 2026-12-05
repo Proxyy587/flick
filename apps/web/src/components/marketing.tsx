@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Reveal } from "./reveal";
 import { PixelIcon } from "./pixel";
+import { Scene } from "./landing-art";
 import { LogoMark } from "./logo";
 import { BRAND } from "@/lib/brand";
 import { applyTheme, themeStore } from "@/lib/store";
@@ -93,7 +94,7 @@ export function ScrollPanel({ children }: { children: ReactNode }) {
 export function FinalCta({ children }: { children: ReactNode }) {
   return (
     <Reveal as="section" className="l-sec l-final" aria-label="Get started">
-      <div className="l-final-panel"><i className="l-glow" aria-hidden="true" /><div className="l-final-in">{children}</div></div>
+      <div className="l-final-panel"><div className="l-final-in">{children}</div><div className="l-final-scene"><Scene kind="sky" /></div></div>
     </Reveal>
   );
 }
