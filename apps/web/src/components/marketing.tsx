@@ -1,0 +1,58 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { PixelIcon } from "./pixel";
+import { LogoMark } from "./logo";
+import { BRAND } from "@/lib/brand";
+import { CATEGORY_META } from "@/lib/catalog";
+
+export const repo = process.env.NEXT_PUBLIC_REPO_URL;
+export const OS = [["macos", "macOS"], ["windows", "Windows"], ["linux", "Linux"]] as const;
+export type Os = (typeof OS)[number][0];
+
+export function useOs(): Os {
+  const [os, setOs] = useState<Os>("macos");
+  useEffect(() => { const p = navigator.userAgent; setOs(/Windows/.test(p) ? "windows" : /Linux|X11/.test(p) && !/Android/.test(p) ? "linux" : "macos"); }, []);
+  return os;
+}
+
+/** Primary download button with a platform menu. Installers are not published yet, so it leads to the download page, which says exactly what exists. */
+export function DownloadSplit({ os }: { os: Os }) {
+  const [menu, setMenu] = useState(false), name = OS.find(([k]) => k === os)![1];
+  return (
+    <div className="l-split">
+      <Link className="l-btn l-btn-white" href="/download/"><PixelIcon name="download" size={16} />Get {name} app</Link>
+      <button className="l-btn l-btn-white l-caret" aria-label="Other platforms" aria-expanded={menu} onClick={() => setMenu(!menu)}><PixelIcon name="arrowDown" size={16} /></button>
+      {menu && <div className="l-menu" role="menu">{OS.map(([k, n]) => <Link key={k} role="menuitem" href={`/download/#${k}`} onClick={() => setMenu(false)}>{n}</Link>)}</div>}
+    </div>
+  );
+}
+
+export function SiteNav({ current }: { current?: "download" | "tools" }) {
+  return (
+    <header className="l-nav">
+      <Link href="/" className="l-logo" aria-label={`${BRAND.name} home`}><LogoMark size={28} /><span>{BRAND.lower}</span></Link>
+      <nav aria-label="Main">
+        <Link href="/download/" aria-current={current === "download" ? "page" : undefined}>download</Link>
+        <Link href="/tools/" aria-current={current === "tools" ? "page" : undefined}>tools</Link>
+        <Link href="/workflows/">workflows</Link>
+        <Link href="/home/" className="l-pill-dark">open app</Link>
+      </nav>
+    </header>
+  );
+}
+
+const cats = ["images", "pdf", "developer", "data", "text", "security"] as const;
+export function SiteFooter() {
+  return (
+    <footer className="l-footer">
+      <div className="l-footer-in">
+        <div className="lf-brand"><span className="l-logo"><LogoMark size={24} /><span>{BRAND.lower}</span></span><p>{BRAND.tagline} Free, local and open source.</p></div>
+        <div className="lf-col"><h4>product</h4><Link href="/download/">download</Link><Link href="/home/">open on the web</Link><Link href="/tools/">all tools</Link><Link href="/workflows/">workflows</Link></div>
+        <div className="lf-col"><h4>tools</h4>{cats.map((c) => <Link key={c} href={`/c/${c}/`}>{CATEGORY_META[c].name.toLowerCase()}</Link>)}</div>
+        <div className="lf-col"><h4>project</h4>{repo ? <Link href={repo}>source on github</Link> : <span>MIT licensed</span>}<Link href="/#privacy">privacy</Link><Link href="/settings/">settings</Link></div>
+      </div>
+      <p className="lf-fine">MIT licensed. Files you open are processed on your device and never uploaded.</p>
+    </footer>
+  );
+}

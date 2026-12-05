@@ -21,3 +21,17 @@ export async function downloadZip(files: OutputFile[], name = "flick-output.zip"
 let pending: FileInput[] = [];
 export const setPending = (f: FileInput[]) => { pending = f; };
 export const takePending = () => { const p = pending; pending = []; return p; };
+
+/** Reads a file in chunks and reports real progress (0..1). Used by the upload card so the bar follows the actual read. */
+export async function readWithProgress(f: File, onProgress: (p: number) => void): Promise<Uint8Array> {
+  if (!f.stream) { const b = new Uint8Array(await f.arrayBuffer()); onProgress(1); return b; }
+  const out = new Uint8Array(f.size), rd = f.stream().getReader(); let at = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; out.set(value, at); at += value.length; onProgress(f.size ? at / f.size : 1); }
+  return out;
+}
+
+/** Files dropped anywhere outside a drop card. Home listens for `flick:files`; if it is not mounted the files wait here and Home takes them on mount. */
+let stash: File[] = [];
+export const FILES_EVENT = "flick:files";
+export const stashDropped = (f: File[]) => { stash = f; };
+export const takeDropped = () => { const s = stash; stash = []; return s; };

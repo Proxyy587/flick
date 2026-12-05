@@ -5,7 +5,7 @@ import { Wheel } from "./wheel";
 import { ActionSheet } from "./sheets";
 import { formatBytes } from "@/lib/format";
 import { kindFromDetected, kindFromMime, kindIcon, outputHint, wheelFor, type Kind, type QuickAction, type WheelSpec } from "@/lib/actions";
-import { readFiles } from "@/lib/files";
+import { FILES_EVENT, readFiles, stashDropped } from "@/lib/files";
 import { getTool } from "@/lib/catalog";
 import { desktop } from "@/lib/platform";
 import { errMsg, readHostFile, takePending } from "@/lib/desktop";
@@ -18,7 +18,7 @@ interface Session { files: FileInput[]; kind: Kind; sub?: QuickAction; at?: { x:
 const fromFileInput = (f: File | FileInput): f is FileInput => (f as FileInput).bytes instanceof Uint8Array; // not `"bytes" in f`: Blob.bytes() exists in new browsers
 const accepts = (toolId: string | undefined, kind: Kind) => { const t = toolId ? getTool(toolId) : undefined; if (!t) return false; if (kind === "other") return (t.accepts.mime ?? []).includes("*/*"); return true; };
 
-/** Global file handling: drag a file over the window and a wheel of actions opens at the cursor. */
+/** Global file handling. The wheel opens only in the desktop floating window (dock, right-click, shortcut). In the app and on the web, drops go to Home. */
 export function ActionsHost({ children }: { children: ReactNode }) {
   const [drag, setDrag] = useState<{ x: number; y: number; kind: Kind; count: number } | null>(null);
   const [session, setSession] = useState<Session | null>(null), [sheet, setSheet] = useState<{ action: QuickAction; files: FileInput[] } | null>(null);
@@ -44,18 +44,30 @@ export function ActionsHost({ children }: { children: ReactNode }) {
     setSession(null); setDrag(null); setSheet({ action, files: s.files });
   }, []);
 
-  // ---- window-level drag: the wheel appears wherever a file is dragged
+  const inEditor = typeof location !== "undefined" && location.pathname.startsWith("/editor");
+  // ---- window-level drag.
+  // The wheel belongs to the desktop launcher (dock, right-click, shortcut) and lives in its own floating window. Inside the app, a drag shows the
+  // pointer pill and the upload card with an "Open with" list instead. Files dropped outside a drop card are handed to Home (never opened by the browser).
   useEffect(() => {
     const hasFiles = (e: DragEvent) => !!e.dataTransfer && [...e.dataTransfer.types].includes("Files");
-    const enter = (e: DragEvent) => { if (!hasFiles(e)) return; depth.current++; const it = e.dataTransfer!.items[0]; setDrag((d) => d ?? { x: Math.min(innerWidth - 220, Math.max(220, e.clientX)), y: Math.min(innerHeight - 220, Math.max(220, e.clientY)), kind: it ? kindFromMime(it.type) : "other", count: e.dataTransfer!.items.length }); };
     const over = (e: DragEvent) => { if (hasFiles(e)) e.preventDefault(); };
+    if (!inEditor) {
+      const drop = (e: DragEvent) => {
+        if (!hasFiles(e) || e.defaultPrevented) return; e.preventDefault();
+        const files = [...e.dataTransfer!.files]; if (!files.length) return;
+        if (location.pathname.startsWith("/home")) window.dispatchEvent(new CustomEvent(FILES_EVENT, { detail: files }));
+        else { stashDropped(files); location.assign("/home/"); }
+      };
+      window.addEventListener("dragover", over); window.addEventListener("drop", drop);
+      return () => { window.removeEventListener("dragover", over); window.removeEventListener("drop", drop); };
+    }
+    const enter = (e: DragEvent) => { if (!hasFiles(e)) return; depth.current++; const it = e.dataTransfer!.items[0]; setDrag((d) => d ?? { x: Math.min(innerWidth - 220, Math.max(220, e.clientX)), y: Math.min(innerHeight - 220, Math.max(220, e.clientY)), kind: it ? kindFromMime(it.type) : "other", count: e.dataTransfer!.items.length }); };
     const leave = (e: DragEvent) => { if (!hasFiles(e)) return; depth.current = Math.max(0, depth.current - 1); if (depth.current === 0) { setDrag(null); setActive(-1); } };
     const drop = (e: DragEvent) => { if (!hasFiles(e)) return; e.preventDefault(); depth.current = 0; const files = [...e.dataTransfer!.files]; setDrag(null); if (files.length) void open(files); };
     window.addEventListener("dragenter", enter); window.addEventListener("dragover", over); window.addEventListener("dragleave", leave); window.addEventListener("drop", drop);
     return () => { window.removeEventListener("dragenter", enter); window.removeEventListener("dragover", over); window.removeEventListener("dragleave", leave); window.removeEventListener("drop", drop); };
-  }, [open]);
+  }, [open, inEditor]);
 
-  const inEditor = typeof location !== "undefined" && location.pathname.startsWith("/editor");
   // ---- desktop: files arrive from the dock, Finder actions, "Open with" or the command line. The host queues them; we pull.
   useEffect(() => {
     const t = desktop(); if (!t || !inEditor) return;   // only the floating editor window takes delivered files

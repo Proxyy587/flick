@@ -16,6 +16,18 @@ const png = (page: Page, w = 800, h = 600) => page.evaluate(([w, h]) => {
   return c.toDataURL("image/png").split(",")[1]!;
 }, [w, h]).then((b) => Buffer.from(b, "base64"));
 const fileInput = (page: Page) => page.locator('input[type="file"]').last();
+/** The wheel only exists in the desktop floating window (/editor/ in a browser): a file dropped on the window opens it. Inside the app a drop shows the upload card instead. */
+type F = { name: string; mimeType: string; buffer: Buffer };
+const wheelFile = (page: Page) => ({
+  async setInputFiles(f: F | F[]) {
+    if (!page.url().includes("/editor")) { await page.goto("/editor/"); }
+    const list = (Array.isArray(f) ? f : [f]).map((x) => ({ name: x.name, type: x.mimeType, b64: x.buffer.toString("base64") }));
+    await page.evaluate((l) => {
+      const dt = new DataTransfer(); for (const x of l) dt.items.add(new File([Uint8Array.from(atob(x.b64), (c) => c.charCodeAt(0))], x.name, { type: x.type }));
+      window.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+    }, list);
+  },
+});
 
 test("home search opens a tool and the JSON formatter works live", async ({ page }) => {
   await page.goto("/home/");
@@ -41,25 +53,43 @@ test("⌘K palette finds and opens a tool by keyboard", async ({ page }) => {
 
 test("dropping a file opens a wheel of moves for that file type, never moves that don't apply", async ({ page }) => {
   await page.goto("/home/");
-  await fileInput(page).setInputFiles({ name: "data.json", mimeType: "application/json", buffer: Buffer.from('{"a":1}') });
+  await wheelFile(page).setInputFiles({ name: "data.json", mimeType: "application/json", buffer: Buffer.from('{"a":1}') });
   await expect(page.getByRole("menu")).toContainText("JSON");
   await expect(page.getByRole("menuitem", { name: "Format" })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: "Compress" })).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await fileInput(page).setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: await png(page, 40, 30) });
+  await wheelFile(page).setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: await png(page, 40, 30) });
   await expect(page.getByRole("menuitem", { name: "Compress" })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: "Format" })).toHaveCount(0);
 });
 
 test("detects a PNG renamed to .txt by its contents and offers image moves", async ({ page }) => {
   await page.goto("/home/");
-  await fileInput(page).setInputFiles({ name: "sneaky.txt", mimeType: "text/plain", buffer: await png(page, 20, 20) });
+  await wheelFile(page).setInputFiles({ name: "sneaky.txt", mimeType: "text/plain", buffer: await png(page, 20, 20) });
   await expect(page.getByRole("menu")).toContainText("IMAGE");
   await expect(page.getByRole("menuitem", { name: "Crop" })).toBeVisible();
 });
 
-test("a file dragged over the window summons the wheel; dropping on a move runs it", async ({ page }) => {
+test("in the app, dropping a file shows the upload card and an Open with list, never the wheel", async ({ page }) => {
   await page.goto("/home/");
+  await fileInput(page).setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: await png(page, 60, 40) });
+  await expect(page.getByRole("group", { name: /photo\.png/ })).toBeVisible();
+  await expect(page.getByText("Open with")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Image Compressor/ })).toBeVisible();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await page.evaluate(() => { const dt = new DataTransfer(); dt.items.add(new File(["{}"], "x.json", { type: "application/json" })); window.dispatchEvent(new DragEvent("dragenter", { dataTransfer: dt, bubbles: true, cancelable: true })); });
+  await expect(page.getByRole("menu")).toHaveCount(0);
+});
+
+test("a file dropped on the page outside the drop card goes to Open with, not the browser", async ({ page }) => {
+  await page.goto("/home/");
+  await page.evaluate(() => { const dt = new DataTransfer(); dt.items.add(new File(["a,b\n1,2"], "t.csv", { type: "text/csv" })); document.querySelector("h1")!.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true })); });
+  await expect(page.getByText("Open with")).toBeVisible();
+  await expect(page.getByRole("button", { name: /CSV to JSON/ })).toBeVisible();
+});
+
+test("a file dragged over the desktop window summons the wheel; dropping on a move runs it", async ({ page }) => {
+  await page.goto("/editor/");
   const b64 = (await png(page, 400, 300)).toString("base64");
   await page.evaluate((b) => {
     const dt = new DataTransfer(); dt.items.add(new File([Uint8Array.from(atob(b), (c) => c.charCodeAt(0))], "dragged.png", { type: "image/png" }));
@@ -67,7 +97,6 @@ test("a file dragged over the window summons the wheel; dropping on a move runs 
     window.dispatchEvent(new DragEvent("dragenter", { dataTransfer: dt, clientX: 640, clientY: 400, bubbles: true, cancelable: true }));
   }, b64);
   await expect(page.getByRole("menu")).toBeVisible();
-  await expect(page.getByText(/Drop on a move/)).toBeVisible();
   await page.evaluate(() => {
     const seg = [...document.querySelectorAll('[role="menuitem"]')].find((e) => e.getAttribute("aria-label") === "Rotate")!;
     seg.dispatchEvent(new DragEvent("drop", { dataTransfer: (window as unknown as { __dt: DataTransfer }).__dt, bubbles: true, cancelable: true }));
@@ -77,11 +106,11 @@ test("a file dragged over the window summons the wheel; dropping on a move runs 
 
 test("wheel is keyboard operable: digits pick, Esc closes", async ({ page }) => {
   await page.goto("/home/");
-  await fileInput(page).setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: await png(page, 60, 40) });
+  await wheelFile(page).setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: await png(page, 60, 40) });
   await expect(page.getByRole("menu")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);
-  await fileInput(page).setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: await png(page, 60, 40) });
+  await wheelFile(page).setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: await png(page, 60, 40) });
   await expect(page.getByRole("menu")).toBeVisible();
   await page.keyboard.press("7");
   await expect(page.getByRole("dialog", { name: "Rotate" })).toContainText("photo-rotated.png");
@@ -89,7 +118,7 @@ test("wheel is keyboard operable: digits pick, Esc closes", async ({ page }) => 
 
 test("convert opens a sub-wheel with Back; formats really convert", async ({ page }) => {
   await page.goto("/home/");
-  await fileInput(page).setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: await png(page, 120, 80) });
+  await wheelFile(page).setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: await png(page, 120, 80) });
   await page.getByRole("menuitem", { name: "Convert" }).click();
   await expect(page.getByRole("menuitem", { name: "JPG" })).toBeVisible();
   await page.getByRole("button", { name: "Back" }).click();
@@ -101,7 +130,7 @@ test("convert opens a sub-wheel with Back; formats really convert", async ({ pag
 
 test("crop: ratio chip changes the box, Apply produces the crop", async ({ page }) => {
   await page.goto("/home/");
-  await fileInput(page).setInputFiles({ name: "wide.png", mimeType: "image/png", buffer: await png(page, 800, 400) });
+  await wheelFile(page).setInputFiles({ name: "wide.png", mimeType: "image/png", buffer: await png(page, 800, 400) });
   await page.getByRole("menuitem", { name: "Crop" }).click();
   await page.getByRole("button", { name: "1:1" }).click();
   await expect(page.getByLabel("Crop width")).toHaveValue("400");
@@ -112,7 +141,7 @@ test("crop: ratio chip changes the box, Apply produces the crop", async ({ page 
 
 test("add background gives a live preview and a PNG result", async ({ page }) => {
   await page.goto("/home/");
-  await fileInput(page).setInputFiles({ name: "shot.png", mimeType: "image/png", buffer: await png(page, 300, 200) });
+  await wheelFile(page).setInputFiles({ name: "shot.png", mimeType: "image/png", buffer: await png(page, 300, 200) });
   await page.getByRole("menuitem", { name: "Add BG" }).click();
   await expect(page.getByLabel("Before and after")).toBeVisible();
   await expect(page.getByLabel("Before and after").getByRole("img").last()).toBeVisible();
@@ -124,29 +153,29 @@ test("add background gives a live preview and a PNG result", async ({ page }) =>
 test("pdf: convert to TXT extracts text; a text-less PDF explains why it can't", async ({ page }) => {
   await page.goto("/home/");
   const d = await PDFDocument.create(), f = await d.embedFont(StandardFonts.Helvetica); d.addPage([300, 200]).drawText("hello wheel", { x: 20, y: 100, size: 16, font: f });
-  await fileInput(page).setInputFiles({ name: "t.pdf", mimeType: "application/pdf", buffer: Buffer.from(await d.save()) });
+  await wheelFile(page).setInputFiles({ name: "t.pdf", mimeType: "application/pdf", buffer: Buffer.from(await d.save()) });
   await page.getByRole("menuitem", { name: "Convert" }).click(); await page.getByRole("menuitem", { name: "TXT" }).click();
   await expect(page.getByRole("dialog", { name: "TXT" })).toContainText("t.txt");
   await page.keyboard.press("Escape");
-  await fileInput(page).setInputFiles({ name: "blank.pdf", mimeType: "application/pdf", buffer: await pdf(1) });
+  await wheelFile(page).setInputFiles({ name: "blank.pdf", mimeType: "application/pdf", buffer: await pdf(1) });
   await page.getByRole("menuitem", { name: "Convert" }).click(); await page.getByRole("menuitem", { name: "TXT" }).click();
   await expect(page.locator(".sheet .notice.err")).toContainText("no text layer");
 });
 
 test("pdf: convert to PNG renders real pages", async ({ page }) => {
   await page.goto("/home/");
-  await fileInput(page).setInputFiles({ name: "doc.pdf", mimeType: "application/pdf", buffer: await pdf(2) });
+  await wheelFile(page).setInputFiles({ name: "doc.pdf", mimeType: "application/pdf", buffer: await pdf(2) });
   await page.getByRole("menuitem", { name: "Convert" }).click(); await page.getByRole("menuitem", { name: "PNG" }).click();
   await expect(page.getByRole("dialog", { name: "PNG" })).toContainText("doc-page-2.png");
 });
 
 test("json file dropped: Format works; invalid JSON falls back to the general file wheel", async ({ page }) => {
   await page.goto("/home/");
-  await fileInput(page).setInputFiles({ name: "a.json", mimeType: "application/json", buffer: Buffer.from('{"b":1,"a":2}') });
+  await wheelFile(page).setInputFiles({ name: "a.json", mimeType: "application/json", buffer: Buffer.from('{"b":1,"a":2}') });
   await page.getByRole("menuitem", { name: "Format" }).click();
   await expect(page.getByRole("dialog", { name: "Format" })).toContainText("a.json");
   await page.keyboard.press("Escape");
-  await fileInput(page).setInputFiles({ name: "bad.json", mimeType: "application/json", buffer: Buffer.from("{oops") });
+  await wheelFile(page).setInputFiles({ name: "bad.json", mimeType: "application/json", buffer: Buffer.from("{oops") });
   await expect(page.getByRole("menu")).toContainText("TEXT");
 });
 

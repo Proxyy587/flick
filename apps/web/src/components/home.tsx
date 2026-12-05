@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { detectFile, searchTools, type Detected, type ToolDefinition } from "@gizmobit/core";
 import { registry } from "@gizmobit/tools";
 import { PixelIcon } from "./pixel";
@@ -9,9 +9,8 @@ import { Preview, type PFile } from "./preview";
 import { DropZone } from "./dropzone";
 import { UploadCard, useProgress } from "./dither";
 import { useApp } from "./app";
-import { useActions } from "./actions-host";
 import { CATEGORY_META, QUICK_ACTIONS, categories, counts, getTool, tools, toolIcon } from "@/lib/catalog";
-import { readFiles, setPending } from "@/lib/files";
+import { FILES_EVENT, readFiles, readWithProgress, setPending, takeDropped } from "@/lib/files";
 import { favoritesStore, recentStore } from "@/lib/store";
 import { formatBytes } from "@/lib/format";
 
@@ -26,24 +25,34 @@ export function ToolList({ ids }: { ids: string[] }) {
 export function Home() {
   const router = useRouter();
   const { openPalette } = useApp();
-  const { offer } = useActions();
   const [q, setQ] = useState("");
   const [dropped, setDropped] = useState<{ files: File[]; det: Detected; matches: ToolDefinition[]; note?: string } | null>(null);
   const recent = recentStore.use(), favs = favoritesStore.use();
   const found = useMemo(() => searchTools(tools, q, 6), [q]);
 
-  const [detecting, setDetecting] = useState(false);
-  const prog = useProgress(detecting);
-  async function onFiles(files: File[]) {
-    const first = files[0]!;
-    setDetecting(true);
-    const head = new Uint8Array(await first.slice(0, 5_000_000).arrayBuffer());
-    const det = detectFile(first.name, first.type, head);
+  const [detecting, setDetecting] = useState(false), [readP, setReadP] = useState(0);
+  const token = useRef(0);
+  /** Reads the dropped file with real progress, detects it, then lists what can open it ("Open with"). */
+  const onFiles = useCallback(async (files: File[]) => {
+    const first = files[0]; if (!first) return; const me = ++token.current, t0 = performance.now();
+    setDropped({ files, det: detectFile(first.name, first.type, new Uint8Array(0)), matches: [] }); setDetecting(true); setReadP(0);
+    let head: Uint8Array;
+    try { head = await readWithProgress(first.size > 64_000_000 ? first.slice(0, 5_000_000) as File : first, (p) => { if (me === token.current) setReadP(first.size > 64_000_000 ? 1 : p); }); }
+    catch { if (me === token.current) { setDetecting(false); setDropped(null); } return; }
+    const wait = 900 - (performance.now() - t0); if (wait > 0) await new Promise((r) => setTimeout(r, wait));   // small files read instantly; keep the reveal visible
+    if (me !== token.current) return;
+    const det = detectFile(first.name, first.type, head.subarray(0, 5_000_000));
     let matches = registry.forFile(det);
     if (files.length > 1) matches = matches.filter((t) => (t.accepts.max ?? 1) > 1);
     setDetecting(false);
     setDropped({ files, det, matches, note: det.mismatch ? `The name says one thing but the contents look like ${kindLabel[det.kind] ?? det.kind}. Showing tools for the contents.` : undefined });
-  }
+  }, []);
+  useEffect(() => {
+    const early = takeDropped(); if (early.length) void onFiles(early);
+    const h = (e: Event) => void onFiles((e as CustomEvent<File[]>).detail);
+    window.addEventListener(FILES_EVENT, h); return () => window.removeEventListener(FILES_EVENT, h);
+  }, [onFiles]);
+  const prog = useProgress(detecting, readP, 500);
   async function pick(t: ToolDefinition) {
     const { files } = await readFiles(dropped!.files);
     setPending(files); router.push(`/tools/${t.id}/`);
@@ -74,12 +83,12 @@ export function Home() {
               <UploadCard name={dropped.files.length === 1 ? dropped.files[0]!.name : `${dropped.files.length} files`} size={dropped.files.reduce((s, f) => s + f.size, 0)} source={srcBlob} progress={detecting ? prog : 1} done={!detecting} doneLabel={kindLabel[dropped.det.kind] ?? "Ready"} onDismiss={() => { setDropped(null); setPf(null); }} />
               {dropped.note && <div className="notice"><PixelIcon name="alert" /><span>{dropped.note}</span></div>}
             </div>
-            <div className="section-label">What you can do</div>
-            {dropped.matches.length ? <div className="matches">{dropped.matches.map((t, i) => <button key={t.id} className="tool-row chip-in" style={{ animationDelay: `${i * 30}ms`, textAlign: "left" }} onClick={() => pick(t)}><span className="ico" data-cat={t.category}><PixelIcon name={toolIcon(t)} /></span><div className="grow"><h3>{t.name}</h3><p>{t.description}</p></div><PixelIcon name="chevron" size={18} /></button>)}</div>
+            <div className="section-label">{detecting ? "Reading…" : "Open with"}</div>
+            {detecting ? null : dropped.matches.length ? <div className="matches">{dropped.matches.map((t, i) => <button key={t.id} className="tool-row chip-in" style={{ animationDelay: `${i * 30}ms`, textAlign: "left" }} onClick={() => pick(t)}><span className="ico" data-cat={t.category}><PixelIcon name={toolIcon(t)} /></span><div className="grow"><h3>{t.name}</h3><p>{t.description}</p></div><PixelIcon name="chevron" size={18} /></button>)}</div>
               : <div className="empty"><h3>No tool for this one yet</h3><p>We can’t do anything useful with {kindLabel[dropped.det.kind]?.toLowerCase()} files. Try “File Inspector” to see what it contains.</p><Link className="btn btn-secondary" href="/tools/file-inspector/" onClick={async () => { setPending((await readFiles(dropped.files)).files); }}>Open File Inspector</Link></div>}
           </div>
         ) : (
-          <DropZone onFiles={(f) => offer(f)} title="Drop to upload" overTitle="Release to upload" hint="JPG, PNG, PDF, JSON, CSV and more">
+          <DropZone onFiles={(f) => void onFiles(f)} title="Drop to upload" overTitle="Release to upload" hint="JPG, PNG, PDF, JSON, CSV and more">
             <div className="typebar" aria-hidden="true">{TYPES.map((t) => <span className="chip" key={t}>{t}</span>)}</div>
           </DropZone>
         )}

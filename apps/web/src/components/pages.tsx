@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Category, ToolDefinition } from "@gizmobit/core";
 import { Sprite, PixelIcon } from "./pixel";
 import { ToolList } from "./home";
-import { CATEGORY_META, tools, toolIcon, toolsIn } from "@/lib/catalog";
+import { CATEGORY_META, categories, counts, tools, toolIcon, toolsIn } from "@/lib/catalog";
 import { favoritesStore, recentStore, hapticsStore, themeStore, motionStore, applyTheme, clearAllLocalData } from "@/lib/store";
 import { searchTools } from "@gizmobit/core";
 import { desktop } from "@/lib/platform";
@@ -34,6 +34,36 @@ export function ToolIndex({ title, blurb, category }: { title: string; blurb: st
           <div className="seg" role="group" aria-label="Sort"><button aria-pressed={sort === "az"} onClick={() => setSort("az")}>A–Z</button><button aria-pressed={sort === "recent"} onClick={() => setSort("recent")}>Recently used</button></div>
         </div>
         {list.length ? <Rows list={list} /> : <div className="empty"><Sprite size={64} state="error" /><h3>No match for “{q}”</h3><p>Try a shorter word, or clear the filter.</p></div>}
+      </>)}
+    </div>
+  );
+}
+
+
+const Card = ({ t }: { t: ToolDefinition }) => <Link href={`/tools/${t.id}/`} className="tx-card"><span className="ico" data-cat={t.category}><PixelIcon name={toolIcon(t)} /></span><h3>{t.name}</h3><p>{t.description}</p></Link>;
+
+/** The all-tools page: big headline, one search, trust row, a strip of every tool, then tools grouped by category (layout inspired by backbencher). */
+export function AllTools() {
+  const [q, setQ] = useState(""), [cat, setCat] = useState<Category | "all">("all");
+  const found = useMemo(() => (q.trim() ? searchTools(tools, q, 100) : null), [q]);
+  const groups = useMemo(() => categories.filter((c) => (cat === "all" || cat === c) && toolsIn(c).length).map((c) => [c, [...toolsIn(c)].sort((a, b) => a.name.localeCompare(b.name))] as const), [cat]);
+  const strip = tools.map((t) => <span key={t.id}><span className="ico" data-cat={t.category}><PixelIcon name={toolIcon(t)} size={14} /></span>{t.name}</span>);
+  return (
+    <div className="page stack gap-5">
+      <header className="tx-hero">
+        <span className="pill-badge"><i />local · runs on this device</span>
+        <h1 className="pixel">{tools.length} tools. For every file.</h1>
+        <p>PDFs, images, code and data. Free, no sign-up, and nothing ever gets uploaded.</p>
+        <label className="tx-search"><PixelIcon name="search" size={20} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="What do you need to do?" aria-label="Search tools" autoComplete="off" /><span className="btn">Find a tool</span></label>
+        <div className="tx-trust"><div><b>Nothing is uploaded.</b>There is no server to send it to.</div><div><b>No sign-up, no limits.</b>Open a tool and get on with it.</div><div><b>Works offline.</b>Your device does all the work.</div></div>
+      </header>
+      {found ? (
+        <section className="tx-group" aria-live="polite"><h2>{found.length} {found.length === 1 ? "match" : "matches"}<small>for “{q}”</small></h2>
+          {found.length ? <div className="tx-grid">{found.map((t) => <Card key={t.id} t={t} />)}</div> : <div className="empty"><Sprite size={64} state="error" /><h3>No match for “{q}”</h3><p>Try “pdf”, “json” or “compress”.</p></div>}</section>
+      ) : (<>
+        <div className="tx-strip" aria-hidden="true"><div className="tx-strip-track">{strip}{strip}</div></div>
+        <div className="tx-cats" role="group" aria-label="Category"><button aria-pressed={cat === "all"} onClick={() => setCat("all")}>All<small>{tools.length}</small></button>{categories.filter((c) => counts[c]).map((c) => <button key={c} aria-pressed={cat === c} onClick={() => setCat(c)}><span className="ico" data-cat={c} style={{ width: 20, height: 20, borderRadius: 6, display: "grid", placeItems: "center" }}><PixelIcon name={CATEGORY_META[c].icon} size={12} /></span>{CATEGORY_META[c].name}<small>{counts[c]}</small></button>)}</div>
+        {groups.map(([c, list]) => <section key={c} className="tx-group"><h2>{CATEGORY_META[c].name}<small>{list.length}</small></h2><div className="tx-grid">{list.map((t) => <Card key={t.id} t={t} />)}</div></section>)}
       </>)}
     </div>
   );
