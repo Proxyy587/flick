@@ -1,6 +1,7 @@
 import { PDFDocument, degrees } from "pdf-lib";
 import { ToolError, throwIfAborted, type FileInput, type ToolInput } from "@gizmobit/core";
 import { defineTool, formatBytes, optN, optS } from "./util";
+import { openPdf } from "./pdfjs";
 
 export const MAX_PDF_BYTES = 200 * 1024 * 1024;
 
@@ -142,4 +143,65 @@ export const pdfMetadata = defineTool({
   },
 });
 
-export const pdfTools = [pdfMerge, pdfSplit, pdfExtract, pdfRotate, pdfReorder, pdfMetadata];
+export const pdfToText = defineTool({
+  id: "pdf-to-text", name: "PDF to Text", category: "pdf", alsoIn: ["text"],
+  description: "Pull the text out of a PDF. Scanned pages (pictures of text) have none to extract.", keywords: ["text", "extract", "copy text", "txt", "ocr"],
+  accepts: { ...PDF, min: 1, max: 1 }, processing: "local",
+  options: [{ kind: "boolean", key: "markers", label: "Mark page breaks", default: true }],
+  async run(input, o, ctx) {
+    const f = files(input)[0]!;
+    if (f.size > MAX_PDF_BYTES) throw new ToolError(`${f.name} is larger than 200 MB.`);
+    const doc = await openPdf(f.bytes, f.name), parts: string[] = [];
+    let chars = 0;
+    for (let i = 1; i <= doc.numPages; i++) {
+      throwIfAborted(ctx);
+      const tc = await (await doc.getPage(i)).getTextContent();
+      let t = "";
+      for (const it of tc.items as { str?: string; hasEOL?: boolean }[]) if (typeof it.str === "string") t += it.str + (it.hasEOL ? "\n" : "");
+      chars += t.trim().length; parts.push(o.markers ? `--- page ${i} ---\n${t.trim()}` : t.trim());
+      ctx.onProgress(i / doc.numPages, `Page ${i} of ${doc.numPages}`);
+    }
+    if (chars === 0) throw new ToolError("This PDF has no text layer. It is probably scanned, and reading it would need OCR, which Gizmobit does not have yet.");
+    const text = parts.join("\n\n");
+    return { text, files: [{ name: outName(f.name, "").replace(/\.pdf$/i, "") + ".txt", mime: "text/plain", bytes: new TextEncoder().encode(text) }], meta: { pages: doc.numPages, characters: chars } };
+  },
+});
+
+export const pdfToImages = defineTool({
+  id: "pdf-to-images", name: "PDF to Images", category: "pdf", alsoIn: ["images"],
+  description: "Turn each page into a PNG or JPEG picture.", keywords: ["png", "jpg", "jpeg", "pages to images", "export", "convert", "screenshot"],
+  accepts: { ...PDF, min: 1, max: 1 }, processing: "local", needsBrowser: true,
+  options: [
+    { kind: "select", key: "format", label: "Format", default: "image/png", options: [{ value: "image/png", label: "PNG" }, { value: "image/jpeg", label: "JPEG" }] },
+    { kind: "number", key: "scale", label: "Scale (2 = about 144 dpi)", default: 2, min: 0.5, max: 4, step: 0.5 },
+    { kind: "text", key: "pages", label: "Pages (blank = all)", default: "", placeholder: "1-3, 5" },
+  ],
+  async run(input, o, ctx) {
+    if (typeof OffscreenCanvas === "undefined") throw new ToolError("This browser can't draw PDF pages here. Try a recent Chrome, Edge, Firefox or Safari.");
+    const f = files(input)[0]!;
+    if (f.size > MAX_PDF_BYTES) throw new ToolError(`${f.name} is larger than 200 MB.`);
+    const doc = await openPdf(f.bytes, f.name, true);
+    const idx = optS(o, "pages").trim() ? parseRanges(optS(o, "pages"), doc.numPages) : Array.from({ length: doc.numPages }, (_, i) => i);
+    if (idx.length > 200) throw new ToolError("That is more than 200 pages. Pick a range.");
+    const mime = optS(o, "format") === "image/jpeg" ? "image/jpeg" : "image/png", base = f.name.replace(/\.pdf$/i, "");
+    const out = [];
+    for (const [n, i] of idx.entries()) {
+      throwIfAborted(ctx);
+      const page = await doc.getPage(i + 1);
+      let scale = Math.min(4, Math.max(0.5, optN(o, "scale") || 2));
+      const vp0 = page.getViewport({ scale });
+      if (vp0.width * vp0.height > 40_000_000) scale *= Math.sqrt(40_000_000 / (vp0.width * vp0.height));
+      const vp = page.getViewport({ scale }), canvas = new OffscreenCanvas(Math.ceil(vp.width), Math.ceil(vp.height)), g = canvas.getContext("2d")!;
+      g.fillStyle = "#ffffff"; g.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvas: canvas as never, canvasContext: g as never, viewport: vp }).promise;
+      const blob = await canvas.convertToBlob({ type: mime, quality: 0.92 });
+      if (blob.type !== mime) throw new ToolError("This browser can't save that image format. Choose PNG.");
+      out.push({ name: `${base}-page-${i + 1}.${mime === "image/png" ? "png" : "jpg"}`, mime, bytes: new Uint8Array(await blob.arrayBuffer()) });
+      ctx.onProgress((n + 1) / idx.length, `Page ${i + 1}`);
+      page.cleanup();
+    }
+    return { files: out, meta: { pages: out.length, "source pages": doc.numPages } };
+  },
+});
+
+export const pdfTools = [pdfMerge, pdfSplit, pdfExtract, pdfRotate, pdfReorder, pdfMetadata, pdfToText, pdfToImages];

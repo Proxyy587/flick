@@ -121,3 +121,20 @@ describe("file tools", () => {
     expect(zipOutputs([]).length).toBeGreaterThan(0);
   });
 });
+
+describe("pdf to text", () => {
+  it("extracts text page by page with markers, and refuses scanned/empty PDFs plainly", async () => {
+    const { StandardFonts } = await import("pdf-lib");
+    const d = await PDFDocument.create(), f = await d.embedFont(StandardFonts.Helvetica);
+    d.addPage([300, 200]).drawText("Alpha page", { x: 20, y: 100, size: 16, font: f });
+    d.addPage([300, 200]).drawText("Beta page", { x: 20, y: 100, size: 16, font: f });
+    const bytes = await d.save();
+    const r = await run("pdf-to-text", [{ name: "two.pdf", type: "application/pdf", size: bytes.length, bytes }]);
+    expect(r.text).toContain("--- page 1 ---\nAlpha page");
+    expect(r.text).toContain("--- page 2 ---\nBeta page");
+    expect(r.files![0]!.name).toBe("two.txt");
+    expect(r.meta).toMatchObject({ pages: 2 });
+    await expect(run("pdf-to-text", [await makePdf(2)])).rejects.toThrow(/no text layer/);
+    await expect(run("pdf-to-text", [{ name: "x.pdf", type: "application/pdf", size: 3, bytes: new Uint8Array([1, 2, 3]) }])).rejects.toThrow(/could not be read/);
+  }, 30000);
+});

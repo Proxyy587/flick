@@ -13,6 +13,7 @@
     "@gizmobit/core": "workspace:*",
     "fflate": "^0.8.3",
     "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
     "yaml": "^2.8.0"
   },
   "devDependencies": {

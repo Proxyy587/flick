@@ -13,9 +13,10 @@ export function runTool(id: string, input: ToolInput, options: Options, onProgre
     rejectFn = reject;
     worker.onmessage = (e: MessageEvent) => {
       const m = e.data;
+      if (!m || (m.type !== "progress" && m.type !== "done" && m.type !== "error")) return; // not ours (libraries may post on the worker port)
       if (m.type === "progress") { onProgress?.(m.fraction, m.message); return; }
       settled = true; worker.terminate();
-      if (m.type === "done") resolve(m.out); else reject(new ToolRunError(m.message, m.name));
+      if (m.type === "done") resolve(m.out); else reject(new ToolRunError(m.message || "The tool failed without a message.", m.name || "Error"));
     };
     worker.onerror = (e) => { settled = true; worker.terminate(); reject(new ToolRunError(e.message || "The tool crashed.", "Error")); };
     worker.postMessage({ id, input, options });
