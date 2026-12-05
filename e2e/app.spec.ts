@@ -108,10 +108,12 @@ test("wheel is keyboard operable: digits pick, Esc closes", async ({ page }) => 
   await page.goto("/home/");
   await wheelFile(page).setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: await png(page, 60, 40) });
   await expect(page.getByRole("menu")).toBeVisible();
+  await page.waitForTimeout(250);   // the key handler attaches just after the wheel renders
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);
   await wheelFile(page).setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: await png(page, 60, 40) });
   await expect(page.getByRole("menu")).toBeVisible();
+  await page.waitForTimeout(250);
   await page.keyboard.press("7");
   await expect(page.getByRole("dialog", { name: "Rotate" })).toContainText("photo-rotated.png");
 });
