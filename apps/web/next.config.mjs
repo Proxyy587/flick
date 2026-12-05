@@ -3,6 +3,6 @@ export default {
   output: "export",
   trailingSlash: true,
   images: { unoptimized: true },
-  transpilePackages: ["@gizmobit/core", "@gizmobit/tools"],
+  transpilePackages: ["@gizmobit/core", "@gizmobit/tools", "@gizmobit/workflows"],
   reactStrictMode: true,
 };

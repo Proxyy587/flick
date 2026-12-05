@@ -154,7 +154,7 @@ export function ToolView({ id }: { id: string }) {
   );
 }
 
-function Field({ f, v, set }: { f: OptionField; v: string | number | boolean; set: (v: string | number | boolean) => void }) {
+export function Field({ f, v, set }: { f: OptionField; v: string | number | boolean; set: (v: string | number | boolean) => void }) {
   const id = `opt-${f.key}`;
   if (f.kind === "boolean") return <div className="checkrow wide"><button id={id} role="switch" aria-checked={v === true} className="switch" onClick={() => set(!(v === true))} /><label htmlFor={id} onClick={() => set(!(v === true))}>{f.label}</label></div>;
   return (
@@ -167,7 +167,7 @@ function Field({ f, v, set }: { f: OptionField; v: string | number | boolean; se
   );
 }
 
-function Result({ out, onUse, canUse }: { out: ToolOutput; onUse: (t: string) => void; canUse: boolean }) {
+export function Result({ out, onUse, canUse }: { out: ToolOutput; onUse: (t: string) => void; canUse: boolean }) {
   const { toast } = useApp();
   const files = out.files ?? [];
   const urls = useMemo(() => files.map((f) => (f.mime.startsWith("image/") ? URL.createObjectURL(new Blob([f.bytes as BlobPart], { type: f.mime })) : null)), [out]);

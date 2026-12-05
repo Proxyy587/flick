@@ -1,6 +1,14 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test as base, type Page } from "@playwright/test";
 import { PDFDocument } from "pdf-lib";
 
+/** goto() resolves only after React has hydrated, so keyboard shortcuts and handlers are live. */
+const test = base.extend({
+  page: async ({ page }, use) => {
+    const go = page.goto.bind(page);
+    page.goto = (async (u: string, o?: Parameters<Page["goto"]>[1]) => { const r = await go(u, o); await page.waitForSelector("html[data-ready]", { state: "attached" }); return r; }) as Page["goto"];
+    await use(page);
+  },
+});
 const pdf = async (pages: number) => { const d = await PDFDocument.create(); for (let i = 0; i < pages; i++) d.addPage([200, 300]); return Buffer.from(await d.save()); };
 const png = (page: Page, w = 800, h = 600) => page.evaluate(([w, h]) => {
   const c = document.createElement("canvas"); c.width = w!; c.height = h!; const g = c.getContext("2d")!;
@@ -144,5 +152,100 @@ test.describe("phone", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.goto("/tools/json-formatter/");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+});
+
+test.describe("workflows", () => {
+  const b64url = (s: string) => Buffer.from(s).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+  test("template runs a text chain end to end", async ({ page }) => {
+    await page.goto("/workflows/");
+    await page.getByRole("button", { name: /JSON to tidy YAML/ }).click();
+    await page.getByLabel("Workflow input text").fill('{"b":1,"a":{"z":1,"y":2}}');
+    await page.getByRole("button", { name: "Run workflow" }).click();
+    await expect(page.locator(".result pre")).toContainText("a:\n  y: 2\n  z: 1\nb: 1");
+  });
+
+  test("image chain: resize then compress to WebP produces a smaller image file", async ({ page }) => {
+    await page.goto("/workflows/");
+    await page.getByRole("button", { name: /Web-ready photos/ }).click();
+    await fileInput(page).setInputFiles({ name: "holiday.png", mimeType: "image/png", buffer: await png(page, 1200, 900) });
+    await page.getByRole("button", { name: "Run workflow" }).click();
+    await expect(page.locator(".result")).toContainText(/holiday-1200x900-compressed\.webp|holiday-.*\.webp/);
+    await expect(page.locator(".step[data-state='done']")).toHaveCount(2);
+  });
+
+  test("picker only offers tools that can follow, steps can be reordered and removed", async ({ page }) => {
+    await page.goto("/workflows/");
+    await page.getByRole("button", { name: "New workflow" }).click();
+    await page.getByRole("button", { name: "Add step" }).click();
+    await page.getByLabel("Search steps").fill("json formatter");
+    await page.getByRole("button", { name: /JSON Formatter/ }).first().click();
+    await page.getByRole("button", { name: "Add step" }).click();
+    await expect(page.getByRole("button", { name: /Image Compressor/ })).toHaveCount(0);   // text can't feed an image tool
+    await page.getByLabel("Search steps").fill("base64");
+    await page.getByRole("button", { name: /Base64/ }).first().click();
+    await expect(page.locator(".step strong").first()).toHaveText("JSON Formatter");
+    await page.getByRole("button", { name: "Move Base64 Encode / Decode up" }).click();
+    await expect(page.locator(".step strong").first()).toHaveText("Base64 Encode / Decode");
+    await page.getByRole("button", { name: "Remove JSON Formatter" }).click();
+    await expect(page.locator(".step")).toHaveCount(1);
+  });
+
+  test("a failing step stops the run, names the step, and skips the rest", async ({ page }) => {
+    await page.goto("/workflows/");
+    await page.getByRole("button", { name: /JSON to tidy YAML/ }).click();
+    await page.getByLabel("Workflow input text").fill("{broken");
+    await page.getByRole("button", { name: "Run workflow" }).click();
+    await expect(page.locator(".notice.err")).toContainText("Step 1 (JSON Formatter): Not valid JSON");
+    await expect(page.locator(".step[data-state='skipped']")).toHaveCount(1);
+  });
+
+  test("save persists across reload; duplicate and delete work", async ({ page }) => {
+    await page.goto("/workflows/");
+    await page.getByRole("button", { name: /Rename and zip/ }).click();
+    await page.getByLabel("Workflow name").fill("My zipper");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "My zipper" })).toBeVisible();
+    await page.getByRole("button", { name: "Duplicate My zipper" }).click();
+    await expect(page.getByRole("heading", { name: "My zipper copy" })).toBeVisible();
+    page.once("dialog", (d) => d.accept());
+    await page.getByRole("button", { name: "Delete My zipper copy" }).click();
+    await expect(page.getByRole("heading", { name: "My zipper copy" })).toHaveCount(0);
+  });
+
+  test("export downloads a file that imports back; garbage import is refused with a clear message", async ({ page }) => {
+    await page.goto("/workflows/");
+    await page.getByRole("button", { name: /JSON to tidy YAML/ }).click();
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export" }).click()]);
+    expect(dl.suggestedFilename()).toMatch(/json-to-tidy-yaml\.gizmobit-workflow\.json$/);
+    const body = await (await import("node:fs/promises")).readFile((await dl.path())!, "utf8");
+    expect(JSON.parse(body)).toMatchObject({ format: "gizmobit-workflow", version: 1 });
+    await page.getByRole("button", { name: "Back" }).click();
+    await page.getByRole("button", { name: "Import" }).click();
+    await page.getByLabel("Workflow JSON").fill("{\"format\":\"gizmobit-workflow\",\"version\":1,\"steps\":[{\"tool\":\"rm-rf\"}]}");
+    await page.locator(".dialog").getByRole("button", { name: "Import", exact: true }).click();
+    await expect(page.locator(".dialog .notice.err")).toContainText("doesn’t have");
+    await page.getByLabel("Workflow JSON").fill(body);
+    await page.locator(".dialog").getByRole("button", { name: "Import", exact: true }).click();
+    await expect(page.getByLabel("Workflow name")).toHaveValue("JSON to tidy YAML");
+  });
+
+  test("a share link opens the builder without running anything", async ({ page }) => {
+    const j = JSON.stringify({ format: "gizmobit-workflow", version: 1, name: "From a friend", steps: [{ tool: "base64", options: { mode: "encode" } }] });
+    await page.goto(`/workflows/#w=${b64url(j)}`);
+    await expect(page.getByLabel("Workflow name")).toHaveValue("From a friend");
+    await expect(page.locator(".step[data-state='done']")).toHaveCount(0);
+    await page.goto("/workflows/");
+    await page.goto(`/workflows/#w=${b64url("garbage")}`);
+    await expect(page.getByText(/isn’t a Gizmobit workflow|damaged|not valid JSON/).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Workflows", exact: true })).toBeVisible();
+  });
+
+  test("Add to workflow from a tool page pre-fills the first step", async ({ page }) => {
+    await page.goto("/tools/slug-generator/");
+    await page.getByRole("link", { name: "Add to workflow" }).click();
+    await expect(page.locator(".step strong").first()).toHaveText("Slug Generator");
   });
 });

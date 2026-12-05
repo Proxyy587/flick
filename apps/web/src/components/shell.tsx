@@ -14,7 +14,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname() ?? "/";
   const [menu, setMenu] = useState(false), [pal, setPal] = useState(false), [mac, setMac] = useState(true);
   const theme = themeStore.use(); motionStore.use();
-  useEffect(() => { setMac(isMac()); applyTheme(); }, []);
+  useEffect(() => { setMac(isMac()); applyTheme(); document.documentElement.dataset.ready = "1"; }, []);
   useEffect(() => { setMenu(false); }, [path]);
   useEffect(() => {
     const h = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPal((p) => !p); } };

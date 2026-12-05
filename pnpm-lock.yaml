@@ -203,6 +203,9 @@ importers:
       '@gizmobit/tools':
         specifier: workspace:*
         version: link:../../packages/tools
+      '@gizmobit/workflows':
+        specifier: workspace:*
+        version: link:../../packages/workflows
       next:
         specifier: ^16.5.0
         version: 16.5.0(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -253,6 +256,25 @@ importers:
         specifier: ^2.8.0
         version: 2.9.1
     devDependencies:
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.0
+        version: 3.2.7(@types/node@26.6.11)(yaml@2.9.1)
+
+  packages/workflows:
+    dependencies:
+      '@gizmobit/core':
+        specifier: workspace:*
+        version: link:../core
+      '@gizmobit/tools':
+        specifier: workspace:*
+        version: link:../tools
+    devDependencies:
+      pdf-lib:
+        specifier: ^1.17.1
+        version: 1.17.1
       typescript:
         specifier: ^5.9.0
         version: 5.9.3
