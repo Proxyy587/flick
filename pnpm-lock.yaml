@@ -260,6 +260,25 @@ importers:
         specifier: ^3.2.0
         version: 3.2.7(@types/node@26.6.11)(yaml@2.9.1)
 
+  packages/workflows:
+    dependencies:
+      '@gizmobit/core':
+        specifier: workspace:*
+        version: link:../core
+      '@gizmobit/tools':
+        specifier: workspace:*
+        version: link:../tools
+    devDependencies:
+      pdf-lib:
+        specifier: ^1.17.1
+        version: 1.17.1
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.0
+        version: 3.2.7(@types/node@26.6.11)(yaml@2.9.1)
+
 packages:
 
   '@emnapi/runtime@1.11.3':
