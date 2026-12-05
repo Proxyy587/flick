@@ -54,7 +54,6 @@ export function SiteNav({ current }: { current?: "download" | "tools" }) {
         <Link href="/download/" aria-current={current === "download" ? "page" : undefined}>download</Link>
         <Link href="/tools/" aria-current={current === "tools" ? "page" : undefined}>tools</Link>
         <Link href="/workflows/">workflows</Link>
-        <a className="l-theme" href={repo} target="_blank" rel="noopener noreferrer" aria-label="Star Flick on GitHub" title="Star on GitHub"><PixelIcon name="github" size={16} /></a>
         <ThemeToggle />
         <Link href="/home/" className="l-pill-dark">open app</Link>
       </nav>
