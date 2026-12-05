@@ -5,10 +5,9 @@ import type { FileInput, Options, ToolOutput } from "@gizmobit/core";
 import { PixelIcon } from "./pixel";
 import { Wheel } from "./wheel";
 import { LogoMark } from "./logo";
-import { Scene } from "./landing-art";
 import { MacDemo, useSamples } from "./landing-demo";
 import { Reveal } from "./reveal";
-import { DownloadSplit, Eyebrow, FinalCta, OS, ScrollPanel, SiteFooter, SiteNav, repo, useOs, type Os } from "./marketing";
+import { CountUp, DownloadSplit, Eyebrow, FinalCta, OS, ScrollPanel, SiteFooter, SiteNav, repo, useOs, type Os } from "./marketing";
 import { applyTheme } from "@/lib/store";
 import { categories, tools, toolIcon } from "@/lib/catalog";
 import { wheelFor } from "@/lib/actions";
@@ -40,7 +39,7 @@ export function StaticWheel() {
 }
 function HowItWorks({ mac }: { mac: boolean }) {
   return (
-    <Reveal as="section" className="l-sec" id="how">
+    <div className="l-bleed l-bleed-blue"><Reveal as="section" className="l-sec" id="how">
       <Eyebrow n="01" label="HOW IT WORKS" tag="3 STEPS" />
       <div className="l-feat-head"><h2 className="h2">three moves, no app to open.</h2><p className="l-p">select a file, press the shortcut, pick a move. the result lands next to the original.</p></div>
       <div className="l-how-card">
@@ -51,7 +50,7 @@ function HowItWorks({ mac }: { mac: boolean }) {
         </ol>
         <StaticWheel />
       </div>
-    </Reveal>
+    </Reveal></div>
   );
 }
 
@@ -147,14 +146,14 @@ export function Landing() {
           <p className="l-badge">available on <b>macos</b><i>·</i><b>windows</b><i>·</i><b>linux</b><i>·</i><b>web</b></p>
           <h1 className="pixel">{BRAND.lower} a file, <LogoMark size={72} /> pick a move.</h1>
           <p className="l-sub">select any file, press a shortcut, and a ring of moves opens right where you are. <span className="l-chip"><PixelIcon name="compress" size={16} />compress</span>, <span className="l-chip"><PixelIcon name="convert" size={16} />convert</span>, <span className="l-chip"><PixelIcon name="crop" size={16} />crop</span> or <span className="l-chip"><PixelIcon name="split" size={16} />split</span> it without opening an app.</p>
-          <div className="l-cta"><DownloadSplit os={os} />{repo ? <Link className="l-btn l-btn-soft" href={repo}>star on github</Link> : <Link className="l-btn l-btn-soft" href="/home/">open on the web</Link>}</div>
+          <div className="l-cta"><DownloadSplit os={os} /><Link className="l-btn l-btn-soft" href={repo} target="_blank" rel="noopener noreferrer"><PixelIcon name="star" size={16} />star on github</Link></div>
           <p className="l-note">free and open source. nothing is uploaded.</p>
         </div>
-        <div className="l-panel-wrap"><ScrollPanel><Scene kind="sky" /><div className="l-demo-wrap"><MacDemo /></div></ScrollPanel></div>
+        <div className="l-panel-wrap"><ScrollPanel><div className="l-demo-wrap"><MacDemo /></div></ScrollPanel></div>
       </section>
 
       <Reveal as="section" className="l-sec l-trustsec" id="privacy" aria-label="Why it is safe">
-        <ul className="l-stats">{STATS.map(([big, t, d]) => <li key={t}><span className="pixel">{big}</span><b className="mono">{t}</b><small>{d}</small></li>)}</ul>
+        <ul className="l-stats">{STATS.map(([big, t, d]) => <li key={t}><span className="pixel"><CountUp to={big} /></span><b className="mono">{t}</b><small>{d}</small></li>)}</ul>
       </Reveal>
 
       <HowItWorks mac={mac} />

@@ -248,3 +248,62 @@ body > .seo-block { box-sizing: border-box; }
   .l-stats { grid-template-columns: 1fr 1fr; } .l-stats li:nth-child(3) { border-left: 0; } .l-stats li:nth-child(n+3) { border-top: 1px solid var(--l-line); } .l-stats li { padding: 20px 16px; }
  
 }
+
+/* ================= revision 4: fill it up =================
+   Smooth colour instead of texture: a gradient hero window, one full-bleed blue band, tinted feature cards, a bold closing panel.
+   Bigger type, tighter vertical rhythm, a little lift on hover. No dither anywhere on the landing page. */
+
+/* hero: colour wash behind the headline, gradient window */
+.landing { --tint-blue: #e3e9ff; --tint-orange: #ffe6d4; --tint-green: #d9f2e4; --tint-violet: #ece4ff; }
+:root[data-theme="dark"] .landing { --tint-blue: #1a2252; --tint-orange: #3a2112; --tint-green: #12301f; --tint-violet: #2a1f4f; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .landing { --tint-blue: #1a2252; --tint-orange: #3a2112; --tint-green: #12301f; --tint-violet: #2a1f4f; } }
+.l-hero { position: relative; }
+.l-hero::before { content: ""; position: absolute; inset: -120px 0 auto 0; height: 760px; z-index: -1; pointer-events: none;
+  background: radial-gradient(46% 60% at 22% 30%, color-mix(in srgb, #5b7cff 34%, transparent), transparent 70%), radial-gradient(40% 55% at 80% 22%, color-mix(in srgb, #ff8a4c 26%, transparent), transparent 70%), radial-gradient(40% 50% at 55% 70%, color-mix(in srgb, #9a6cff 22%, transparent), transparent 70%); }
+.l-hero h1.pixel { font-size: clamp(40px, 6.2vw, 92px); max-width: 15ch; }
+.l-hero .l-sub { font-size: clamp(17px, 1.7vw, 21px); }
+.l-hero .l-panel { background: radial-gradient(70% 90% at 15% 0%, #6f8bff 0%, transparent 60%), radial-gradient(60% 80% at 92% 15%, #a173ff 0%, transparent 62%), radial-gradient(60% 70% at 70% 100%, #ff9a5c 0%, transparent 60%), linear-gradient(160deg, #2447e8, #1b2aa6); box-shadow: 0 40px 90px -30px rgb(36 71 232 / 0.55); }
+.macwin { height: 660px; box-shadow: 0 30px 70px -20px rgb(8 14 60 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.12); }
+
+/* stats: filled strip with big numerals */
+.l-stats { background: var(--l-inset); border-color: transparent; }
+.l-stats li { border-left-color: color-mix(in srgb, var(--l-ink) 12%, transparent); }
+.l-stats .pixel { font-size: clamp(56px, 6.4vw, 96px); color: var(--l-blue-text, var(--l-blue)); }
+
+/* one full-bleed band of solid colour */
+.l-bleed { margin-top: 112px; } .l-bleed .l-sec { padding-top: 96px; padding-bottom: 104px; }
+.l-bleed-blue { background: linear-gradient(160deg, #2447e8, #1b2aa6); color: #fff; }
+.l-bleed-blue .l-eyebrow { color: rgb(255 255 255 / 0.7); border-bottom-color: rgb(255 255 255 / 0.22); } .l-bleed-blue .l-eyebrow b { color: #fff; }
+.l-bleed-blue .h2 { color: #fff; } .l-bleed-blue .l-p { color: rgb(255 255 255 / 0.88); }
+.l-bleed-blue .l-how-card { background: none; border: 0; padding: 0; }
+.l-bleed-blue .l-steps li { padding: 20px 0; border-top: 1px solid rgb(255 255 255 / 0.2); } .l-bleed-blue .l-steps li:first-child { border-top: 0; }
+.l-bleed-blue .l-steps h3 { color: #fff; font-size: 24px; } .l-bleed-blue .l-steps p { color: rgb(255 255 255 / 0.85); font-size: 17px; }
+.l-bleed-blue .l-how-card .chip { background: rgb(255 255 255 / 0.16); color: #fff; box-shadow: none; border-radius: 6px; }
+.l-bleed-blue kbd { background: rgb(255 255 255 / 0.16); color: #fff; box-shadow: none; }
+.landing .l-bleed-blue .l-how-card .l-wheel { background: #fff; border: 0; border-radius: 12px; padding: 36px; box-shadow: 0 30px 60px -24px rgb(8 14 60 / 0.6); --app: #fff; --panel: #ebe7e0; --control: #ebe7e0; --ink: #1c1b19; --ink-2: #5f5c56; --ink-3: #77736c; --edge: rgb(28 27 25 / 0.08); }
+
+/* feature cards: each with its own tint, lift on hover */
+.landing .fcard { border: 0; border-radius: 16px; padding: 36px; transition: transform 220ms var(--e-out), box-shadow 220ms var(--e-out); }
+.landing .fcard:nth-child(1) { background: var(--tint-blue); } .landing .fcard:nth-child(2) { background: var(--tint-orange); } .landing .fcard:nth-child(3) { background: var(--tint-green); } .landing .fcard:nth-child(4) { background: var(--tint-violet); }
+.landing .fcard h3 { font-size: clamp(24px, 2.4vw, 32px); } .landing .fcard > p { font-size: 18px; }
+.landing .fcard-in { background: var(--l-card); border: 0; border-radius: 12px; box-shadow: 0 10px 30px -14px rgb(0 0 0 / 0.25); }
+.landing .fcard .code, .landing .fcard .outs li, .landing .flow li { background: var(--l-page); }
+@media (hover: hover) { .landing .fcard:hover { transform: translateY(-4px); box-shadow: 0 24px 50px -24px rgb(0 0 0 / 0.35); } }
+.fcard-n { color: color-mix(in srgb, var(--l-ink) 60%, transparent); } .fcard-n b { color: var(--l-ink); }
+
+/* tape: bolder */
+.l-tapesec { margin-top: 128px; } .tape { padding: 28px 0; } .tape-i { font-size: clamp(26px, 3vw, 40px); }
+.landing .tape-i .ico { width: 44px; height: 44px; border-radius: 12px; }
+
+/* file managers + closing */
+.landing .l-how-card:not(.l-bleed-blue *) { border-radius: 16px; background: var(--tint-violet); border: 0; padding: 48px; }
+.landing .l-final-panel { background: radial-gradient(60% 90% at 12% 0%, #6f8bff 0%, transparent 60%), radial-gradient(55% 80% at 95% 10%, #a173ff 0%, transparent 62%), radial-gradient(60% 80% at 60% 110%, #ff9a5c 0%, transparent 60%), linear-gradient(160deg, #2447e8, #1b2aa6); border-radius: 24px; box-shadow: 0 40px 90px -30px rgb(36 71 232 / 0.55); }
+.l-final-in { padding: 120px 24px 120px; } .l-final-in .h2 { font-size: clamp(44px, 7.4vw, 104px); }
+.l-glow { position: absolute; inset: auto -10% -45% -10%; height: 70%; z-index: 0; background: radial-gradient(50% 60% at 50% 40%, rgb(255 255 255 / 0.28), transparent 70%); pointer-events: none; }
+.landing .l-final-panel, .landing .l-hero .l-panel { border-radius: 24px; }
+
+@media (max-width: 900px) {
+  .l-bleed { margin-top: 72px; } .l-bleed .l-sec { padding-top: 64px; padding-bottom: 72px; } .macwin { height: 540px; }
+  .landing .fcard { padding: 24px 18px; } .landing .l-how-card:not(.l-bleed-blue *) { padding: 24px 18px; } .l-final-in { padding: 80px 20px; }
+  .l-bleed-blue .l-wheel { padding: 20px; }
+}

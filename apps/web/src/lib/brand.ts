@@ -4,5 +4,7 @@ export const BRAND = {
   lower: "flick",
   tagline: "Flick a file, pick a move.",
   /** Canonical site origin; set NEXT_PUBLIC_SITE_URL at deploy time. */
+  /** Source repository. Override with NEXT_PUBLIC_REPO_URL. */
+  repo: process.env.NEXT_PUBLIC_REPO_URL ?? "https://github.com/Proxyy587/flick",
   site: process.env.NEXT_PUBLIC_SITE_URL ?? "https://flick.example",
 } as const;

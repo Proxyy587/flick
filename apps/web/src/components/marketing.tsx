@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Scene } from "./landing-art";
 import { Reveal } from "./reveal";
 import { PixelIcon } from "./pixel";
 import { LogoMark } from "./logo";
@@ -9,7 +8,7 @@ import { BRAND } from "@/lib/brand";
 import { applyTheme, themeStore } from "@/lib/store";
 import { CATEGORY_META } from "@/lib/catalog";
 
-export const repo = process.env.NEXT_PUBLIC_REPO_URL;
+export const repo = BRAND.repo;
 export const OS = [["macos", "macOS"], ["windows", "Windows"], ["linux", "Linux"]] as const;
 export type Os = (typeof OS)[number][0];
 
@@ -54,6 +53,7 @@ export function SiteNav({ current }: { current?: "download" | "tools" }) {
         <Link href="/download/" aria-current={current === "download" ? "page" : undefined}>download</Link>
         <Link href="/tools/" aria-current={current === "tools" ? "page" : undefined}>tools</Link>
         <Link href="/workflows/">workflows</Link>
+        <a className="l-theme" href={repo} target="_blank" rel="noopener noreferrer" aria-label="Star Flick on GitHub" title="Star on GitHub"><PixelIcon name="github" size={16} /></a>
         <ThemeToggle />
         <Link href="/home/" className="l-pill-dark">open app</Link>
       </nav>
@@ -69,7 +69,7 @@ export function SiteFooter() {
         <div className="lf-brand"><span className="l-logo"><LogoMark size={24} /><span>{BRAND.lower}</span></span><p>{BRAND.tagline} Free, local and open source.</p></div>
         <div className="lf-col"><h4>product</h4><Link href="/download/">download</Link><Link href="/home/">open on the web</Link><Link href="/tools/">all tools</Link><Link href="/workflows/">workflows</Link></div>
         <div className="lf-col"><h4>tools</h4>{cats.map((c) => <Link key={c} href={`/c/${c}/`}>{CATEGORY_META[c].name.toLowerCase()}</Link>)}</div>
-        <div className="lf-col"><h4>project</h4>{repo ? <Link href={repo}>source on github</Link> : <span>MIT licensed</span>}<Link href="/#privacy">privacy</Link><Link href="/settings/">settings</Link></div>
+        <div className="lf-col"><h4>project</h4><Link href={repo} target="_blank" rel="noopener noreferrer">star on github</Link><span>MIT licensed</span><Link href="/#privacy">privacy</Link><Link href="/settings/">settings</Link></div>
       </div>
       <p className="lf-fine">MIT licensed. Files you open are processed on your device and never uploaded.</p>
     </footer>
@@ -93,7 +93,24 @@ export function ScrollPanel({ children }: { children: ReactNode }) {
 export function FinalCta({ children }: { children: ReactNode }) {
   return (
     <Reveal as="section" className="l-sec l-final" aria-label="Get started">
-      <div className="l-final-panel"><div className="l-final-in">{children}</div><div className="l-final-scene"><Scene kind="sky" /></div></div>
+      <div className="l-final-panel"><i className="l-glow" aria-hidden="true" /><div className="l-final-in">{children}</div></div>
     </Reveal>
   );
+}
+
+/** Counts up to a number the first time it scrolls into view. Non-numeric values are shown as they are. */
+export function CountUp({ to }: { to: string }) {
+  const n = Number(to), ok = Number.isFinite(n) && n > 0, [v, setV] = useState(ok ? 0 : n), el = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!ok) return;
+    const quiet = matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.reducedMotion === "true";
+    if (quiet) { setV(n); return; }
+    const io = new IntersectionObserver(([e]) => {
+      if (!e?.isIntersecting) return; io.disconnect(); const t0 = performance.now();
+      const step = (t: number) => { const p = Math.min(1, (t - t0) / 900); setV(Math.round(n * (1 - (1 - p) ** 3))); if (p < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    }, { threshold: 0.6 });
+    if (el.current) io.observe(el.current); return () => io.disconnect();
+  }, [n, ok]);
+  return <span ref={el}>{ok ? v : to}</span>;
 }
