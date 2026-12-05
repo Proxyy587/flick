@@ -1,17 +1,45 @@
 # Desktop notes
 | Feature | Status |
 | --- | --- |
-| **OS-level wheel (main flow)** | Select files, press `Cmd+Shift+Space` (macOS) / `Ctrl+Shift+Space` (Windows, Linux). A transparent floating window opens the wheel at the cursor; picking a move opens a floating editor. No app window, no Dock activation. Selection comes from **Finder** on macOS (asks for Automation permission once) and from **files on the clipboard** everywhere (copy a file in any file manager first). With nothing selected the shortcut opens the search launcher. Verified: file/`--action` launch opens the floating editor with the right wheel/editor, reported from the real webview. **Not hand-tested:** the shortcut keypress itself, Finder selection, the permission prompt, transparency rendering. Windows/Linux clipboard path unverified. |
-| Edge dock | A thin tab on the right screen edge (toggle in Settings). Dragging a file onto it opens the wheel; dropping on a move runs it in the main window. **Never dragged by hand** (OS drag cannot be automated here); Wayland may not deliver drags to a thin always-on-top window. |
+| **OS-level wheel (main flow)** | Select files in any file manager, press `Cmd+Shift+Space` (macOS) / `Ctrl+Shift+Space` (Windows, Linux). The wheel opens at the cursor (centred, clamped to the monitor under the cursor, mixed-DPI safe). With nothing selected the search launcher opens. The selection is read on a worker thread with hard timeouts, never on the UI thread. See "How the selection is read" below. The shortcut is configurable (see below). |
+| **Drag + hold Shift (macOS)** | While a file drag is in progress, holding Shift moves the wheel (the dock's webview) under the cursor; releasing over a petal runs it. Detection uses only public API: `NSEvent.pressedMouseButtons` / `modifierFlags` polled every 25 ms while the left button is down (80 ms idle), plus the system drag pasteboard (`Apple CFPasteboard drag`) for file URLs. Needs no permission. **UNVERIFIED by hand**, see below. Windows/Linux: not implemented, use the edge dock. Disable with `GIZMOBIT_NO_DRAGWHEEL=1`. |
+| Edge dock | A thin tab on the right screen edge (toggle in Settings). Dragging a file onto it opens the wheel; dropping on a move runs it. **Never dragged by hand** (OS drag cannot be automated here); Wayland may not deliver drags to a thin always-on-top window. |
 | Right-click actions | macOS: 7 Finder Quick Actions installed from Settings (generated files are lint-checked and their shell body is round-trip tested on awkward file names). Linux: Nautilus scripts + KDE service menu. Windows: registry entries from the installer (`installer-hooks.nsh`). **None has been clicked in a real file manager.** |
 | Open with / deep link / command line | `gizmobit --action compress a.png b.png`, `gizmobit://act?action=…&path=…`, and file associations (images, PDF, JSON, CSV). Verified from the command line on macOS; the rest unverified. |
 | Save next to original | Results are written beside the source as `name.ext`, then `name (2).ext`; never overwrites. Only files that arrived through the routes above can be read or written beside (allowlist). Verified. |
-| Global quick launcher | `Cmd+Shift+Space` (macOS), `Ctrl+Shift+Space` (Windows/Linux). Fixed in beta. If another app owns the shortcut, the app still starts and logs a warning. |
+| Global quick launcher | Same shortcut as the wheel. If another app owns it, the app still starts and logs a warning; pick another with `set_shortcut`. |
 | Native save dialog | Yes (dialog + fs plugins; write only to the picked path). |
 | Native open / drag-and-drop | Standard file inputs and HTML5 drop (Tauri's own drop interception is turned off so the web drop zone works). |
 | Tray / menu bar | Yes. Closing the main window hides it to the tray on macOS and Windows; on Linux closing quits (tray support varies by desktop). |
 | Offline | Yes. All assets, including fonts, are bundled; no tool uses the network. |
 | Batch | Multi-file tools process files one after another, isolate failures per file, and report progress per file. No per-file retry UI yet. |
-| Not in beta | Auto-update, code signing/notarisation, notifications, file-manager context menu, configurable shortcut, background job queue. |
+| Not in beta | Auto-update, code signing/notarisation, notifications, file-manager context menu, background job queue. |
 
 Large files: saving goes through the fs plugin's binary IPC, which is fine for typical files; behaviour with multi-hundred-MB outputs is **UNVERIFIED**.
+
+## How the selection is read (any file manager)
+
+| OS | Method | Needs |
+| --- | --- | --- |
+| macOS | Wait for modifiers to be released, post Cmd+C with CoreGraphics (`CGEvent`), poll `NSPasteboard.changeCount` (max 700 ms), read `public.file-url` items, then **restore the previous clipboard** (all items and types). Works in Finder, Path Finder, ForkLift, Commander One, Mail, etc. If Accessibility is not granted and Finder is frontmost, Finder is asked through AppleScript (2.5 s timeout; this triggers the Automation prompt). | **Accessibility** (System Settings > Privacy & Security). |
+| Windows | One PowerShell run (3.5 s timeout): the foreground Explorer window's `Shell.Application` selection (no clipboard); else wait for modifiers up, `SendKeys ^c`, read the file drop list, restore the clipboard object. Falls back to files already on the clipboard. | Nothing. |
+| Linux | `xdotool key ctrl+c` (X11) or `wtype` (wlroots), then `text/uri-list` or `x-special/gnome-copied-files` via `xclip` / `wl-paste`. If no key tool exists (GNOME Wayland), only files already on the clipboard are used: copy first, then press the shortcut. | Optional: `xdotool` or `wtype`, `xclip` or `wl-clipboard`. |
+
+If the macOS copy is blocked, the app shows the system Accessibility dialog once per launch and emits the Tauri event **`needs-permission`** (`{kind: "accessibility", message}`) to every window; the command `open_permission_settings` opens the right System Settings pane. The frontend should listen for the event and show a notice.
+
+## Configuring the shortcut
+
+Default `Super+Shift+Space` (macOS) / `Control+Shift+Space`. Kept because neither is a system default (macOS input-source switching is `Ctrl+Space` / `Ctrl+Opt+Space`, Spotlight is `Cmd+Space`) and it matches earlier betas. If it clashes, set another with any of:
+- `{"shortcut": "Alt+Shift+Space"}` in `settings.json` in the app config folder;
+- the `GIZMOBIT_SHORTCUT` environment variable;
+- the `set_shortcut` command (`invoke("set_shortcut", { shortcut })`; persists, re-registers, restores the old one on failure); `get_shortcut` returns the active one.
+
+## Window and host markers
+
+Every webview gets, before first paint, `html[data-host="desktop"]` and `html[data-os="mac|win|linux"]`. The main window uses `tauri.macos.conf.json` (overlay title bar, hidden title, inset traffic lights, transparent with the `sidebar` vibrancy material) and `tauri.windows.conf.json` (transparent with Mica); the page background must be transparent where vibrancy should show through. `data-tauri-drag-region` works (the `start-dragging` permission is granted). The main window keeps `dragDropEnabled: false` because the web drop zone relies on HTML5 drops; the dock window keeps Tauri's drag events, which it needs.
+
+## What was verified and what was not
+
+Verified (this Mac, `cargo check` and `cargo test`, 20 tests): `file://` / `text/uri-list` / GNOME clipboard parsing; subprocess timeout kill; modifier settle loop; NSPasteboard snapshot, restore and file-URL read on a private named pasteboard (the real clipboard is never touched); window clamping on negative-origin and mixed-DPI monitors; shortcut strings parse; the per-OS window configs are accepted by `tauri-build`.
+
+**Not verified, honestly:** the Cmd+C simulation and Accessibility flow end to end (granting a permission needs a human click); the shortcut keypress itself; the drag + Shift wheel (OS drags cannot be automated here; the assumption that the drag pasteboard's change count moves when a drag starts, and that a window shown mid-drag receives the drag-enter, is untested); vibrancy and traffic-light rendering; everything on Windows and Linux (the code is written but was not compiled for those targets); restoring non-file clipboard contents is lossless only for data types readable as bytes (promised/lazy data is not).

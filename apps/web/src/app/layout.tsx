@@ -8,6 +8,7 @@ import { ActionsHost } from "@/components/actions-host";
 
 export const metadata: Metadata = {
   title: { default: "Gizmobit: free file, image, PDF and developer tools", template: "%s · Gizmobit" },
+  icons: { icon: [{ url: "/logo.svg", type: "image/svg+xml" }, { url: "/icon-512.png", sizes: "512x512", type: "image/png" }], apple: "/favicon.png" },
   description: "An open-source toolbox for images, PDFs, code and text. Free, no sign-up, and files are processed on your device.",
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: [{ media: "(prefers-color-scheme: light)", color: "#ffffff" }, { media: "(prefers-color-scheme: dark)", color: "#0a0a0b" }] };

@@ -3,8 +3,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { detectFile, type FileInput } from "@gizmobit/core";
 import { Wheel } from "./wheel";
 import { ActionSheet } from "./sheets";
-import { PixelIcon } from "./pixel";
-import { kindFromDetected, kindFromMime, wheelFor, type Kind, type QuickAction, type WheelSpec } from "@/lib/actions";
+import { formatBytes } from "@/lib/format";
+import { kindFromDetected, kindFromMime, kindIcon, outputHint, wheelFor, type Kind, type QuickAction, type WheelSpec } from "@/lib/actions";
 import { readFiles } from "@/lib/files";
 import { getTool } from "@/lib/catalog";
 import { desktop } from "@/lib/platform";
@@ -101,6 +101,13 @@ export function ActionsHost({ children }: { children: ReactNode }) {
 
   const chain = useCallback((files: FileInput[]) => { setSheet(null); void open(files); }, [open]);
   const api = useMemo<Api>(() => ({ offer: (f, a, at) => void open(f, a, at), busy }), [open, busy]);
+  const previewUrl = useMemo(() => { const f = session?.files[0]; return f && session?.kind === "image" ? URL.createObjectURL(new Blob([f.bytes as BlobPart], { type: f.type })) : undefined; }, [session?.files, session?.kind]);
+  useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
+  const preview = useMemo(() => {
+    if (session) { const n = session.files.length, f = session.files[0]!; return { src: previewUrl, icon: kindIcon(session.kind), name: n > 1 ? `${n} files` : f.name, size: formatBytes(session.files.reduce((s, x) => s + x.size, 0)) }; }
+    if (drag) return { icon: kindIcon(drag.kind), name: drag.count > 1 ? `${drag.count} files` : undefined };
+    return undefined;
+  }, [session, drag, previewUrl]);
   const size = typeof innerWidth !== "undefined" ? Math.min(400, innerWidth - 24) : 380;
   const showing = !!spec && (!!drag || !!session);
   const pos = session ? (session.at ? { x: Math.min(innerWidth - size / 2 - 8, Math.max(size / 2 + 8, session.at.x)), y: Math.min(innerHeight - size / 2 - 8, Math.max(size / 2 + 8, session.at.y)) } : { x: innerWidth / 2, y: innerHeight / 2 }) : drag ? { x: drag.x, y: drag.y } : { x: 0, y: 0 };
@@ -113,6 +120,7 @@ export function ActionsHost({ children }: { children: ReactNode }) {
           <div className="wheel-pos" style={{ left: pos.x, top: pos.y }}>
             <Wheel items={spec.actions} center={spec.center} active={active} onActive={setActive} size={size}
               hint={session ? `${session.files.length} file${session.files.length > 1 ? "s" : ""} ready` : "drop on a move"}
+              preview={preview} dragging={!!drag && !session} outName={(i) => { const a = spec.actions[i]; return a ? outputHint(a, session?.kind ?? drag?.kind ?? "other", session?.files[0]?.name) : undefined; }}
               back={session?.sub ? () => setSession({ ...session, sub: undefined }) : undefined}
               onPick={(i) => session && run(spec.actions[i]!, session)}
               onDropOn={async (i, e) => {

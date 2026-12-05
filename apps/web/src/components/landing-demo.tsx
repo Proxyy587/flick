@@ -1,0 +1,154 @@
+"use client";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { FileInput, Options, OutputFile } from "@gizmobit/core";
+import { PixelIcon } from "./pixel";
+import { Wheel } from "./wheel";
+import { LogoMark } from "./logo";
+import { kindFromMime, wheelFor, type Kind, type QuickAction } from "@/lib/actions";
+import { makeSampleFiles, type Sample } from "@/lib/samples";
+import { runTool } from "@/lib/runner";
+import { formatBytes } from "@/lib/format";
+
+/** The sample files, made once per page view. */
+let cache: Promise<Sample[]> | null = null;
+export const useSamples = () => {
+  const [s, set] = useState<Sample[] | null>(null);
+  useEffect(() => { let on = true; (cache ??= makeSampleFiles().catch(() => [])).then((v) => on && set(v)); return () => { on = false; }; }, []);
+  return s;
+};
+
+/** Presets for moves that open an editor in the real app: here they run straight away with sensible values. */
+const PRESET: Record<string, Options> = {
+  compress: { quality: 55, format: "auto", maxWidth: 0 }, crop: { mode: "ratio", ratio: "1:1" }, resize: { mode: "fit", width: 1280, height: 0, percent: 50, noUpscale: true },
+  background: { background: "sunset", padding: 120, radius: 40, shadow: 40, ratio: "auto", scale: 0.5 }, metadata: { strip: true },
+  extract: { pages: "1" }, rotate: { angle: "90", pages: "" }, reorder: { order: "3,2,1" },
+};
+const VERB: Record<string, string> = { compress: "Compressing", convert: "Converting", crop: "Cropping", resize: "Resizing", background: "Adding background to", metadata: "Cleaning", split: "Splitting", extract: "Extracting from", merge: "Merging", rotate: "Rotating", reorder: "Reordering", format: "Formatting", minify: "Minifying", csv: "Converting", yaml: "Converting", validate: "Checking", json: "Converting", hash: "Hashing", zip: "Zipping", "to-jpg": "Converting", "to-png": "Converting", "to-webp": "Converting", "to-txt": "Converting" };
+const EXT_COLOR: Record<Kind, string> = { image: "#2f8f5b", pdf: "#d6453d", json: "#c98a14", csv: "#2f8f5b", text: "#6b7280", zip: "#8a5cf6", other: "#6b7280" };
+
+interface Entry { id: string; file: FileInput; kind: Kind; thumb?: string; fresh?: boolean }
+const toEntry = (file: FileInput, thumb?: string, fresh = false): Entry => ({ id: `${file.name}-${file.size}-${Math.random().toString(36).slice(2, 6)}`, file, kind: kindFromMime(file.type, file.name), thumb, fresh });
+const fromOut = (o: OutputFile): FileInput => ({ name: o.name, type: o.mime, size: o.bytes.length, bytes: o.bytes });
+const ext = (n: string) => (n.split(".").pop() ?? "").slice(0, 4).toUpperCase();
+
+function FileGlyph({ e }: { e: Entry }) {
+  if (e.thumb) return <img className="fi-thumb" src={e.thumb} alt="" draggable={false} />;
+  return <span className="fi-doc" style={{ ["--ext" as string]: EXT_COLOR[e.kind] }}><i>{ext(e.file.name)}</i></span>;
+}
+
+/** A macOS-style Finder window running the real tools. Select, press the shortcut, pick a move, watch it run, get the result file. */
+export function MacDemo() {
+  const samples = useSamples();
+  const [entries, setEntries] = useState<Entry[]>([]), [sel, setSel] = useState<string | null>(null);
+  const [wheel, setWheel] = useState<{ id: string; sub?: QuickAction } | null>(null), [active, setActive] = useState(-1);
+  const [job, setJob] = useState<{ name: string; verb: string; pct: number } | null>(null), [note, setNote] = useState<string | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; id: string } | null>(null), [mac, setMac] = useState(true), [wsize, setWsize] = useState(340);
+  const body = useRef<HTMLDivElement>(null), refs = useRef<Record<string, HTMLButtonElement | null>>({}), busy = useRef(false);
+  useEffect(() => { setMac(/Mac/.test(navigator.platform)); }, []);
+  useEffect(() => { if (samples && !entries.length) setEntries(samples.map((s) => toEntry(s.file, s.thumb))); }, [samples, entries.length]);
+
+  const spec = useMemo(() => {
+    const e = entries.find((x) => x.id === wheel?.id); if (!e) return null;
+    const base = wheelFor(e.kind, 1), list = wheel?.sub ? wheel.sub.menu! : base.actions.filter((a) => a.mode !== "sheet" || PRESET[a.id]);
+    return { entry: e, center: wheel?.sub ? "CONVERT" : base.center, items: list };
+  }, [wheel, entries]);
+
+  const place = useCallback((id: string) => {
+    const b = body.current?.getBoundingClientRect(), r = refs.current[id]?.getBoundingClientRect(); if (!b || !r) return { x: 0, y: 0, size: 320 };
+    const size = Math.max(250, Math.min(340, b.width - 16, b.height - 16)), h = size / 2 + 6;
+    return { size, x: Math.min(b.width - h, Math.max(h, r.left + r.width / 2 - b.left)), y: Math.min(b.height - h, Math.max(h, r.top + r.height / 2 - b.top)) };
+  }, []);
+  const [pos, setPos] = useState({ x: 0, y: 0 });
+  const openWheel = useCallback((id?: string) => {
+    const target = id ?? sel ?? entries[0]?.id; if (!target || busy.current) return;
+    const p = place(target); setSel(target); setPos({ x: p.x, y: p.y }); setWsize(p.size); setMenu(null); setActive(-1); setWheel({ id: target });
+  }, [sel, entries, place]);
+
+  const perform = useCallback(async (e: Entry, a: QuickAction) => {
+    if (!a.tool) return; busy.current = true; setWheel(null); setNote(null);
+    const MIN = 1700, t0 = performance.now(); let real = 0, done = false;
+    setJob({ name: e.file.name, verb: VERB[a.id] ?? "Working on", pct: 0 });
+    const tick = setInterval(() => setJob((j) => j && { ...j, pct: done ? 1 : Math.min(0.96, Math.max(real * 0.9, ((performance.now() - t0) / MIN) * 0.96)) }), 60);
+    try {
+      const run = runTool(a.tool, { files: [e.file] }, a.options ?? PRESET[a.id] ?? {}, (f) => { real = f; });
+      const [out] = await Promise.all([run.promise, new Promise((r) => setTimeout(r, MIN))]);
+      done = true; setJob((j) => j && { ...j, pct: 1 }); await new Promise((r) => setTimeout(r, 260));
+      const base = e.file.name.replace(/\.[^.]+$/, ""), files = out.files?.length ? out.files.map(fromOut) : out.text ? [{ name: `${base}-${a.id}.txt`, type: "text/plain", size: out.text.length, bytes: new TextEncoder().encode(out.text) }] : [];
+      const made = files.slice(0, 3).map((f) => toEntry(f, f.type.startsWith("image/") && !f.type.includes("svg") ? URL.createObjectURL(new Blob([f.bytes as BlobPart], { type: f.type })) : undefined, true));
+      if (!made.length) setNote("Done, nothing to save."); else { setEntries((l) => [...l.map((x) => ({ ...x, fresh: false })), ...made]); setSel(made[0]!.id); setNote(`${made[0]!.file.name} · ${formatBytes(made[0]!.file.size)}`); }
+    } catch (err) { setNote(err instanceof Error ? err.message : "That did not work."); }
+    finally { clearInterval(tick); setJob(null); busy.current = false; }
+  }, []);
+
+  const pick = useCallback((i: number) => {
+    if (!spec) return; const a = spec.items[i]; if (!a) return;
+    if (a.mode === "menu") { setWheel({ id: spec.entry.id, sub: a }); setActive(-1); } else void perform(spec.entry, a);
+  }, [spec, perform]);
+
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.code === "Space") { e.preventDefault(); if (wheel) setWheel(null); else openWheel(); return; }
+      if (!wheel || !spec) return; const n = spec.items.length;
+      if (e.key === "Escape") { e.preventDefault(); if (wheel.sub) setWheel({ id: wheel.id }); else setWheel(null); }
+      else if (/^[1-9]$/.test(e.key) && Number(e.key) <= n) { e.preventDefault(); pick(Number(e.key) - 1); }
+      else if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); setActive((a) => (a + 1) % n); }
+      else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); setActive((a) => (a <= 0 ? n - 1 : a - 1)); }
+      else if (e.key === "Enter" && active >= 0) { e.preventDefault(); pick(active); }
+    };
+    window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h);
+  }, [wheel, spec, active, pick, openWheel]);
+
+  const selected = entries.find((e) => e.id === sel);
+  return (
+    <div className="macwin" role="group" aria-label="Interactive demo: a Finder window running Gizmobit">
+      <div className="mac-title">
+        <span className="lights" aria-hidden="true"><i /><i /><i /></span>
+        <span className="mac-nav" aria-hidden="true"><PixelIcon name="chevron" size={14} /></span>
+        <b>Studio</b><span className="grow" />
+        <span className="mac-search" aria-hidden="true"><PixelIcon name="search" size={13} />Search</span>
+      </div>
+      <div className="mac-main">
+        <aside className="mac-side" aria-hidden="true">
+          <small>Favorites</small>
+          {([["clock", "Recents"], ["home", "Home"], ["download", "Downloads"], ["file", "Documents"], ["images", "Pictures"]] as const).map(([i, l]) => <span key={l} data-on={l === "Documents"}><PixelIcon name={i} size={15} />{l}</span>)}
+        </aside>
+        <div className="mac-body" ref={body} onClick={() => { setSel(null); setMenu(null); }}>
+          <div className="mac-grid">
+            {!samples && [0, 1, 2, 3].map((i) => <div key={i} className="skeleton" style={{ width: 92, height: 104, borderRadius: 12 }} />)}
+            {entries.map((e) => (
+              <button key={e.id} ref={(el) => { refs.current[e.id] = el; }} className="mac-file" data-selected={sel === e.id} data-fresh={e.fresh} aria-pressed={sel === e.id}
+                onClick={(ev) => { ev.stopPropagation(); setSel(e.id); setMenu(null); }} onDoubleClick={() => openWheel(e.id)}
+                onContextMenu={(ev) => { ev.preventDefault(); ev.stopPropagation(); setSel(e.id); const b = body.current!.getBoundingClientRect(); setMenu({ x: Math.min(ev.clientX - b.left, b.width - 190), y: Math.min(ev.clientY - b.top, b.height - 120), id: e.id }); }}>
+                <FileGlyph e={e} /><span className="fn">{e.file.name}</span><small>{formatBytes(e.file.size)}</small>
+              </button>
+            ))}
+          </div>
+          {menu && (
+            <div className="mac-ctx" style={{ left: menu.x, top: menu.y }} role="menu" onClick={(ev) => ev.stopPropagation()}>
+              <span className="dim">Open</span><span className="dim">Get Info</span><span className="dim">Quick Look</span><hr />
+              <button role="menuitem" onClick={() => openWheel(menu.id)}><LogoMark size={15} />Open in Gizmobit</button>
+            </div>
+          )}
+          {wheel && spec && (
+            <div className="mac-wheel-layer" onClick={(ev) => { if (ev.target === ev.currentTarget) setWheel(null); }}>
+              <div className="mac-wheel-pos" style={{ left: pos.x, top: pos.y }}>
+                <Wheel items={spec.items} center={spec.center} active={active} onActive={setActive} onPick={pick} size={wsize} hint={spec.entry.file.name} back={wheel.sub ? () => { setWheel({ id: wheel.id }); setActive(-1); } : undefined} />
+              </div>
+            </div>
+          )}
+          {job && (
+            <div className="mac-job" role="status" aria-live="polite">
+              <div className="job-ico"><LogoMark size={26} /></div>
+              <div className="job-t"><b>{job.verb} {job.name}</b><span className="num">{Math.round(job.pct * 100)}%</span><div className="job-bar"><i style={{ width: `${job.pct * 100}%` }} /></div></div>
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="mac-status" aria-live="polite">{note ?? (selected ? `${selected.file.name} selected` : `${entries.length} items`)}</div>
+      <div className="mac-keys" aria-label="Shortcut">
+        <span>select a file</span><kbd>{mac ? "⌘" : "Ctrl"}</kbd><kbd>⇧</kbd><kbd className="w">space</kbd><span>or</span>
+        <button className="mac-open" onClick={() => openWheel()}>open the wheel</button>
+      </div>
+    </div>
+  );
+}

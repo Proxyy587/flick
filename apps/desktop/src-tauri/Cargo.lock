@@ -1325,6 +1325,11 @@ name = "gizmobit"
 version = "0.1.0"
 dependencies = [
  "clipboard-rs",
+ "core-foundation-sys",
+ "core-graphics",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
  "serde",
  "serde_json",
  "tauri",

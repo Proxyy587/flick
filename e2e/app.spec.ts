@@ -114,7 +114,8 @@ test("add background gives a live preview and a PNG result", async ({ page }) =>
   await page.goto("/home/");
   await fileInput(page).setInputFiles({ name: "shot.png", mimeType: "image/png", buffer: await png(page, 300, 200) });
   await page.getByRole("menuitem", { name: "Add BG" }).click();
-  await expect(page.getByAltText("Preview")).toBeVisible();
+  await expect(page.getByLabel("Before and after")).toBeVisible();
+  await expect(page.getByLabel("Before and after").getByRole("img").last()).toBeVisible();
   await page.getByRole("button", { name: "Ocean" }).click();
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(page.getByRole("dialog", { name: "Add BG" })).toContainText("shot-background.png");
@@ -149,26 +150,24 @@ test("json file dropped: Format works; invalid JSON falls back to the general fi
   await expect(page.getByRole("menu")).toContainText("TEXT");
 });
 
-test("landing: select a file on the wallpaper, press the shortcut, pick a move; Keep going chains into a new wheel", async ({ page }) => {
+test("landing: select a file in the Finder demo, press the shortcut, pick a move, a new file appears", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("gizmobit");
-  await page.getByRole("button", { name: /studio-shoot-04/ }).click();                 // select the file on the desktop
-  await page.keyboard.press("Control+Shift+Space");                                    // the OS-level shortcut
-  await expect(page.locator(".wheel-layer").getByRole("menu")).toContainText("IMAGE");
-  await page.locator(".wheel-layer").getByRole("menuitem", { name: "Compress" }).click();
-  await expect(page.getByRole("button", { name: "Apply" })).toBeEnabled({ timeout: 15000 });
-  await expect(page.locator(".sheet")).toContainText("Compressed");
-  await page.getByRole("button", { name: "Apply" }).click();
-  await page.getByRole("button", { name: "Keep going" }).click();
-  await expect(page.locator(".wheel-layer").getByRole("menu")).toContainText("IMAGE");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("your files");
+  const demo = page.getByRole("group", { name: /Interactive demo/ });
+  await demo.getByRole("button", { name: /studio-shoot-04/ }).click();
+  await page.keyboard.press("Control+Shift+Space");
+  const wheel = demo.locator(".mac-wheel-layer").getByRole("menu");
+  await expect(wheel).toContainText("IMAGE");
+  await wheel.getByRole("menuitem", { name: "Compress" }).click();
+  await expect(demo.getByRole("button", { name: /compress/i }).first()).toBeVisible({ timeout: 20000 });
 });
 
-test("landing: right-click a desktop file shows a context menu whose entries run real moves", async ({ page }) => {
+test("landing: right-click a file shows a context menu with Open in Gizmobit that opens the wheel", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /project\.json/ }).click({ button: "right" });
-  await expect(page.getByRole("menuitem", { name: "Open in gizmobit" })).toBeVisible();
-  await page.getByRole("menuitem", { name: "Format" }).click();
-  await expect(page.getByRole("dialog", { name: "Format" })).toContainText("project.json");
+  const demo = page.getByRole("group", { name: /Interactive demo/ });
+  await demo.getByRole("button", { name: /project\.json/ }).click({ button: "right" });
+  await demo.getByRole("menuitem", { name: "Open in Gizmobit" }).click();
+  await expect(demo.locator(".mac-wheel-layer").getByRole("menuitem", { name: "Format" })).toBeVisible();
 });
 
 test("image resizer really resizes in a worker and offers a download", async ({ page }) => {

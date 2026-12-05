@@ -169,7 +169,7 @@ function Builder({ initial, isSaved, onBack, onSave, onDuplicate }: { initial: W
         {running && <Sprite state="working" size={36} />}
       </div>
       {error && <div className="notice err" role="alert"><PixelIcon name="alert" /><div><div style={{ fontWeight: 600 }}>The workflow stopped</div><pre>{error}</pre></div></div>}
-      {result && <Result out={result} canUse={false} onUse={() => {}} />}
+      {result && <Result toolId="workflow" inputs={[]} out={result} canUse={false} onUse={() => {}} />}
       {picker && <StepPicker last={w.steps.at(-1)} onClose={() => setPicker(false)} onPick={(id) => { edit((s) => [...s, newStep(id)]); setPicker(false); }} />}
     </div>
   );
