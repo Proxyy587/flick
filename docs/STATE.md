@@ -22,9 +22,9 @@ Updated: 2026-12-05 by main session (owner asked to run the whole board without 
 | T-04 | Tools: image (canvas) | be | done | T-00 | feat/tools-image |
 | T-05 | Web app + design system (tokens, pixel kit, shell, home, palette, category, tool page, drop) | fe | done | T-02 | feat/web-app |
 | T-06 | Workflows (engine + UI + import/export) | fe+be | done | T-05 | feat/workflows |
-| T-07 | Desktop (Tauri 2: launcher, dialogs, tray, shortcuts) | desktop | review | T-05 | feat/desktop |
-| T-08 | QA: Playwright, screenshots, a11y/contrast, fixes | qa | doing | T-06 | fix/qa-pass |
-| T-09 | Release: CI matrix mac/win/linux, docs, README, changelog | infra | doing | T-07 | docs/release |
+| T-07 | Desktop (Tauri 2: launcher, dialogs, tray, shortcuts) | desktop | done (macOS verified; Win/Linux CI-only) | T-05 | feat/desktop |
+| T-08 | QA: Playwright, screenshots, a11y/contrast, fixes | qa | done | T-06 | fix/qa-pass |
+| T-09 | Release: CI matrix mac/win/linux, docs, README, changelog | infra | done (CI never run) | T-07 | docs/release |
 
 Critical path: T-02 → T-05 → T-06/T-07 → T-08 → T-09. T-03 and T-04 are parallel-safe with T-02 (disjoint folders).
 
@@ -40,4 +40,4 @@ Critical path: T-02 → T-05 → T-06/T-07 → T-08 → T-09. T-03 and T-04 are 
 - Code signing / notarisation certificates (owner, out of beta).
 
 ## Handoff note
-Last session: all tool packages, web app, workflows, desktop shell, CI files, docs. 48 tools; unit tests in core/tools/workflows/web; 22 Playwright tests; contrast script passes. Next: verify the macOS .app launches (T-07 review), final QA pass, `docs/COMPATIBILITY.md` update from real results. Gotchas: Windows/Linux never run, only compiled in CI (CI has not run: nothing pushed). `apps/web/out` is deleted and recreated by every build, so restart any static server after building. Nothing has been pushed, published, deployed or bought.
+Beta complete on this machine. 48 tools; 112 unit tests; 47 Playwright tests (23 functional + 24 axe a11y); contrast script passes; `pnpm audit --prod` clean; macOS .app (6.5 MB) and .dmg (4.1 MB) built and launched, self-test inside the real WKWebView passed. NOT done: anything on Windows or Linux (compiled only by CI that has never run), code signing/notarisation, Safari/Firefox, real-device phone testing, visual/GUI check of the desktop window (no screenshot taken on purpose), tray and global shortcut exercised by hand. Nothing pushed, published, deployed or bought. Next ideas: run CI by pushing to a private repo, expand tools from docs/TOOL_ROADMAP.md, configurable launcher shortcut, WebP encoder fallback, per-file retry in batch UI. Gotchas: `apps/web/out` is recreated by every build (restart static servers); chain `&&` on test results before commits.
