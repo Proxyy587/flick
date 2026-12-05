@@ -11,6 +11,7 @@ import { Scene } from "./landing-art";
 import { CountUp, DownloadSplit, Eyebrow, FinalCta, OS, ScrollPanel, SiteFooter, SiteNav, repo, useOs, type Os } from "./marketing";
 import { applyTheme } from "@/lib/store";
 import { categories, tools, toolIcon } from "@/lib/catalog";
+import { popularTools } from "@/lib/popular";
 import { wheelFor } from "@/lib/actions";
 import { runTool } from "@/lib/runner";
 import { desktop } from "@/lib/platform";
@@ -116,11 +117,11 @@ function Features() {
 /* ---------- the tape: every real tool, scrolling ---------- */
 function Tape() {
   const [paused, setPaused] = useState(false);
-  const row = tools.map((t) => <span key={t.id} className="tape-i"><span className="ico" data-cat={t.category}><PixelIcon name={toolIcon(t)} size={16} /></span>{t.name.toLowerCase()}</span>);
+  const row = popularTools(tools, 36).map((t) => <span key={t.id} className="tape-i"><span className="ico" data-cat={t.category}><PixelIcon name={toolIcon(t)} size={16} /></span>{t.name.toLowerCase()}</span>);
   return (
     <section className="l-tapesec" aria-label="Every tool">
       <div className="l-sec l-tape-head"><Eyebrow n="03" label="FILES" tag="DETECTED BY CONTENT" /><h2 className="h2">bring the file you already have.</h2></div>
-      <div className="tape" data-paused={paused} aria-hidden="true"><div className="tape-track">{row}{row}</div></div>
+      <div className="tape" data-paused={paused} aria-hidden="true"><div className="tape-track" style={{ ["--tape-s" as string]: `${36 * 22}s` }}>{row}{row}</div></div>
       <div className="l-sec l-tape-cols">
         <p>drop in a photo, a pdf, a spreadsheet export or a json blob. {BRAND.name} reads the real type, not just the name.</p>
         <p>then pick a move from the ring or the list. every tool runs on your device.</p>
