@@ -5,6 +5,8 @@
 - Web drops show the upload card (real read progress) and an "Open with" list. The wheel opens only in the desktop floating window.
 - Desktop: the shortcut always opens the wheel (with nothing selected it asks for a file); background options (open at login, start hidden, hide Dock icon); the edge dock is opt-in.
 - Settings: record a new wheel shortcut; accent colour presets next to light/dark/system.
+### Security
+- Deep links never run instant moves; result writes use create-new (no overwrite, no symlink follow); webview navigation guard; `+` in `file://` paths; web `_headers`. Audit log in SECURITY.md.
 ### Fixed
 - Short desktop windows squashed the sidebar search; the sidebar now scrolls.
 - Native shell uses the web fonts and solid surfaces.
