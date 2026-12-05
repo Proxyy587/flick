@@ -86,3 +86,7 @@ html[data-accent="pink"][data-theme="dark"] { --accent: #ff7aa8; --accent-text: 
 html[data-accent="ink"] { --accent: #1c1b19; --accent-text: #1c1b19; --on-accent: #f4f1ec; --focus: #1c1b19; }
 html[data-accent="ink"][data-theme="dark"] { --accent: #efece6; --accent-text: #efece6; --on-accent: #141311; --focus: #efece6; }
 @media (prefers-color-scheme: dark) { html[data-accent="ink"]:not([data-theme="light"]) { --accent: #efece6; --accent-text: #efece6; --on-accent: #141311; --focus: #efece6; } }
+
+/* dithercn named colours follow this app's theme attribute (the library expects a .dark class) */
+:root[data-theme="dark"] { --dither-color-blue: oklch(0.72 0.14 240); --dither-bloom: 1; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --dither-color-blue: oklch(0.72 0.14 240); --dither-bloom: 1; } }
