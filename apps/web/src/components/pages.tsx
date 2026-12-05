@@ -1,0 +1,70 @@
+"use client";
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import type { Category, ToolDefinition } from "@gizmobit/core";
+import { Sprite, PixelIcon } from "./pixel";
+import { ToolList } from "./home";
+import { CATEGORY_META, tools, toolIcon, toolsIn } from "@/lib/catalog";
+import { favoritesStore, recentStore, themeStore, motionStore, applyTheme, clearAllLocalData } from "@/lib/store";
+import { searchTools } from "@gizmobit/core";
+
+function Rows({ list }: { list: ToolDefinition[] }) {
+  return <div className="list">{list.map((t) => <Link key={t.id} href={`/tools/${t.id}/`} className="tool-row"><span className="ico"><PixelIcon name={toolIcon(t)} /></span><div className="grow"><div className="name"><h3>{t.name}</h3>{t.needsBrowser && <span className="badge">needs a modern browser engine</span>}</div><p>{t.description}</p></div></Link>)}</div>;
+}
+
+export function ToolIndex({ title, blurb, category }: { title: string; blurb: string; category?: Category }) {
+  const base = useMemo(() => (category ? toolsIn(category) : tools), [category]);
+  const [q, setQ] = useState(""), [sort, setSort] = useState<"az" | "recent">("az");
+  const recent = recentStore.use();
+  const list = useMemo(() => {
+    const l = q.trim() ? searchTools(base, q, 100) : [...base];
+    if (!q.trim()) l.sort(sort === "recent" ? (a, b) => (recent.indexOf(a.id) + 1 || 99) - (recent.indexOf(b.id) + 1 || 99) || a.name.localeCompare(b.name) : (a, b) => a.name.localeCompare(b.name));
+    return l;
+  }, [base, q, sort, recent]);
+  return (
+    <div className="page stack gap-5">
+      <header className="stack gap-2"><h1 className="page-title">{title}</h1><p className="muted">{blurb} {base.length > 0 && <span className="faint num">· {base.length} {base.length === 1 ? "tool" : "tools"}</span>}</p></header>
+      {base.length === 0 ? (
+        <div className="empty"><Sprite size={80} /><h3>Nothing here yet</h3><p>This category is on the roadmap. Every tool we list works, so we don’t show placeholders.</p><Link className="btn btn-secondary" href="/tools/">Browse all tools</Link></div>
+      ) : (<>
+        <div className="row-flex gap-3 wrap">
+          <input className="input grow" style={{ maxWidth: 360, borderRadius: "var(--r-pill)" }} placeholder={`Filter ${title.toLowerCase()}`} value={q} onChange={(e) => setQ(e.target.value)} aria-label="Filter tools" />
+          <div className="seg" role="group" aria-label="Sort"><button aria-pressed={sort === "az"} onClick={() => setSort("az")}>A–Z</button><button aria-pressed={sort === "recent"} onClick={() => setSort("recent")}>Recently used</button></div>
+        </div>
+        {list.length ? <Rows list={list} /> : <div className="empty"><Sprite size={64} state="error" /><h3>No match for “{q}”</h3><p>Try a shorter word, or clear the filter.</p></div>}
+      </>)}
+    </div>
+  );
+}
+
+export function SavedList({ kind }: { kind: "favorites" | "recent" }) {
+  const ids = (kind === "favorites" ? favoritesStore : recentStore).use();
+  return (
+    <div className="page stack gap-5">
+      <header className="stack gap-2"><h1 className="page-title">{kind === "favorites" ? "Favorites" : "Recent"}</h1><p className="muted">{kind === "favorites" ? "Tools you starred. Kept in this browser only." : "Tools you opened lately. We keep names only, never your files."}</p></header>
+      {ids.length ? <ToolList ids={ids} /> : <div className="empty"><Sprite size={80} /><h3>{kind === "favorites" ? "No favorites yet" : "Nothing here yet"}</h3><p>{kind === "favorites" ? "Press the star on any tool to keep it close." : "Open a tool and it will show up here."}</p><Link className="btn btn-primary" href="/tools/">Browse tools</Link></div>}
+    </div>
+  );
+}
+
+export function Settings() {
+  const theme = themeStore.use(), motion = motionStore.use();
+  const Seg = <T extends string>({ value, opts, set }: { value: T; opts: [T, string][]; set: (v: T) => void }) => <div className="seg" role="group">{opts.map(([v, l]) => <button key={v} aria-pressed={value === v} onClick={() => { set(v); applyTheme(); }}>{l}</button>)}</div>;
+  const [confirm, setConfirm] = useState(false);
+  return (
+    <div className="page stack gap-5">
+      <header><h1 className="page-title">Settings</h1></header>
+      <section className="card stack gap-5">
+        <div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 600 }}>Theme</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>System follows your device.</div></div><Seg value={theme} set={(v) => themeStore.set(v)} opts={[["system", "System"], ["light", "Light"], ["dark", "Dark"]]} /></div>
+        <div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 600 }}>Motion</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Reduced motion swaps movement for simple fades.</div></div><Seg value={motion} set={(v) => motionStore.set(v)} opts={[["system", "System"], ["reduced", "Reduced"], ["full", "Full"]]} /></div>
+      </section>
+      <section className="card stack gap-3">
+        <div style={{ fontWeight: 600 }}>Your data</div>
+        <p className="muted" style={{ fontSize: "var(--t-sm)" }}>Favorites, recent tools, saved workflows and these settings are stored in this browser only. Files you open are processed in memory and are never saved or sent anywhere.</p>
+        <div><button className="btn btn-secondary" onClick={() => setConfirm(true)}>Clear local data…</button></div>
+      </section>
+      {confirm && <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && setConfirm(false)} style={{ alignItems: "center", paddingTop: 0 }}><div className="dialog stack gap-4" role="dialog" aria-modal="true" aria-label="Clear local data"><h2 className="section-title">Clear local data?</h2><p className="muted">This removes favorites, recent tools, saved workflows and settings from this device. It can’t be undone.</p><div className="row-flex gap-2" style={{ justifyContent: "flex-end" }}><button className="btn btn-ghost" onClick={() => setConfirm(false)}>Cancel</button><button className="btn" style={{ background: "var(--danger)", color: "#fff" }} onClick={clearAllLocalData}>Clear data</button></div></div></div>}
+      <p className="faint" style={{ fontSize: "var(--t-xs)" }}>Gizmobit beta · MIT licensed · {tools.length} tools · {Object.keys(CATEGORY_META).length} categories</p>
+    </div>
+  );
+}

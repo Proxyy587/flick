@@ -8,9 +8,11 @@
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "lint": "turbo run lint"
+    "lint": "turbo run lint",
+    "e2e": "pnpm --filter @gizmobit/web build && playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "turbo": "^2.5.0",
     "typescript": "^5.9.0"
   }

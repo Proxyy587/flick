@@ -8,3 +8,6 @@ target
 .env*
 !.env.example
 .claude/skills
+test-results
+playwright-report
+apps/web/out
