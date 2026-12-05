@@ -1,121 +1,179 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { FileInput } from "@gizmobit/core";
-import { PixelIcon, Sprite } from "./pixel";
+import { useEffect, useState } from "react";
+import type { FileInput, Options, ToolOutput } from "@gizmobit/core";
+import { PixelIcon } from "./pixel";
 import { Wheel } from "./wheel";
-import { useActions } from "./actions-host";
+import { LogoMark } from "./logo";
+import { PixelRule, Scene } from "./landing-art";
+import { MacDemo, useSamples } from "./landing-demo";
+import { Reveal } from "./reveal";
+import { DownloadSplit, FinalCta, OS, ScrollPanel, SiteFooter, SiteNav, repo, useOs, type Os } from "./marketing";
 import { applyTheme } from "@/lib/store";
-import { tools } from "@/lib/catalog";
-import { kindFromDetected, wheelFor } from "@/lib/actions";
-import { makeSampleFiles, type Sample } from "@/lib/samples";
+import { categories, tools, toolIcon } from "@/lib/catalog";
+import { wheelFor } from "@/lib/actions";
+import { runTool } from "@/lib/runner";
+import { desktop } from "@/lib/platform";
 import { formatBytes } from "@/lib/format";
+import { BRAND } from "@/lib/brand";
 
-const repo = process.env.NEXT_PUBLIC_REPO_URL;
-const OS = [["macos", "macOS"], ["windows", "Windows"], ["linux", "Linux"]] as const;
-export const Logo = ({ size = 28 }: { size?: number }) => <Sprite size={size} label="Gizmobit logo" />;
+export { Logo } from "./logo";
+const Keys = ({ mac }: { mac: boolean }) => <span className="l-keys"><kbd>{mac ? "⌘" : "Ctrl"}</kbd><kbd>⇧</kbd><kbd className="w">space</kbd></span>;
 
-/** The OS-level flow in a browser: a wallpaper, files on it, a shortcut, a wheel. Every move runs the real tool. */
-function DesktopDemo() {
-  const { offer } = useActions();
-  const [samples, setSamples] = useState<Sample[] | null>(null), [sel, setSel] = useState(0), [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
-  const [mac, setMac] = useState(true), [time, setTime] = useState("9:41");
-  const desk = useRef<HTMLDivElement>(null), iconRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  useEffect(() => { let on = true; makeSampleFiles().then((s) => on && setSamples(s)).catch(() => on && setSamples([])); setMac(/Mac/.test(navigator.platform)); const t = () => setTime(new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })); t(); const id = setInterval(t, 30000); return () => { on = false; clearInterval(id); }; }, []);
-  const at = useCallback((i: number) => { const r = iconRefs.current[i]?.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : undefined; }, []);
-  const wheel = useCallback((i: number) => samples?.[i] && offer([samples[i]!.file as FileInput], undefined, at(i)), [samples, offer, at]);
+/** Runs a real tool in a worker once, for the previews below. Failure just leaves the preview empty. */
+function useToolOut(tool: string, file: FileInput | undefined, options: Options = {}, text?: string) {
+  const [out, set] = useState<ToolOutput | null>(null);
   useEffect(() => {
-    const h = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.code === "Space") { e.preventDefault(); wheel(sel); } };
-    window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h);
-  }, [sel, wheel]);
-  const kind = (s: Sample) => kindFromDetected(s.file.type.includes("jpeg") ? "jpeg" : s.file.type.includes("pdf") ? "pdf" : s.file.type.includes("json") ? "json" : "csv");
-  const quick = menu && samples?.[sel] ? wheelFor(kind(samples[sel]!)).actions.filter((a) => a.mode !== "menu").slice(0, 3) : [];
+    if (!file && text === undefined) return; const r = runTool(tool, text !== undefined ? { text } : { files: [file!] }, options); let on = true;
+    r.promise.then((o) => on && set(o)).catch(() => {}); return () => { on = false; r.cancel(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tool, file, text]);
+  return out;
+}
+const clip = (t: string | undefined, n: number) => (t ?? "").split("\n").slice(0, n).join("\n");
+
+/* ---------- how it works (dark band with dithered edges) ---------- */
+export function StaticWheel() {
+  const [on, setOn] = useState(false), items = wheelFor("image").actions;
+  useEffect(() => setOn(true), []);
+  return <div className="l-wheel" aria-hidden="true" inert>{on && <Wheel items={items} center="IMAGE" active={1} onActive={() => {}} onPick={() => {}} size={248} />}</div>;
+}
+function HowItWorks({ mac }: { mac: boolean }) {
   return (
-    <div className="desk" ref={desk} role="group" aria-label="Interactive desktop demo" onClick={() => setMenu(null)}>
-      <div className="menubar"><b>Finder</b><span>File</span><span>Edit</span><span>View</span><span className="grow" /><span className="num">{time}</span></div>
-      <div className="desk-icons">
-        {!samples && [0, 1, 2, 3].map((i) => <div key={i} className="skeleton" style={{ width: 84, height: 96 }} />)}
-        {samples?.map((s, i) => (
-          <button key={s.file.name} ref={(el) => { iconRefs.current[i] = el; }} className="desk-icon" data-selected={sel === i} onClick={(e) => { e.stopPropagation(); setSel(i); setMenu(null); }} onDoubleClick={() => wheel(i)}
-            onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); setSel(i); const r = desk.current!.getBoundingClientRect(); setMenu({ x: e.clientX - r.left, y: e.clientY - r.top }); }}>
-            {s.thumb ? <img src={s.thumb} alt="" /> : <span className="di"><PixelIcon name={s.icon} size={36} /></span>}
-            <span className="dl">{s.file.name}</span>
-          </button>
-        ))}
+    <Reveal as="section" className="l-sec" id="how">
+      <div className="l-feat-head"><h2 className="h2">three moves, no app to open.</h2><p className="l-p">select a file, press the shortcut, pick a move. the result lands next to the original.</p></div>
+      <div className="l-how-card">
+        <ol className="l-steps">
+          <li><span className="chip">01</span><div><h3>select a file</h3><p>in Finder, Explorer or Files. one file or many.</p></div></li>
+          <li><span className="chip">02</span><div><h3>press the shortcut</h3><p>or right-click, or drag and hold shift. <Keys mac={mac} /></p></div></li>
+          <li><span className="chip">03</span><div><h3>pick a move</h3><p>the ring shows only what fits that file.</p></div></li>
+        </ol>
+        <StaticWheel />
       </div>
-      {menu && (
-        <div className="ctx" style={{ left: menu.x, top: menu.y }} role="menu" onClick={(e) => e.stopPropagation()}>
-          <div className="ctx-row dim">Open</div><div className="ctx-row dim">Get Info</div>
-          <button role="menuitem" className="ctx-row" onClick={() => { setMenu(null); wheel(sel); }}><Logo size={18} />Open in gizmobit</button>
-          {quick.map((a) => <button key={a.id} role="menuitem" className="ctx-row" onClick={() => { setMenu(null); samples && offer([samples[sel]!.file as FileInput], a.id, at(sel)); }}><PixelIcon name={a.icon} size={18} />{a.label}</button>)}
-        </div>
-      )}
-      <div className="keys" aria-label="Shortcut">
-        <span className="faint">select a file</span><span className="keycap">{mac ? "⌘" : "Ctrl"}</span><span className="keycap">⇧</span><span className="keycap wide">space</span>
-        <button className="keyhint" onClick={() => wheel(sel)}>or click here</button>
-      </div>
-    </div>
+    </Reveal>
   );
 }
 
-function LiveWheel() {
-  const [active, setActive] = useState(0), spec = wheelFor("image");
-  return <div className="wheel-static"><Wheel items={spec.actions} center="IMAGE" active={active} onActive={setActive} onPick={() => {}} size={360} hint="pick a move" /></div>;
+/* ---------- works in any file manager ---------- */
+const MANAGERS = { macos: { name: "Finder", title: "Documents" }, windows: { name: "Explorer", title: "Documents" }, linux: { name: "Files", title: "Documents" } } as const;
+const FILES = [["jpg", "#2f8f5b", "studio-shoot-04"], ["pdf", "#d6453d", "quarterly-review"], ["json", "#c98a14", "project"], ["csv", "#2f8f5b", "team"]] as const;
+function Managers({ mac }: { mac: boolean }) {
+  const [os, setOs] = useState<Os>("macos"); const m = MANAGERS[os];
+  return (
+    <Reveal as="section" className="l-sec" id="managers">
+      <div className="l-feat-head"><h2 className="h2">works in any file manager.</h2><p className="l-p">{BRAND.name} sits on top of Finder, Explorer and Files. it reaches whichever file you have selected.</p></div>
+      <div className="l-how-card l-mgr">
+        <div className="card l-mgr-win">
+          <div className="seg" role="tablist" aria-label="File manager">
+            {OS.map(([k]) => <button key={k} role="tab" aria-selected={os === k} onClick={() => setOs(k)}>{MANAGERS[k].name}</button>)}
+          </div>
+          <div className="xwin" data-os={os} aria-hidden="true">
+            <div className="xbar">{os === "macos" && <span className="lights"><i /><i /><i /></span>}<b>{m.title}</b>{os === "windows" && <span className="wincap"><i>–</i><i>▢</i><i>×</i></span>}{os === "linux" && <span className="wincap"><i>×</i></span>}</div>
+            <div className="xbody">{FILES.map(([e, c, n], i) => <span key={n} className="xf" data-on={i === 0}><span className="fi-doc" style={{ ["--ext" as string]: c }}><i>{e.toUpperCase()}</i></span><em>{n}.{e}</em></span>)}</div>
+          </div>
+        </div>
+        <ul className="l-trig">
+          <li><h3>Shortcut</h3><p>Select, press <Keys mac={mac} />, done. Works in any app with a selection.</p></li>
+          <li><h3>Right-click</h3><p>Every file gets an Open in {BRAND.name} entry in its context menu.</p></li>
+          <li><h3>Drag and hold shift</h3><p>Drag a file anywhere and hold <kbd>shift</kbd>. The ring opens under your hand.</p></li>
+        </ul>
+      </div>
+    </Reveal>
+  );
 }
+
+/* ---------- features: four grey cards, each with a real preview (layout inspired by dusk.bot; own content) ---------- */
+function Features() {
+  const s = useSamples(), by = (n: string) => s?.find((x) => x.file.name === n)?.file, dec = (f?: FileInput) => (f ? new TextDecoder().decode(f.bytes) : undefined);
+  const img = by("studio-shoot-04.jpg"), pdf = by("quarterly-review.pdf"), json = by("project.json");
+  const c = useToolOut("image-compressor", img, { quality: 55, format: "auto", maxWidth: 0 });
+  const j = useToolOut("json-formatter", json, { mode: "format", indent: "2", sort: false }, dec(json));
+  const sp = useToolOut("pdf-split", pdf, { every: 1 });
+  const after = c?.files?.reduce((n, f) => n + f.bytes.length, 0), before = img?.size, ok = !!(after && before);
+  return (
+    <Reveal as="section" className="l-sec l-feat" id="tools">
+      <div className="l-feat-head"><h2 className="h2">work with every file, not one app at a time.</h2><p className="l-p">{tools.length} tools in {categories.length} categories. These previews were produced just now, in your browser, from sample files.</p></div>
+      <div className="l-feat-grid">
+        <article className="fcard"><h3>see the saving before you keep it</h3><p>compress an image and read the real before and after, in bytes.</p>
+          <div className="fcard-in"><header><span><PixelIcon name="compress" size={16} />studio-shoot-04.jpg</span><small className="mono">local</small></header>
+            <div className="cmp"><div><span>before</span><b className="mono">{before ? formatBytes(before) : "…"}</b><i style={{ width: "100%" }} /></div><div><span>after</span><b className="mono">{ok ? formatBytes(after!) : "…"}</b><i className="on" style={{ width: ok ? `${Math.max(6, (after! / before!) * 100)}%` : "0%" }} /></div></div></div></article>
+        <article className="fcard"><h3>chain moves into a workflow</h3><p>save a recipe once, then run it on any batch of files.</p>
+          <div className="fcard-in"><header><span><PixelIcon name="flow" size={16} />tidy photos</span><small className="mono">3 steps</small></header>
+            <ol className="flow">{[["resize", "resize", "max 1600 px"], ["compress", "compress", "quality 70"], ["convert", "convert", "to jpg, auto"]].map(([ic, n, d], i) => <li key={n}><span className="fl-n mono">{i + 1}</span><PixelIcon name={ic as "resize"} size={16} /><b>{n}</b><small className="mono">{d}</small></li>)}</ol></div></article>
+        <article className="fcard"><h3>read and fix data in place</h3><p>format, validate and convert text and data without leaving the page.</p>
+          <div className="fcard-in"><header><span><PixelIcon name="developer" size={16} />project.json</span><small className="mono">formatted</small></header><pre className="code" aria-label="Formatted JSON">{clip(j?.text, 7) || "…"}</pre></div></article>
+        <article className="fcard"><h3>split a pdf in one go</h3><p>every page becomes its own file, named and ready to save.</p>
+          <div className="fcard-in"><header><span><PixelIcon name="split" size={16} />quarterly-review.pdf</span><small className="mono">{sp?.files?.length ?? "…"} files</small></header>
+            <ul className="outs">{(sp?.files ?? []).slice(0, 3).map((f) => <li key={f.name}><span className="mono">{f.name}</span><small className="mono">{formatBytes(f.bytes.length)}</small></li>)}{!sp && <li><span className="mono">…</span></li>}</ul></div></article>
+      </div>
+    </Reveal>
+  );
+}
+
+/* ---------- the tape: every real tool, scrolling ---------- */
+function Tape() {
+  const [paused, setPaused] = useState(false);
+  const row = tools.map((t) => <span key={t.id} className="tape-i"><span className="ico" data-cat={t.category}><PixelIcon name={toolIcon(t)} size={16} /></span>{t.name.toLowerCase()}</span>);
+  return (
+    <section className="l-tapesec" aria-label="Every tool">
+      <div className="l-sec l-tape-head"><h2 className="h2">bring the file you already have.</h2></div>
+      <div className="tape" data-paused={paused} aria-hidden="true"><div className="tape-track">{row}{row}</div></div>
+      <div className="l-sec l-tape-cols">
+        <p>drop in a photo, a pdf, a spreadsheet export or a json blob. {BRAND.name} reads the real type, not just the name.</p>
+        <p>then pick a move from the ring or the list. every tool runs on your device.</p>
+        <p><Link className="ul" href="/tools/">browse all {tools.length} tools</Link><button className="tape-pause mono" onClick={() => setPaused(!paused)} aria-pressed={paused}>{paused ? "play the tape" : "pause the tape"}</button></p>
+      </div>
+    </section>
+  );
+}
+
+function Closing() {
+  return (
+    <Reveal as="section" className="l-sec" id="privacy">
+      <div className="l-feat-grid" style={{ marginTop: 0 }}>
+        <article className="fcard l-plain"><h3>stays on your device.</h3><p>no uploads, no account, no tracking. files you drop are processed here and never leave your machine. every tool says whether it runs locally.</p></article>
+        <article className="fcard l-plain"><h3>open source.</h3><p>MIT licensed. read it, change it, add a tool.{repo && <> <Link className="ul" href={repo}>view the source</Link></>}</p></article>
+      </div>
+    </Reveal>
+  );
+}
+
+const TRUST = [["Runs on your device", "Files are processed locally. Nothing is uploaded."], ["No account", "Open it and go. No sign-up, no email."], ["Open source", "MIT licensed, so you can check every claim."]] as const;
 
 export function Landing() {
-  const [menu, setMenu] = useState(false), [os, setOs] = useState<"macos" | "windows" | "linux">("macos");
-  useEffect(() => { applyTheme(); document.documentElement.dataset.ready = "1"; document.documentElement.dataset.surface = "demo"; const p = navigator.userAgent; setOs(/Windows/.test(p) ? "windows" : /Linux|X11/.test(p) && !/Android/.test(p) ? "linux" : "macos"); return () => { delete document.documentElement.dataset.surface; }; }, []);
-  const osName = OS.find(([k]) => k === os)![1];
+  const os = useOs();
+  useEffect(() => {
+    if (desktop()) { location.replace("/home/"); return; }   // the landing is for the web; the native app opens straight into the product
+    applyTheme(); document.documentElement.dataset.ready = "1";
+  }, []);
+  const mac = os === "macos";
   return (
     <div className="landing">
-      <header className="l-nav">
-        <Link href="/" className="l-logo" aria-label="Gizmobit home"><Logo size={30} /><b>gizmobit</b></Link>
-        <nav aria-label="Main"><Link href="/download/">download</Link><Link href="/tools/">tools</Link><Link href="/workflows/">workflows</Link><Link href="/home/" className="l-pill-dark">open app</Link></nav>
-      </header>
-
       <section className="l-hero">
-        <p className="l-avail">available on <span>macos</span> · <span>windows</span> · <span>linux</span> · <span>web</span></p>
-        <h1><span>meet</span><Logo size={96} /><span>gizmobit</span></h1>
-        <p className="l-sub">select any file, press a shortcut, and a wheel of moves opens right on your desktop. <Chip icon="compress">compress</Chip>, <Chip icon="convert">convert</Chip>, <Chip icon="crop">crop</Chip> or <Chip icon="split">split</Chip> it without opening an app. nothing gets uploaded.</p>
-        <div className="l-cta">
-          <div className="l-split"><Link className="l-btn l-btn-dark" href="/download/"><PixelIcon name="download" size={18} />download for {osName.toLowerCase()}</Link><button className="l-btn l-btn-dark l-caret" aria-label="Other platforms" aria-expanded={menu} onClick={() => setMenu(!menu)}><PixelIcon name="arrowDown" size={18} /></button>
-            {menu && <div className="l-menu" role="menu">{OS.map(([k, n]) => <Link key={k} role="menuitem" href="/download/" onClick={() => setMenu(false)}>{n}</Link>)}</div>}</div>
-          <Link className="l-btn l-btn-soft" href="/home/">open on the web</Link>
-          {repo && <Link className="l-btn l-btn-soft" href={repo}>star on github</Link>}
+        <SiteNav />
+        <div className="l-hero-in">
+          <p className="l-badge">available on <b>macos</b><i>·</i><b>windows</b><i>·</i><b>linux</b><i>·</i><b>web</b></p>
+          <h1 className="pixel">{BRAND.lower} a file, <LogoMark size={72} /> pick a move.</h1>
+          <p className="l-sub">select any file, press a shortcut, and a ring of moves opens right where you are. <span className="l-chip"><PixelIcon name="compress" size={16} />compress</span>, <span className="l-chip"><PixelIcon name="convert" size={16} />convert</span>, <span className="l-chip"><PixelIcon name="crop" size={16} />crop</span> or <span className="l-chip"><PixelIcon name="split" size={16} />split</span> it without opening an app.</p>
+          <div className="l-cta"><DownloadSplit os={os} />{repo ? <Link className="l-btn l-btn-soft" href={repo}>star on github</Link> : <Link className="l-btn l-btn-soft" href="/home/">open on the web</Link>}</div>
+          <p className="l-note">free and open source. nothing is uploaded.</p>
         </div>
-        <p className="l-note">free and open source · {tools.length} tools · no sign-up</p>
+        <ScrollPanel><Scene kind="sky" /><div className="l-demo-wrap"><MacDemo /></div></ScrollPanel>
       </section>
 
-      <section className="l-stage" aria-label="Demo"><DesktopDemo /></section>
+      <PixelRule />
+      <Reveal as="section" className="l-sec l-trustsec" aria-label="Why it is safe">
+        <ul className="l-trust">{TRUST.map(([t, d]) => <li key={t}><PixelIcon name="check" size={14} /><div><b>{t}</b><span>{d}</span></div></li>)}</ul>
+      </Reveal>
 
-      <section className="l-sec">
-        <h2 className="px">it lives where your files already are.</h2>
-        <div className="l-trio">
-          <article><span className="ti"><PixelIcon name="bolt" size={36} /></span><h3>a shortcut</h3><p>select files in Finder or Explorer, press the shortcut. the wheel opens at your cursor.</p></article>
-          <article><span className="ti"><PixelIcon name="files" size={36} /></span><h3>right-click</h3><p>every image, pdf and file gets a gizmobit entry in its context menu.</p></article>
-          <article><span className="ti"><PixelIcon name="upload" size={36} /></span><h3>drag to the edge</h3><p>drag a file to the screen edge and the wheel opens under your hand.</p></article>
-        </div>
-      </section>
+      <HowItWorks mac={mac} />
+      <Features />
+      <Tape />
+      <Managers mac={mac} />
+      <Closing />
 
-      <section className="l-sec l-split2">
-        <div><h2 className="px">a wheel, not a menu.</h2><p className="l-p">the moves depend on what the file is. an image gets compress, crop, add background. a pdf gets split, extract, to text. no hunting through a list of {tools.length} tools. hover it, it is real.</p></div>
-        <LiveWheel />
-      </section>
-
-      <section className="l-sec l-wall">
-        <div className="l-wall-in"><h2 className="px">everything stays on your device.</h2><p className="l-p">no uploads, no account, no tracking. every tool says whether it runs locally, and so far they all do.</p></div>
-      </section>
-
-      <section className="l-big" aria-label="Local"><span className="pxg">local.</span><p className="l-p">open source under the mit licence. read it, change it, add a tool.</p></section>
-
-      <section className="l-cta-band">
-        <h2 className="px">get gizmobit.</h2>
-        <div className="l-cta"><Link className="l-btn l-btn-light" href="/download/"><PixelIcon name="download" size={18} />download</Link><Link className="l-btn l-btn-ghost-light" href="/home/">open on the web</Link></div>
-      </section>
-
-      <footer className="l-foot"><span className="l-logo"><Logo size={22} /><b>gizmobit</b></span><span className="faint">mit licensed · logo and pixel art drawn for this project</span></footer>
+      <FinalCta><h2 className="h2">flick your first file.</h2><p>it could be working in two minutes. free on your own device.</p><div className="l-cta"><DownloadSplit os={os} /><Link className="l-btn l-btn-white-soft" href="/home/">open on the web</Link></div></FinalCta>
+      <SiteFooter />
     </div>
   );
 }
-const Chip = ({ icon, children }: { icon: Parameters<typeof PixelIcon>[0]["name"]; children: React.ReactNode }) => <span className="l-chip"><PixelIcon name={icon} size={20} />{children}</span>;

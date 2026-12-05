@@ -87,3 +87,20 @@ export function wheelFor(kind: Kind, count = 1): WheelSpec {
     ] };
   }
 }
+
+const FORMAT_EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+export const kindIcon = (k: Kind): IconName => ({ image: "images", pdf: "file", json: "data", csv: "data", text: "text", zip: "files", other: "file" } as Record<Kind, IconName>)[k];
+
+/** The name of what a move will produce, shown next to the cursor while a file hovers a petal. Undefined = nothing to promise. */
+export function outputHint(action: QuickAction, kind: Kind, name?: string): string {
+  const stem = (name ?? "").replace(/\.[^.]+$/, "") || (kind === "image" ? "Image" : kind === "pdf" ? "Document" : "File");
+  const o = action.options as { format?: string } | undefined;
+  if (action.tool === "pdf-to-images") return `Page 001.${FORMAT_EXT[o?.format ?? ""] ?? "png"}`;
+  if (action.tool === "pdf-to-text") return `${stem}.txt`;
+  if (action.tool === "image-converter") return `${stem}.${FORMAT_EXT[o?.format ?? ""] ?? "png"}`;
+  if (action.mode === "menu") return "Choose a format";
+  if (action.tool === "pdf-split") return "Page 001.pdf";
+  if (action.tool === "json-to-csv" || action.tool === "csv-to-json" || action.tool === "yaml-json") return `${stem}.${action.tool === "json-to-csv" ? "csv" : action.tool === "csv-to-json" ? "json" : "yaml"}`;
+  if (action.tool === "zip-creator") return `${stem}.zip`;
+  return action.label;
+}

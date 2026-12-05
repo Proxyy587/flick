@@ -4,7 +4,7 @@
 //! None of this has been exercised by a real right-click yet; it is written and linted, not click-tested.
 use std::{fs, io, path::{Path, PathBuf}};
 
-pub const MENU: &[(&str, &str)] = &[("wheel", "Open in Gizmobit"), ("compress", "Compress with Gizmobit"), ("to-jpg", "Convert to JPG with Gizmobit"), ("crop", "Crop with Gizmobit"), ("background", "Add background with Gizmobit"), ("split", "Split PDF with Gizmobit"), ("to-txt", "PDF to text with Gizmobit")];
+pub const MENU: &[(&str, &str)] = &[("wheel", "Open in Flick"), ("compress", "Compress with Flick"), ("to-jpg", "Convert to JPG with Flick"), ("crop", "Crop with Flick"), ("background", "Add background with Flick"), ("split", "Split PDF with Flick"), ("to-txt", "PDF to text with Flick")];
 
 /// Shell body used by every entry. Percent-encodes each byte so any file name survives the URL.
 fn shell_body(action: &str) -> String {

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Wheel } from "./wheel";
 import { PixelIcon } from "./pixel";
-import { kindFromMime, wheelFor, type Kind } from "@/lib/actions";
+import { kindFromMime, kindIcon, outputHint, wheelFor, type Kind } from "@/lib/actions";
 import { applyTheme } from "@/lib/store";
 import { basename } from "@/lib/desktop";
 import { desktop } from "@/lib/platform";
@@ -19,7 +19,7 @@ export function Dock() {
   const hitTest = (p: { x: number; y: number }) => {
     const r = wheelBox.current?.getBoundingClientRect(); if (!r) return -1;
     const dpr = window.devicePixelRatio || 1, x = p.x / dpr - (r.left + r.width / 2), y = p.y / dpr - (r.top + r.height / 2), dist = Math.hypot(x, y);
-    if (dist < r.width * 0.2 || dist > r.width * 0.5) return -1;            // centre hub or outside the ring
+    if (dist < r.width * 0.24 || dist > r.width * 0.5) return -1;            // centre hub or outside the ring
     const n = actionsRef.current.length, span = 360 / n; let a = (Math.atan2(y, x) * 180) / Math.PI + 90 + span / 2; a = ((a % 360) + 360) % 360;
     return Math.min(n - 1, Math.floor(a / span));
   };
@@ -42,10 +42,10 @@ export function Dock() {
     /* eslint-disable-next-line */
   }, []);
 
-  if (!open) return <div className="dock-tab" aria-label="Gizmobit dock: drop a file here"><PixelIcon name="upload" size={12} /></div>;
+  if (!open) return <div className="dock-tab" aria-label="Flick dock: drop a file here"><PixelIcon name="upload" size={12} /></div>;
   return (
     <div className="dock-open" role="presentation">
-      <div ref={wheelBox} className="dock-wheel"><Wheel items={spec.actions} center={spec.center} active={active} onActive={setActive} onPick={() => {}} size={SIZE} hint="drop on a move" /></div>
+      <div ref={wheelBox} className="dock-wheel"><Wheel items={spec.actions} center={spec.center} active={active} onActive={setActive} onPick={() => {}} size={SIZE} hint="drop on a move" dragging preview={{ icon: kindIcon(kind), name: count > 1 ? `${count} files` : basename(paths.current[0] ?? "") }} outName={(i) => { const a = spec.actions[i]; return a ? outputHint(a, kind, basename(paths.current[0] ?? "")) : undefined; }} /></div>
     </div>
   );
 }

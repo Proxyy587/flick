@@ -2,27 +2,53 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { AppProvider } from "./app";
+import { AppProvider, useApp } from "./app";
 import { Palette } from "./palette";
-import { PixelIcon, Sprite } from "./pixel";
-import { CATEGORY_META, categories, counts, tools } from "@/lib/catalog";
+import { PixelIcon } from "./pixel";
+import { Logo } from "./logo";
+import { DragPill } from "./dither";
+import { BRAND } from "@/lib/brand";
+import { CATEGORY_META, categories, counts, tools, getTool } from "@/lib/catalog";
 import { applyTheme, themeStore, motionStore } from "@/lib/store";
-import { desktop } from "@/lib/platform";
+import { desktop, applyHost } from "@/lib/platform";
 import { runSelfTest } from "@/lib/selftest";
 
+function titleFor(path: string) {
+  const seg = path.split("/").filter(Boolean);
+  if (seg[0] === "tools" && seg[1]) return getTool(seg[1])?.name ?? "Tool";
+  if (seg[0] === "c" && seg[1]) return CATEGORY_META[seg[1] as keyof typeof CATEGORY_META]?.name ?? "Category";
+  return ({ home: "Home", tools: "All tools", workflows: "Workflows", favorites: "Favorites", recent: "Recent", settings: "Settings" } as Record<string, string>)[seg[0] ?? ""] ?? BRAND.name;
+}
 const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
+
+
+/** Desktop: the host asks for macOS Accessibility access when the shortcut cannot read the selection. */
+function PermissionWatcher() {
+  const { toast } = useApp();
+  useEffect(() => {
+    let un: (() => void) | undefined;
+    void desktop()?.event.listen<{ message?: string }>("needs-permission", (e) => {
+      toast(e.payload?.message ?? `Allow ${BRAND.name} in System Settings, Privacy & Security, Accessibility, so the shortcut can see your selection.`);
+      void desktop()?.core.invoke("open_permission_settings");
+    }).then((f) => { un = f; });
+    return () => un?.();
+  }, [toast]);
+  return null;
+}
 
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname() ?? "/";
   const router = useRouter();
   const [menu, setMenu] = useState(false), [pal, setPal] = useState(false), [mac, setMac] = useState(true);
   const theme = themeStore.use(); motionStore.use();
-  useEffect(() => { setMac(isMac()); applyTheme(); document.documentElement.dataset.ready = "1"; }, []);
+  useEffect(() => { applyHost(); if (desktop() && /^\/download/.test(location.pathname)) router.replace("/home/"); setMac(isMac()); applyTheme(); document.documentElement.dataset.ready = "1"; }, []);
   useEffect(() => { setMenu(false); }, [path]);
+  useEffect(() => { if (desktop() && path.startsWith("/download")) router.replace("/home/"); }, [path, router]);
   useEffect(() => {
     // Desktop: the quick launcher asks this window to open a page.
     let un: (() => void) | undefined;
     void desktop()?.core.invoke("debug_report", { msg: `shell mounted at ${location.pathname}` });
+    try { if (localStorage.getItem("gb:dock:v1") === "on") void desktop()?.core.invoke("set_dock_enabled", { enabled: true }); } catch { /* storage blocked */ }   // the edge dock is opt-in
     void desktop()?.event.listen<string | null>("self-test", (e) => { void runSelfTest(e.payload); });
     void desktop()?.event.listen<string>("open-route", (e) => { if (typeof e.payload === "string" && e.payload.startsWith("/")) router.push(e.payload); }).then((f) => { un = f; });
     return () => un?.();
@@ -32,18 +58,19 @@ export function Shell({ children }: { children: ReactNode }) {
     window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h);
   }, []);
   const cur = (href: string) => (href === "/" ? path === "/" : path.startsWith(href)) ? "page" : undefined;
-  const dark = theme === "dark" || (theme === "system" && typeof matchMedia !== "undefined" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const [sysDark, setSysDark] = useState(false);
+  useEffect(() => { const m = matchMedia("(prefers-color-scheme: dark)"); setSysDark(m.matches); const f = () => setSysDark(m.matches); m.addEventListener("change", f); return () => m.removeEventListener("change", f); }, []);
+  const dark = theme === "dark" || (theme === "system" && sysDark);
   const mod = mac ? "⌘" : "Ctrl";
 
   return (
     <AppProvider onPalette={() => setPal(true)} onMenu={() => setMenu(true)}>
-      <div className="shell">
+      <div className="shell app-ui">
         {menu && <div className="drawer-scrim" onClick={() => setMenu(false)} />}
         <aside className="sidebar" data-open={menu} aria-label="Sidebar">
-          <Link href="/home/" className="brand" aria-label="Gizmobit home"><Sprite size={32} state="idle" /><b>gizmobit</b></Link>
-          <button className="search-field" onClick={() => setPal(true)} aria-label="Search tools">
-            <PixelIcon name="search" size={24} /><span>Search tools</span><kbd className="kbd">{mod}</kbd><kbd className="kbd">K</kbd>
-          </button>
+          <div className="titlebar" data-tauri-drag-region />
+          <Link href="/home/" className="brand" aria-label={`${BRAND.name} home`}><Logo size={22} /><b>{BRAND.name}</b></Link>
+          <button className="search-field side-search" onClick={() => setPal(true)} aria-label="Search tools"><PixelIcon name="search" size={16} /><span>Search</span><kbd className="kbd">{mod}K</kbd></button>
           <nav className="nav" aria-label="Main">
             <Link href="/home/" aria-current={cur("/home")}><PixelIcon name="home" />Home</Link>
             <Link href="/tools/" aria-current={path === "/tools/" || path === "/tools" ? "page" : undefined}><PixelIcon name="grid" />All tools<span className="count">{tools.length}</span></Link>
@@ -55,26 +82,31 @@ export function Shell({ children }: { children: ReactNode }) {
             <div className="nav-label">Categories</div>
             {categories.map((c) => (
               <Link key={c} href={`/c/${c}/`} aria-current={path.startsWith(`/c/${c}`) ? "page" : undefined}>
-                <PixelIcon name={CATEGORY_META[c].icon} />{CATEGORY_META[c].name}
+                <span className="tile ico" data-cat={c}><PixelIcon name={CATEGORY_META[c].icon} /></span>{CATEGORY_META[c].name}
                 <span className="count">{counts[c] ?? "–"}</span>
               </Link>
             ))}
           </nav>
           <div className="sidebar-foot">
-            <span className="badge"><i />Runs on this device</span>
-            <span className="grow" />
+            <div className="private"><i />Runs on this device</div>
             <Link className="icon-btn" href="/settings/" aria-label="Settings"><PixelIcon name="settings" /></Link>
             <button className="icon-btn" aria-label={dark ? "Switch to light theme" : "Switch to dark theme"} onClick={() => { themeStore.set(dark ? "light" : "dark"); applyTheme(); }}><PixelIcon name={dark ? "sun" : "moon"} /></button>
+            <span className="grow" />
+            <Link className="web-only get-app" data-web-only href="/download/"><PixelIcon name="download" size={16} />Get desktop app</Link>
           </div>
         </aside>
         <div className="main">
-          <div className="topbar">
-            <button className="icon-btn" aria-label="Open menu" onClick={() => setMenu(true)}><PixelIcon name="menu" /></button>
-            <button className="search-field" onClick={() => setPal(true)} aria-label="Search tools"><PixelIcon name="search" size={24} /><span>Search tools</span></button>
+          <div className="toolbar" data-tauri-drag-region>
+            <button className="icon-btn menu-btn" aria-label="Open menu" onClick={() => setMenu(true)}><PixelIcon name="menu" /></button>
+            <div className="toolbar-title" data-tauri-drag-region>{titleFor(path)}</div>
+            <button className="search-field" onClick={() => setPal(true)} aria-label="Search tools">
+              <PixelIcon name="search" size={18} /><span>Search</span><kbd className="kbd">{mod}K</kbd>
+            </button>
           </div>
           <main id="main">{children}</main>
         </div>
       </div>
+      <DragPill />
       {pal && <Palette onClose={() => setPal(false)} mod={mod} />}
     </AppProvider>
   );

@@ -14,6 +14,23 @@ type TauriGlobal = {
 const tauri = (): TauriGlobal | undefined => (typeof window !== "undefined" ? (window as unknown as { __TAURI__?: TauriGlobal }).__TAURI__ : undefined);
 
 export const desktop = tauri;
+
+/** Flip to true once the desktop window is created transparent with macOS vibrancy (tauri.conf.json: transparent, windowEffects, titleBarStyle Overlay). The CSS then lets the material show through. */
+export const VIBRANCY = false;   // the native shell uses the same solid warm-paper surfaces as the web app
+export type HostOS = "mac" | "windows" | "linux";
+export const detectOS = (): HostOS => {
+  if (typeof navigator === "undefined") return "mac";
+  const p = `${navigator.platform} ${navigator.userAgent}`;
+  return /Mac|iPhone|iPad/.test(p) ? "mac" : /Win/.test(p) ? "windows" : "linux";
+};
+/** Sets html[data-host], [data-os] (and [data-vibrancy]) as early as the module loads, so CSS can drop web-only chrome without a flash. */
+export function applyHost() {
+  if (typeof document === "undefined") return;
+  const d = document.documentElement, host = tauri() ? "desktop" : "web", os = detectOS();
+  d.dataset.host = host; d.dataset.os = os;
+  if (host === "desktop" && VIBRANCY && os === "mac") d.dataset.vibrancy = "1";
+}
+applyHost();
 export const platform: Platform = {
   get kind() { return tauri() ? "desktop" : "web"; },
   async saveFile(name, mime, bytes) {

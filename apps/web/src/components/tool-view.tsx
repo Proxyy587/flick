@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FileInput, Options, OptionField, OutputFile, ToolDefinition, ToolOutput } from "@gizmobit/core";
 import { PixelIcon, Progress, Sprite } from "./pixel";
 import { DropZone } from "./dropzone";
+import { UploadCard, useProgress } from "./dither";
+import { Thumb, Preview, ResultPreview, type PFile } from "./preview";
 import { useApp } from "./app";
 import { getTool, isLive, toolIcon, toolsIn, CATEGORY_META } from "@/lib/catalog";
 import { downloadOutput, downloadZip, readFiles, takePending } from "@/lib/files";
@@ -15,17 +17,21 @@ import { formatBytes } from "@/lib/format";
 const defaults = (t: ToolDefinition): Options => Object.fromEntries(t.options.map((f) => [f.key, f.default]));
 const textual = (n: string, ty: string) => ty.startsWith("text/") || /json|csv|xml|yaml/.test(ty) || /\.(txt|md|json|csv|tsv|yml|yaml|xml|html|css|js|ts|log|svg)$/i.test(n);
 
-export function ToolView({ id }: { id: string }) {
+export function ToolView({ id, preset, heading, blurb }: { id: string; preset?: Options; heading?: string; blurb?: string }) {
   const tool = getTool(id)!;
   const { toast } = useApp();
   const favs = favoritesStore.use();
-  const [text, setText] = useState(""), [files, setFiles] = useState<FileInput[]>([]), [opts, setOpts] = useState<Options>(() => defaults(tool));
+  const [text, setText] = useState(""), [files, setFiles] = useState<FileInput[]>([]), [opts, setOpts] = useState<Options>(() => ({ ...defaults(tool), ...preset }));
   const [out, setOut] = useState<ToolOutput | null>(null), [err, setErr] = useState<string | null>(null);
   const [running, setRunning] = useState(false), [prog, setProg] = useState(0), [progMsg, setProgMsg] = useState("");
   const run = useRef<Run | null>(null), seq = useRef(0);
   const takesText = tool.accepts.text === true, takesFiles = (tool.accepts.mime?.length ?? 0) > 0;
   const needsInput = takesText || takesFiles;
   const live = isLive(tool);
+  const shown = useProgress(running && !live, prog);
+  const one = files.length === 1 ? files[0]! : null;
+  const srcBlob = useMemo(() => (one && /^image\/(png|jpeg|gif|webp|bmp|svg\+xml|avif)$/.test(one.type) ? new Blob([one.bytes as BlobPart], { type: one.type }) : null), [one]);
+  const showCard = !!one && !live && (running || (!!out && !err));
 
   const execute = useCallback(async (t: string, f: FileInput[], o: Options) => {
     run.current?.cancel();
@@ -83,10 +89,10 @@ export function ToolView({ id }: { id: string }) {
     <div className="page stack gap-5">
       <nav aria-label="Breadcrumb" className="faint" style={{ fontSize: "var(--t-sm)" }}><Link href={`/c/${tool.category}/`}>{CATEGORY_META[tool.category].name}</Link> / {tool.name}</nav>
       <header className="tool-head">
-        <div className="ico"><PixelIcon name={toolIcon(tool)} size={36} /></div>
+        <div className="ico" data-cat={tool.category}><PixelIcon name={toolIcon(tool)} size={24} /></div>
         <div className="grow stack gap-2">
-          <h1 className="page-title">{tool.name}</h1>
-          <p className="muted">{tool.description}</p>
+          <h1 className="page-title">{heading ?? tool.name}</h1>
+          <p className="muted">{blurb ?? tool.description}</p>
           <div className="row-flex gap-2 wrap">
             <span className={`badge ${tool.processing === "network" ? "net" : ""}`}><i />{tool.processing === "local" ? "Runs on this device" : "Uses the network"}</span>
             {mimes && <span className="badge">{mimes}</span>}
@@ -112,11 +118,13 @@ export function ToolView({ id }: { id: string }) {
       {takesFiles && (!takesText || files.length > 0) && (
         <section className="stack gap-3" aria-label="Files">
           {(files.length === 0 || (tool.accepts.max ?? 1) > 1) && !takesText && <DropZone compact multiple={(tool.accepts.max ?? 1) > 1} title={files.length ? "Add more." : "Drop a file."} hint={mimes ? `${mimes}${(tool.accepts.max ?? 1) > 1 ? ` · up to ${tool.accepts.max} files` : ""}` : "Any file"} onFiles={(f) => addFiles(f)} />}
+          {one && showCard && <UploadCard name={one.name} size={one.size} source={srcBlob} progress={shown} done={!running} verb={progMsg || "Processing"} doneLabel="Done" resultSize={out?.files?.[0]?.bytes.length ?? (out?.text ? out.text.length : undefined)} />}
+          {one && !showCard && <Preview file={one} />}
           {files.length > 0 && (
-            <div className="stack gap-2">
+            <div className="stack gap-2 chips">
               {files.map((f, i) => (
-                <div className="filerow" key={`${f.name}-${i}`}>
-                  <PixelIcon name="file" /><span className="nm" title={f.name}>{f.name}</span><span className="sz">{formatBytes(f.size)}</span>
+                <div className="filerow chip-in" key={`${f.name}-${i}`}>
+                  <Thumb file={f} /><span className="nm" title={f.name}>{f.name}</span><span className="sz">{formatBytes(f.size)}</span>
                   <button className="icon-btn" aria-label={`Remove ${f.name}`} onClick={() => { setFiles(files.filter((_, j) => j !== i)); setErr(null); setOut(null); }}><PixelIcon name="x" /></button>
                 </div>
               ))}
@@ -136,18 +144,18 @@ export function ToolView({ id }: { id: string }) {
           : <button className="btn btn-primary" disabled={!canRun} title={!canRun ? (takesFiles && !takesText ? "Add a file first" : "Add some input first") : undefined} onClick={trigger}><PixelIcon name={needsInput ? "bolt" : "play"} size={18} />{needsInput ? (live && out ? "Run again" : "Run") : "Generate"}</button>}
         <span className="faint" style={{ fontSize: "var(--t-xs)" }}><kbd className="kbd">Ctrl</kbd> <kbd className="kbd">↵</kbd> {live && text.trim() ? "· updates as you type" : ""}</span>
         <span className="grow" />
-        <Link className="btn btn-ghost btn-sm" href={`/workflows/?add=${tool.id}`}><PixelIcon name="flow" size={18} />Add to workflow</Link>
+        <Link className="btn btn-ghost btn-sm" href={`/workflows/?add=${tool.id}`}><PixelIcon name="flow" size={16} />Add to workflow</Link>
       </div>
 
-      {running && !live && (
-        <div className="card stack gap-3" role="status" aria-live="polite"><div className="row-flex gap-3"><Sprite state="working" size={40} /><div className="grow"><div style={{ fontWeight: 600 }}>Working on it</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>{progMsg || "Processing on this device"}</div></div></div><Progress value={prog} /></div>
+      {running && !live && !one && (
+        <div className="card stack gap-3" role="status" aria-live="polite"><div className="row-flex gap-3"><Sprite state="working" size={40} /><div className="grow"><div style={{ fontWeight: 500 }}>Working on it{prog > 0 && <span className="faint num"> · {Math.round(prog * 100)}%</span>}</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>{progMsg || "Processing on this device"}</div></div></div><Progress value={prog} /></div>
       )}
-      {err && <div className="notice err" role="alert"><PixelIcon name="alert" /><div><div style={{ fontWeight: 600 }}>That didn’t work</div><pre>{err}</pre></div></div>}
-      {out && !err && <Result out={out} onUse={(t) => { setText(t); setOut(null); }} canUse={takesText} />}
+      {err && <div className="notice err" role="alert"><PixelIcon name="alert" /><div><div style={{ fontWeight: 500 }}>That didn’t work</div><pre>{err}</pre></div></div>}
+      {out && !err && <Result toolId={tool.id} inputs={files} out={out} onUse={(t) => { setText(t); setOut(null); }} canUse={takesText} />}
 
       {related.length > 0 && (
         <section className="stack gap-3" aria-label="Related tools"><h2 className="section-title">More in {CATEGORY_META[tool.category].name}</h2>
-          <div className="list">{related.map((t) => <Link key={t.id} href={`/tools/${t.id}/`} className="tool-row"><span className="ico"><PixelIcon name={toolIcon(t)} /></span><div className="grow"><h3>{t.name}</h3><p>{t.description}</p></div></Link>)}</div>
+          <div className="list">{related.map((t) => <Link key={t.id} href={`/tools/${t.id}/`} className="tool-row"><span className="ico" data-cat={t.category}><PixelIcon name={toolIcon(t)} /></span><div className="grow"><h3>{t.name}</h3><p>{t.description}</p></div></Link>)}</div>
         </section>
       )}
     </div>
@@ -167,30 +175,23 @@ export function Field({ f, v, set }: { f: OptionField; v: string | number | bool
   );
 }
 
-export function Result({ out, onUse, canUse }: { out: ToolOutput; onUse: (t: string) => void; canUse: boolean }) {
+export function Result({ out, onUse, canUse, toolId, inputs }: { out: ToolOutput; onUse: (t: string) => void; canUse: boolean; toolId: string; inputs: PFile[] }) {
   const { toast } = useApp();
   const files = out.files ?? [];
-  const urls = useMemo(() => files.map((f) => (f.mime.startsWith("image/") ? URL.createObjectURL(new Blob([f.bytes as BlobPart], { type: f.mime })) : null)), [out]);
-  useEffect(() => () => urls.forEach((u) => u && URL.revokeObjectURL(u)), [urls]);
   const meta = Object.entries(out.meta ?? {}).filter(([k]) => k !== "swatches");
-  const swatches = typeof out.meta?.swatches === "string" ? out.meta.swatches.split(",") : [];
   const save = async (f: OutputFile) => { try { await downloadOutput(f); } catch (e) { toast(`Could not save: ${(e as Error).message}`); } };
   return (
     <section className="card result stack gap-4" aria-label="Result" aria-live="polite">
       <div className="row-flex between wrap gap-3"><h2 className="section-title">Result</h2>
-        <div className="row-flex gap-2">
-          {out.text && canUse && <button className="btn btn-ghost btn-sm" onClick={() => onUse(out.text!)}>Use as input</button>}
-          {out.text && <button className="btn btn-secondary btn-sm" onClick={async () => { await platform.copyText(out.text!); toast("Copied"); }}><PixelIcon name="copy" size={18} />Copy</button>}
-        </div>
+        {out.text && canUse && <button className="btn btn-ghost btn-sm" onClick={() => onUse(out.text!)}>Use as input</button>}
       </div>
       {meta.length > 0 && <div className="meta">{meta.map(([k, v]) => <span className="chip num" key={k}>{k}: {String(v)}</span>)}</div>}
-      {swatches.length > 0 && <div className="row-flex gap-2 wrap">{swatches.map((s) => <button key={s} className="chip mono" onClick={async () => { await platform.copyText(s); toast(`Copied ${s}`); }}><i style={{ width: 14, height: 14, background: s, display: "inline-block" }} />{s}</button>)}</div>}
-      {out.text && <pre tabIndex={0}>{out.text}</pre>}
+      <ResultPreview toolId={toolId} out={out} inputs={inputs} />
       {files.length > 0 && (
         <div className="stack gap-2">
           {files.map((f, i) => (
-            <div className="filerow" key={`${f.name}-${i}`}>
-              {urls[i] ? <img className="thumb" src={urls[i]!} alt="" /> : <PixelIcon name="file" />}
+            <div className="filerow chip-in" key={`${f.name}-${i}`}>
+              <Thumb file={f} />
               <span className="nm" title={f.name}>{f.name}</span><span className="sz">{formatBytes(f.bytes.length)}</span>
               <button className="btn btn-primary btn-sm" onClick={() => save(f)}><PixelIcon name="download" size={18} />Save</button>
             </div>

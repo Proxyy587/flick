@@ -1,24 +1,29 @@
 "use client";
 import { useRef, useState, type ReactNode } from "react";
 import { PixelIcon } from "./pixel";
+import { DitherBurst } from "./dither";
 
-export function DropZone({ onFiles, compact, title = "Drop anything.", hint, multiple = true, accept, children }: { onFiles: (f: File[]) => void; compact?: boolean; title?: string; hint?: string; multiple?: boolean; accept?: string; children?: ReactNode }) {
-  const [over, setOver] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
+/** Drop card: warm paper, dotted halftone, dashed outline, a dither burst that grows while a file is dragged over it. */
+export function DropZone({ onFiles, compact, title = "Drop to upload", overTitle = "Release to upload", passthrough, hint, multiple = true, accept, children }: { onFiles: (f: File[]) => void; compact?: boolean; title?: string; overTitle?: string; passthrough?: boolean; hint?: string; multiple?: boolean; accept?: string; children?: ReactNode }) {
+  const [over, setOver] = useState(false), [done, setDone] = useState(false);
+  const depth = useRef(0), input = useRef<HTMLInputElement>(null);
+  const take = (f: File[]) => { if (!f.length) return; setDone(true); setTimeout(() => setDone(false), 700); onFiles(multiple ? f : f.slice(0, 1)); };
   return (
-    <div className={`dropzone ${compact ? "compact" : ""}`} data-over={over}
-      onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
-      onDrop={(e) => { e.preventDefault(); setOver(false); const f = [...e.dataTransfer.files]; if (f.length) onFiles(multiple ? f : f.slice(0, 1)); }}
-      onPaste={(e) => { const f = [...e.clipboardData.files]; if (f.length) onFiles(multiple ? f : f.slice(0, 1)); }}>
-      <PixelIcon name="upload" size={compact ? 24 : 36} />
-      <h3>{title}</h3>
-      {hint && <p style={{ fontSize: "var(--t-sm)" }}>{hint}</p>}
+    <div className={`dropzone ${compact ? "compact" : ""}`} data-over={over} data-done={done}
+      onDragEnter={(e) => { e.preventDefault(); depth.current++; setOver(true); }}
+      onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+      onDragLeave={() => { depth.current = Math.max(0, depth.current - 1); if (!depth.current) setOver(false); }}
+      onDrop={(e) => { e.preventDefault(); depth.current = 0; setOver(false); if (passthrough) { setDone(true); setTimeout(() => setDone(false), 700); } else take([...e.dataTransfer.files]); }}
+      onPaste={(e) => take([...e.clipboardData.files])}>
+      <DitherBurst active={over} />
+      <span className="dz-ico"><PixelIcon name="upload" size={compact ? 20 : 26} /></span>
+      <h3 aria-live="polite">{over ? overTitle : title}</h3>
+      <p className="dz-sub">
+        <button type="button" onClick={() => input.current?.click()}>or browse</button>
+        {hint ? <> · <span className="mono-name">{hint}</span></> : null}
+      </p>
       {children}
-      <div className="row-flex gap-3 wrap" style={{ justifyContent: "center" }}>
-        <button className="btn btn-primary" onClick={() => input.current?.click()}>Choose {multiple ? "files" : "a file"}</button>
-        <span className="faint" style={{ fontSize: "var(--t-xs)" }}>or paste with <kbd className="kbd">Ctrl</kbd> <kbd className="kbd">V</kbd></span>
-      </div>
-      <input ref={input} type="file" hidden multiple={multiple} accept={accept} onChange={(e) => { const f = [...(e.target.files ?? [])]; if (f.length) onFiles(f); e.target.value = ""; }} />
+      <input ref={input} type="file" hidden multiple={multiple} accept={accept} onChange={(e) => { take([...(e.target.files ?? [])]); e.target.value = ""; }} />
     </div>
   );
 }

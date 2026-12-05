@@ -1,0 +1,64 @@
+/* App revision 2: same language as the landing (one grid, grey rounded cards, roomy rhythm, pixel headline) for the web app and the native shell.
+   Loaded last; everything is scoped to .app-ui. */
+.app-ui, .scrim, .toasts, .launcher-root, .sheet { --ctl-h: 34px; --ctl-r: 11px; --card-r: 22px; --t-sm: 14px; --t-md: 15px; --t-xs: 12.5px; }
+html[data-os="windows"] .app-ui, html[data-os="linux"] .app-ui { --ctl-r: 8px; --card-r: 18px; }
+
+/* sidebar */
+.app-ui .nav a { min-height: 36px; border-radius: 12px; font-size: 14px; }
+.app-ui .nav a .tile { width: 24px; height: 24px; border-radius: 8px; }
+.app-ui .side-search { height: 36px; border-radius: 12px; }
+.app-ui .brand b { font-size: 16px; }
+.app-ui .toolbar { height: 48px; }
+
+/* page rhythm */
+.app-ui .page { max-width: 1040px; padding: 40px 32px 112px; }
+.app-ui .page.stack { gap: 40px; }
+.app-ui .section-label { font-size: 18px; font-weight: 500; letter-spacing: -0.02em; text-transform: none; color: var(--ink); margin: 0 0 14px; }
+.app-ui .section-title { font-size: 22px; letter-spacing: -0.03em; }
+
+/* home */
+.app-ui .home { gap: 72px; }
+.app-ui .home-head { justify-items: center; text-align: center; gap: 18px; padding-top: 16px; }
+.app-ui .home-head .page-title { font-family: var(--font-pixel); font-weight: 500; font-size: clamp(40px, 5.6vw, 72px); line-height: 1; letter-spacing: 0; max-width: 14ch; text-wrap: balance; }
+.app-ui .home-head p { max-width: 34rem; font-size: 17px; line-height: 1.5; }
+.app-ui .finder { gap: 12px; padding: 20px; border-radius: 32px; background: var(--control); }
+.app-ui .finder .dropzone { padding: 64px var(--s-5); border-radius: 22px; }
+.app-ui .finder-input { height: 52px; padding: 0 18px; border-radius: 16px; background: var(--card); box-shadow: var(--shadow-card); }
+.app-ui .finder-input input { font-size: 16px; }
+.app-ui .quick { gap: 10px; }
+.app-ui .quick a { height: 40px; padding: 0 16px 0 10px; border-radius: 9999px; background: var(--card); box-shadow: var(--shadow-card); font-size: 14px; }
+.app-ui .cat-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.app-ui .cat-card { padding: 16px; border-radius: 20px; gap: 4px 14px; }
+.app-ui .cat-card .ico { width: 40px; height: 40px; border-radius: 12px; } .app-ui .cat-card h3 { font-size: 15px; } .app-ui .cat-card .count { font-size: 12px; }
+.app-ui .trust { padding: 28px; border-radius: 28px; background: var(--control); }
+.app-ui .trust b { font-size: 15px; }
+.app-ui .drop-result { display: grid; gap: 16px; }
+.app-ui .matches { gap: 4px; }
+
+/* tool pages and lists */
+.app-ui .tool-head { gap: 18px; align-items: center; }
+.app-ui .tool-head .ico { width: 56px; height: 56px; border-radius: 16px; } .app-ui .tool-head .ico svg { width: 30px; height: 30px; }
+.app-ui .page-title { font-size: 32px; letter-spacing: -0.04em; line-height: 1.1; }
+.app-ui .card { padding: 24px; }
+.app-ui .tool-row { min-height: 60px; padding: 10px 14px; margin: 0 -14px; border-radius: 16px; }
+.app-ui .tool-row .ico { width: 36px; height: 36px; border-radius: 11px; } .app-ui .tool-row h3 { font-size: 15px; } .app-ui .tool-row p { font-size: 13px; }
+.app-ui .btn { padding: 0 18px; } .app-ui .seg button { height: 28px; }
+.app-ui .dropzone { border-radius: 28px; }
+
+@media (max-width: 860px) {
+  .app-ui .page { padding: 24px 16px 96px; } .app-ui .home { gap: 48px; } .app-ui .finder { padding: 12px; border-radius: 24px; } .app-ui .finder .dropzone { padding: 44px 16px; }
+}
+
+/* the native shell looks like the web app: same font, same solid surfaces */
+html[data-host="desktop"] .app-ui .sidebar, html[data-host="desktop"][data-os="mac"] .app-ui .sidebar { background: var(--panel); -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-host="desktop"] .app-ui .toolbar { background: color-mix(in srgb, var(--app) 90%, transparent); }
+/* the SEO block follows the page grid exactly */
+.app-ui .seo-block { max-width: 1040px; box-sizing: border-box; padding: 24px 32px 112px; }
+.app-ui .seo-block h2 { font-size: 18px; margin: 0 0 14px; } .app-ui .seo-links { gap: 8px; } .app-ui .seo-links a { padding: 8px 16px; background: var(--control); }
+@media (max-width: 860px) { .app-ui .seo-block { padding: 16px 16px 96px; } }
+
+/* accent swatches */
+.swatches { display: inline-flex; gap: 10px; }
+.swatch { width: 28px; height: 28px; border-radius: 50%; border: 0; padding: 0; background: var(--sw); cursor: pointer; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12); transition: transform var(--d-fast) var(--e-out); }
+.swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--sw); }
+@media (hover: hover) { .swatch:hover { transform: scale(1.08); } }

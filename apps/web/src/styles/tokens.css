@@ -1,62 +1,87 @@
-/* Tokens. Every colour, size and duration in the app comes from here. */
+/* Tokens. Every colour, size and duration in the app comes from here.
+   Theme: warm paper (light) and warm charcoal (dark). Ink black for primary actions, one signal blue for focus, selection and progress. */
 :root {
   color-scheme: light;
-  --app: #ffffff; --panel: #f6f6f7; --raised: #f6f6f7; --control: #eeeef0; --inset: #f1f1f3; --hover: #e8e8eb;
-  --ink: #0b0b0f;
-  --ink-2: color-mix(in srgb, var(--ink) 76%, transparent);
-  --ink-3: color-mix(in srgb, var(--ink) 64%, transparent);
-  --edge: color-mix(in srgb, var(--ink) 9%, transparent);
-  --tint: color-mix(in srgb, var(--ink) 6%, transparent);
-  --accent: #2b50f5; --accent-text: #2441d9; --on-accent: #ffffff; --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
-  --ok: #17803f; --danger: #d1243b; --warn: #a15c00;
-  --focus: #6b6b6b;
-  --shadow-pop: 0 12px 40px rgb(10 12 30 / 0.16), 0 2px 8px rgb(10 12 30 / 0.08);
-  --scrim: rgb(10 12 24 / 0.42);
+  --app: #f4f1ec;          /* page */
+  --card: #ffffff;         /* cards */
+  --panel: #eeeae3;        /* sidebar, quiet bars */
+  --raised: #ffffff;       /* cards and sheets sitting on the page */
+  --control: #ebe7e0;      /* inputs, chips, inset fills */
+  --inset: #ebe7e0;
+  --hover: #e2ddd4;
+  --paper: #f8f5ef;        /* drop card, dither paper */
+  --ink: #1c1b19;
+  --ink-2: #57544e;
+  --ink-3: #625f59;        /* 4.6:1 on page, safe for small text */
+  --ink-4: #8f8b84;        /* decorative only (hairline icons, dots) */
+  --edge: rgb(28 27 25 / 0.08);
+  --tint: rgb(28 27 25 / 0.05);
+  --accent: #2f54ff; --accent-text: #2441d9; --on-accent: #ffffff; --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
+  --on-ink: #f4f1ec;       /* text on ink-black pills */
+  --ok: #17803f; --danger: #c7233a; --warn: #99580a;
+  --focus: #2f54ff;
+  --shadow-pop: 0 12px 40px rgb(28 27 25 / 0.14), 0 2px 8px rgb(28 27 25 / 0.06);
+  --shadow-card: 0 1px 2px rgb(28 27 25 / 0.04);
+  --scrim: rgb(28 27 25 / 0.38);
+
+  /* category tiles: one desaturated hue per category. Tiles mix it into the surface so they work in both themes. */
+  --cat-images: #d2692f; --cat-pdf: #c2413b; --cat-media: #8a5bd0; --cat-developer: #3f6fd8; --cat-data: #2f8f7a; --cat-text: #7c7a73;
+  --cat-design: #c4508a; --cat-utilities: #b98a1c; --cat-business: #4f8a3c; --cat-social: #2c88c4; --cat-security: #5a5fd0; --cat-files: #8a6a45;
 
   --font-ui: var(--font-geist-sans, ui-sans-serif), system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: var(--font-geist-mono, ui-monospace), "SF Mono", Menlo, Consolas, monospace;
   --font-pixel: var(--font-geist-pixel-square, "Courier New"), monospace;
   --font-pixel-grid: var(--font-geist-pixel-grid, "Courier New"), monospace;
+  --w-regular: 400; --w-medium: 500;
 
-  --r-1: 6px; --r-2: 8px; --r-3: 12px; --r-4: 14px; --r-5: 16px; --r-pill: 9999px;
+  --r-1: 6px; --r-2: 8px; --r-3: 12px; --r-4: 16px; --r-5: 20px; --r-6: 28px; --r-pill: 9999px;
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 72px;
-  --t-xs: 12px; --t-sm: 13px; --t-md: 15px; --t-lg: 18px; --t-xl: 24px;
-  --sidebar: 280px;
+  --t-xs: 12px; --t-sm: 13px; --t-md: 14px; --t-lg: 16px; --t-xl: 22px;
+  --sidebar: 248px;
 
   --motion-scale: 1;
-  --d-fast: calc(100ms * var(--motion-scale)); --d-norm: calc(150ms * var(--motion-scale));
-  --d-slow: calc(200ms * var(--motion-scale)); --d-slower: calc(300ms * var(--motion-scale));
+  --d-fast: calc(120ms * var(--motion-scale)); --d-norm: calc(160ms * var(--motion-scale));
+  --d-slow: calc(220ms * var(--motion-scale)); --d-slower: calc(300ms * var(--motion-scale));
   --e-out: cubic-bezier(0.22, 1, 0.36, 1); --e-pop: cubic-bezier(0.16, 1, 0.3, 1); --e-release: cubic-bezier(0.28, 1.4, 0.36, 1);
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --app: #0a0a0b; --panel: #060607; --raised: #151517; --control: #1f1f22; --inset: #101012; --hover: #26262a;
-  --ink: #f5f5f6;
-  --ink-2: color-mix(in srgb, var(--ink) 74%, transparent);
-  --ink-3: color-mix(in srgb, var(--ink) 62%, transparent);
-  --edge: color-mix(in srgb, var(--ink) 9%, transparent);
-  --tint: color-mix(in srgb, var(--ink) 7%, transparent);
-  --accent: #7b97ff; --accent-text: #9db1ff; --on-accent: #0a0f2a;
-  --ok: #4cc38a; --danger: #ff6b7d; --warn: #f0a63a;
-  --focus: #8a8a8a;
-  --shadow-pop: 0 16px 48px rgb(0 0 0 / 0.55);
+  --app: #141311; --card: #1c1b19; --panel: #100f0e; --raised: #1c1b19; --control: #26241f; --inset: #1f1e1b; --hover: #302e29; --paper: #1a1917;
+  --ink: #efece6; --ink-2: #b8b4ac; --ink-3: #928e86; --ink-4: #6d6a64;
+  --edge: rgb(239 236 230 / 0.09); --tint: rgb(239 236 230 / 0.06);
+  --accent: #7b97ff; --accent-text: #9db1ff; --on-accent: #0a0f2a; --on-ink: #141311;
+  --ok: #4cc38a; --danger: #ff7384; --warn: #f0a63a; --focus: #7b97ff;
+  --shadow-pop: 0 16px 48px rgb(0 0 0 / 0.55); --shadow-card: none;
   --scrim: rgb(0 0 0 / 0.6);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --app: #0a0a0b; --panel: #060607; --raised: #151517; --control: #1f1f22; --inset: #101012; --hover: #26262a;
-    --ink: #f5f5f6;
-    --ink-2: color-mix(in srgb, var(--ink) 74%, transparent);
-    --ink-3: color-mix(in srgb, var(--ink) 62%, transparent);
-    --edge: color-mix(in srgb, var(--ink) 9%, transparent);
-    --tint: color-mix(in srgb, var(--ink) 7%, transparent);
-    --accent: #7b97ff; --accent-text: #9db1ff; --on-accent: #0a0f2a;
-    --ok: #4cc38a; --danger: #ff6b7d; --warn: #f0a63a;
-    --focus: #8a8a8a;
-    --shadow-pop: 0 16px 48px rgb(0 0 0 / 0.55);
+    --app: #141311; --card: #1c1b19; --panel: #100f0e; --raised: #1c1b19; --control: #26241f; --inset: #1f1e1b; --hover: #302e29; --paper: #1a1917;
+    --ink: #efece6; --ink-2: #b8b4ac; --ink-3: #928e86; --ink-4: #6d6a64;
+    --edge: rgb(239 236 230 / 0.09); --tint: rgb(239 236 230 / 0.06);
+    --accent: #7b97ff; --accent-text: #9db1ff; --on-accent: #0a0f2a; --on-ink: #141311;
+    --ok: #4cc38a; --danger: #ff7384; --warn: #f0a63a; --focus: #7b97ff;
+    --shadow-pop: 0 16px 48px rgb(0 0 0 / 0.55); --shadow-card: none;
     --scrim: rgb(0 0 0 / 0.6);
   }
 }
 :root[data-reduced-motion="true"] { --motion-scale: 0; }
 @media (prefers-reduced-motion: reduce) { :root:not([data-reduced-motion="false"]) { --motion-scale: 0; } }
+
+/* accent presets (Settings > Theme). Blue is the default and lives above. */
+html[data-accent="tangerine"] { --accent: #e8590c; --accent-text: #b84500; --on-accent: #ffffff; --focus: #e8590c; }
+html[data-accent="tangerine"][data-theme="dark"] { --accent: #ff8a4c; --accent-text: #ffa46f; --on-accent: #2a1203; --focus: #ff8a4c; }
+@media (prefers-color-scheme: dark) { html[data-accent="tangerine"]:not([data-theme="light"]) { --accent: #ff8a4c; --accent-text: #ffa46f; --on-accent: #2a1203; --focus: #ff8a4c; } }
+html[data-accent="green"] { --accent: #1f9d63; --accent-text: #14744a; --on-accent: #ffffff; --focus: #1f9d63; }
+html[data-accent="green"][data-theme="dark"] { --accent: #4cc38a; --accent-text: #7ad8aa; --on-accent: #06210f; --focus: #4cc38a; }
+@media (prefers-color-scheme: dark) { html[data-accent="green"]:not([data-theme="light"]) { --accent: #4cc38a; --accent-text: #7ad8aa; --on-accent: #06210f; --focus: #4cc38a; } }
+html[data-accent="violet"] { --accent: #7048e8; --accent-text: #5a36c8; --on-accent: #ffffff; --focus: #7048e8; }
+html[data-accent="violet"][data-theme="dark"] { --accent: #a38bff; --accent-text: #bfaeff; --on-accent: #150a3a; --focus: #a38bff; }
+@media (prefers-color-scheme: dark) { html[data-accent="violet"]:not([data-theme="light"]) { --accent: #a38bff; --accent-text: #bfaeff; --on-accent: #150a3a; --focus: #a38bff; } }
+html[data-accent="pink"] { --accent: #d6336c; --accent-text: #b0204f; --on-accent: #ffffff; --focus: #d6336c; }
+html[data-accent="pink"][data-theme="dark"] { --accent: #ff7aa8; --accent-text: #ff9bbf; --on-accent: #3a0a1a; --focus: #ff7aa8; }
+@media (prefers-color-scheme: dark) { html[data-accent="pink"]:not([data-theme="light"]) { --accent: #ff7aa8; --accent-text: #ff9bbf; --on-accent: #3a0a1a; --focus: #ff7aa8; } }
+html[data-accent="ink"] { --accent: #1c1b19; --accent-text: #1c1b19; --on-accent: #f4f1ec; --focus: #1c1b19; }
+html[data-accent="ink"][data-theme="dark"] { --accent: #efece6; --accent-text: #efece6; --on-accent: #141311; --focus: #efece6; }
+@media (prefers-color-scheme: dark) { html[data-accent="ink"]:not([data-theme="light"]) { --accent: #efece6; --accent-text: #efece6; --on-accent: #141311; --focus: #efece6; } }

@@ -1,5 +1,13 @@
 # Changelog
 ## [Unreleased]
+### Added (launch round)
+- Landing, tools and download pages redesigned on one grid: feature cards with real previews, tool tape, accordion FAQ, scroll-grown hero panel, readable closing panel, footer.
+- Web drops show the upload card (real read progress) and an "Open with" list. The wheel opens only in the desktop floating window.
+- Desktop: the shortcut always opens the wheel (with nothing selected it asks for a file); background options (open at login, start hidden, hide Dock icon); the edge dock is opt-in.
+- Settings: record a new wheel shortcut; accent colour presets next to light/dark/system.
+### Fixed
+- Short desktop windows squashed the sidebar search; the sidebar now scrolls.
+- Native shell uses the web fonts and solid surfaces.
 ### Changed
 - Redesign: Geist + Geist Pixel fonts, white/near-black palette with a cobalt accent, toolbox logo (mascot removed), landing rebuilt around a desktop-wallpaper demo with the real shortcut.
 - Desktop: shortcut with selected files opens a floating wheel/editor window at the cursor (Finder selection or clipboard files); incoming files no longer open the full app window.

@@ -1,15 +1,21 @@
-//! Gizmobit desktop shell. All tool logic lives in the web frontend (shared with the website);
+//! Flick desktop shell. All tool logic lives in the web frontend (shared with the website);
 //! this crate only adds what a browser cannot do: a global shortcut, a quick-launcher window,
 //! a tray icon, and native save dialogs.
 mod context;
 mod files;
 mod selection;
+mod layout;
+mod drag;
+mod haptics;
+#[cfg(target_os = "macos")]
+mod mac;
 use tauri::{
     menu::{Menu, MenuItem},
     tray::TrayIconBuilder,
     AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent,
 };
-use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+use std::sync::{atomic::{AtomicBool, Ordering}, Mutex};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 const LAUNCHER: &str = "launcher";
 
@@ -62,18 +68,25 @@ const EDITOR: &str = "editor";
 #[derive(Default)]
 pub struct EditorMode(pub std::sync::Mutex<String>);
 
+/// Monitor under the physical point (else the primary one) as (logical rect, scale factor).
+fn monitor_at(app: &AppHandle, px: f64, py: f64) -> Option<(layout::Rect, f64)> {
+    let mons = app.available_monitors().unwrap_or_default();
+    let phys: Vec<(f64, f64, f64, f64)> = mons.iter().map(|m| (m.position().x as f64, m.position().y as f64, m.size().width as f64, m.size().height as f64)).collect();
+    let m = layout::pick_monitor(px, py, &phys).and_then(|i| mons.get(i).cloned()).or_else(|| app.primary_monitor().ok().flatten())?;
+    let sf = m.scale_factor();
+    Some(((m.position().x as f64 / sf, m.position().y as f64 / sf, m.size().width as f64 / sf, m.size().height as f64 / sf), sf))
+}
+
 /// The floating wheel/editor: a transparent borderless window that appears at the cursor, with no app chrome around it.
 fn place_editor(app: &AppHandle, mode: &str) {
     let Some(w) = app.get_webview_window(EDITOR) else { return };
     let cursor = app.cursor_position().ok();
-    let mon = cursor.as_ref().and_then(|c| app.monitor_from_point(c.x, c.y).ok().flatten()).or_else(|| app.primary_monitor().ok().flatten());
-    let Some(m) = mon else { return };
-    let sf = m.scale_factor();
-    let (mx, my, mw, mh) = (m.position().x as f64 / sf, m.position().y as f64 / sf, m.size().width as f64 / sf, m.size().height as f64 / sf);
+    let Some((mon, sf)) = monitor_at(app, cursor.map_or(0.0, |c| c.x), cursor.map_or(0.0, |c| c.y)) else { return };
+    let (mx, my, mw, mh) = mon;
     let (ww, wh) = if mode == "wheel" { (460.0, 460.0) } else { (700.0_f64.min(mw - 20.0), 860.0_f64.min(mh - 40.0)) };
     let (x, y) = if mode == "wheel" {
-        let (cx, cy) = cursor.map(|c| (c.x / sf, c.y / sf)).unwrap_or((mx + mw / 2.0, my + mh / 2.0));
-        ((cx - ww / 2.0).clamp(mx, mx + mw - ww), (cy - wh / 2.0).clamp(my, my + mh - wh))
+        let (cx, cy) = cursor.map(|c| layout::to_logical(c.x, c.y, sf)).unwrap_or((mx + mw / 2.0, my + mh / 2.0));
+        layout::centred_on(cx, cy, ww, wh, mon)
     } else { (mx + (mw - ww) / 2.0, my + (mh - wh) / 2.0) };
     let _ = w.set_size(LogicalSize::new(ww, wh));
     let _ = w.set_position(LogicalPosition::new(x, y));
@@ -92,22 +105,63 @@ const DOCK: &str = "dock";
 const DOCK_TAB: (f64, f64) = (14.0, 260.0);
 const DOCK_OPEN: (f64, f64) = (460.0, 460.0);
 
+/// Where the expanded dock sits while a drag-with-Shift wheel is up (logical cursor position), else on the screen edge.
+#[derive(Default)]
+pub struct DockAnchor(pub Mutex<Option<(f64, f64)>>);
+static DOCK_ENABLED: AtomicBool = AtomicBool::new(false);   // the edge tab is opt-in (Settings); the Shift-drag wheel still borrows the window
+/// Bumped each time a drag wheel appears, so a late "mouse released" clean-up from the previous drag cannot hide a new one.
+static DRAG_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 fn place_dock(app: &AppHandle, expanded: bool) {
     let Some(w) = app.get_webview_window(DOCK) else { return };
+    let (dw, dh) = if expanded { DOCK_OPEN } else { DOCK_TAB };
+    let anchor = if expanded { *app.state::<DockAnchor>().0.lock().unwrap() } else { None };
+    let _ = w.set_size(LogicalSize::new(dw, dh));
+    if let Some((cx, cy)) = anchor {
+        let sf = app.cursor_position().ok().and_then(|c| monitor_at(app, c.x, c.y)).or_else(|| monitor_at(app, 0.0, 0.0));
+        if let Some((mon, _)) = sf { let (x, y) = layout::centred_on(cx, cy, dw, dh, mon); let _ = w.set_position(LogicalPosition::new(x, y)); return; }
+    }
     let Ok(Some(m)) = w.current_monitor().or_else(|_| app.primary_monitor()) else { return };
     let sf = m.scale_factor(); let (mw, mh) = (m.size().width as f64 / sf, m.size().height as f64 / sf);
     let (mx, my) = (m.position().x as f64 / sf, m.position().y as f64 / sf);
-    let (dw, dh) = if expanded { DOCK_OPEN } else { DOCK_TAB };
-    let _ = w.set_size(LogicalSize::new(dw, dh));
     let _ = w.set_position(LogicalPosition::new(mx + mw - dw, my + (mh - dh) / 2.0));
+}
+
+/// Drag + Shift: bring the wheel up under the cursor without stealing focus from the drag.
+pub(crate) fn begin_drag_wheel(app: &AppHandle) {
+    let Some(w) = app.get_webview_window(DOCK) else { return };
+    let Ok(c) = app.cursor_position() else { return };
+    let Some((_, sf)) = monitor_at(app, c.x, c.y) else { return };
+    *app.state::<DockAnchor>().0.lock().unwrap() = Some(layout::to_logical(c.x, c.y, sf));
+    DRAG_GEN.fetch_add(1, Ordering::SeqCst);
+    place_dock(app, true);
+    let _ = w.show();
+}
+/// The mouse was released. If the drop already ran, the dock has collapsed itself; otherwise put it away.
+pub(crate) fn end_drag_wheel(app: &AppHandle) {
+    // Waits off the watcher thread (so polling never stalls) and only acts if no newer drag wheel has appeared meanwhile.
+    let gen = DRAG_GEN.load(Ordering::SeqCst);
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(450));
+        if DRAG_GEN.load(Ordering::SeqCst) != gen { return; }
+        if app.state::<DockAnchor>().0.lock().map(|mut a| a.take().is_some()).unwrap_or(false) {
+            if DOCK_ENABLED.load(Ordering::Relaxed) { place_dock(&app, false); } else if let Some(w) = app.get_webview_window(DOCK) { let _ = w.hide(); }
+        }
+    });
 }
 
 /// The dock is a thin tab on the screen edge. Dragging a file onto it expands it into the wheel.
 #[tauri::command]
-fn dock_expand(app: AppHandle, expanded: bool) { place_dock(&app, expanded); }
+fn dock_expand(app: AppHandle, expanded: bool) {
+    if !expanded { app.state::<DockAnchor>().0.lock().unwrap().take(); }
+    place_dock(&app, expanded);
+    if !expanded && !DOCK_ENABLED.load(Ordering::Relaxed) { if let Some(w) = app.get_webview_window(DOCK) { let _ = w.hide(); } }
+}
 
 #[tauri::command]
 fn set_dock_enabled(app: AppHandle, enabled: bool) {
+    DOCK_ENABLED.store(enabled, Ordering::Relaxed);
     if let Some(w) = app.get_webview_window(DOCK) { if enabled { place_dock(&app, false); let _ = w.show(); } else { let _ = w.hide(); } }
 }
 
@@ -115,6 +169,123 @@ fn set_dock_enabled(app: AppHandle, enabled: bool) {
 fn install_context_actions(app: AppHandle) -> Result<String, String> {
     let home = app.path().home_dir().map_err(|e| e.to_string())?;
     context::install(&home, None)
+}
+
+
+// ---- trigger: shortcut, selection, permission -------------------------------------------------------------------
+/// Default: Cmd+Shift+Space (macOS) / Ctrl+Shift+Space. Neither is a system default (input-source switching is Ctrl+Space
+/// and Ctrl+Opt+Space; Spotlight is Cmd+Space). Change it in `settings.json` in the app config folder (`{"shortcut": "Alt+Shift+Space"}`),
+/// with the GIZMOBIT_SHORTCUT environment variable, or through the `set_shortcut` command.
+#[cfg(target_os = "macos")]
+const DEFAULT_SHORTCUT: &str = "Super+Shift+Space";
+#[cfg(not(target_os = "macos"))]
+const DEFAULT_SHORTCUT: &str = "Control+Shift+Space";
+
+#[derive(Default)]
+pub struct CurrentShortcut(pub Mutex<String>);
+static GRABBING: AtomicBool = AtomicBool::new(false);
+static ASKED_ACCESSIBILITY: AtomicBool = AtomicBool::new(false);
+
+fn settings_path(app: &AppHandle) -> Option<std::path::PathBuf> { app.path().app_config_dir().ok().map(|d| d.join("settings.json")) }
+
+fn read_settings(app: &AppHandle) -> serde_json::Value {
+    settings_path(app).and_then(|p| std::fs::read_to_string(p).ok()).and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_else(|| serde_json::json!({}))
+}
+/// Sets one key in settings.json without losing the others.
+fn write_setting(app: &AppHandle, key: &str, value: serde_json::Value) {
+    let mut v = read_settings(app);
+    if let Some(o) = v.as_object_mut() { o.insert(key.to_string(), value); }
+    if let Some(p) = settings_path(app) { let _ = p.parent().map(std::fs::create_dir_all); let _ = std::fs::write(p, v.to_string()); }
+}
+
+/// Background behaviour: the app already lives in the tray when its window is closed. These two options make it feel like part of the OS.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Background { hide_dock: bool, start_hidden: bool, supports_dock: bool }
+
+#[tauri::command]
+fn get_background(app: AppHandle) -> Background {
+    let v = read_settings(&app);
+    Background { hide_dock: v.get("hideDock").and_then(|x| x.as_bool()).unwrap_or(false), start_hidden: v.get("startHidden").and_then(|x| x.as_bool()).unwrap_or(false), supports_dock: cfg!(target_os = "macos") }
+}
+#[tauri::command]
+fn set_hide_dock(app: AppHandle, hidden: bool) {
+    write_setting(&app, "hideDock", serde_json::json!(hidden));
+    apply_dock_policy(&app, hidden);
+}
+#[tauri::command]
+fn set_start_hidden(app: AppHandle, hidden: bool) { write_setting(&app, "startHidden", serde_json::json!(hidden)); }
+
+/// macOS: with the Dock icon hidden Flick is a menu-bar utility (tray, shortcut and wheel only). Elsewhere this does nothing.
+fn apply_dock_policy(app: &AppHandle, hidden: bool) {
+    #[cfg(target_os = "macos")]
+    { let _ = app.set_activation_policy(if hidden { tauri::ActivationPolicy::Accessory } else { tauri::ActivationPolicy::Regular }); }
+    #[cfg(not(target_os = "macos"))]
+    { let _ = (app, hidden); }
+}
+
+fn configured_shortcut(app: &AppHandle) -> String {
+    if let Ok(v) = std::env::var("GIZMOBIT_SHORTCUT") { if v.parse::<Shortcut>().is_ok() { return v; } }
+    settings_path(app).and_then(|p| std::fs::read_to_string(p).ok()).and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+        .and_then(|v| v.get("shortcut").and_then(|s| s.as_str()).map(String::from)).filter(|s| s.parse::<Shortcut>().is_ok())
+        .unwrap_or_else(|| DEFAULT_SHORTCUT.to_string())
+}
+
+#[tauri::command]
+fn get_shortcut(app: AppHandle) -> String { app.state::<CurrentShortcut>().0.lock().unwrap().clone() }
+
+/// Change the global shortcut (e.g. "Alt+Shift+Space"). Persists to settings.json. Returns the active shortcut.
+#[tauri::command]
+fn set_shortcut(app: AppHandle, shortcut: String) -> Result<String, String> {
+    let new: Shortcut = shortcut.parse().map_err(|e| format!("That is not a valid shortcut: {e}"))?;
+    let old = app.state::<CurrentShortcut>().0.lock().unwrap().clone();
+    if let Ok(o) = old.parse::<Shortcut>() { let _ = app.global_shortcut().unregister(o); }
+    if let Err(e) = app.global_shortcut().register(new) {
+        if let Ok(o) = old.parse::<Shortcut>() { let _ = app.global_shortcut().register(o); }
+        return Err(format!("Could not use {shortcut}: {e}"));
+    }
+    *app.state::<CurrentShortcut>().0.lock().unwrap() = shortcut.clone();
+    write_setting(&app, "shortcut", serde_json::json!(shortcut));
+    Ok(shortcut)
+}
+
+/// macOS: open System Settings at Privacy > Accessibility (the frontend's "needs-permission" notice links here).
+#[tauri::command]
+fn open_permission_settings() {
+    #[cfg(target_os = "macos")] mac::open_accessibility_settings();
+}
+
+/// Grab the selection from whatever app is in front and open the wheel for it (or the launcher if nothing is selected).
+/// Runs on a worker thread, never the UI thread; a second press while one is running is ignored.
+pub(crate) fn trigger_wheel(app: &AppHandle) {
+    if GRABBING.swap(true, Ordering::SeqCst) { return; }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let result = selection::selected_files();
+        GRABBING.store(false, Ordering::SeqCst);
+        match result {
+            selection::Selection::Files(f) => files::deliver(&app, f, Some("wheel".into())),
+            // The shortcut always opens the wheel. With nothing selected (or no permission to read the selection) it opens
+            // empty and asks for a file; picking one turns it into the real wheel for that file.
+            selection::Selection::Nothing => { show_editor(&app, "wheel"); let _ = app.emit_to(EDITOR, "wheel-empty", ()); }
+            selection::Selection::NeedsPermission => {
+                #[cfg(target_os = "macos")]
+                if !ASKED_ACCESSIBILITY.swap(true, Ordering::SeqCst) { mac::request_accessibility(); }
+                show_editor(&app, "wheel");
+                let _ = app.emit_to(EDITOR, "wheel-empty", serde_json::json!({ "needsPermission": true }));
+                let _ = app.emit("needs-permission", serde_json::json!({
+                    "kind": "accessibility",
+                    "message": "Allow Flick under Privacy & Security > Accessibility so the shortcut can see the files you selected.",
+                }));
+            }
+        }
+    });
+}
+
+/// Runs before the page paints, in every window: lets CSS and the frontend tell the desktop shell apart.
+fn host_script() -> String {
+    let os = if cfg!(target_os = "macos") { "mac" } else if cfg!(target_os = "windows") { "win" } else { "linux" };
+    format!("(function(){{var set=function(){{var d=document.documentElement;d.dataset.host='desktop';d.dataset.os='{os}';}};if(document.documentElement){{set();}}else{{new MutationObserver(function(_,o){{if(document.documentElement){{set();o.disconnect();}}}}).observe(document,{{childList:true}});}}}})();")
 }
 
 pub fn run() {
@@ -126,41 +297,42 @@ pub fn run() {
         match context::install(&home, dir) { Ok(m) => { println!("{m}"); std::process::exit(0) } Err(e) => { eprintln!("{e}"); std::process::exit(1) } }
     }
 
-    // Cmd/Ctrl + Shift + Space. Fixed in the beta; see docs/DESKTOP.md.
-    let shortcut = Shortcut::new(Some(Modifiers::SUPER | Modifiers::SHIFT), Code::Space);
-    #[cfg(not(target_os = "macos"))]
-    let shortcut = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::Space);
-
     let app = tauri::Builder::default()
         .manage(files::Allowed::default())
         .manage(files::Pending::default())
         .manage(EditorMode::default())
+        .manage(DockAnchor::default())
+        .manage(CurrentShortcut::default())
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
             let (paths, action) = files::parse_args(&argv);
             if paths.is_empty() { show_main(app); } else { files::deliver(app, paths, action); }
         }))
         .plugin(tauri_plugin_deep_link::init())
+        .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--background"])))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
-                .with_handler(move |app, sc, event| {
-                    if sc == &shortcut && event.state() == ShortcutState::Pressed {
-                        // Selected files (Finder, or copied files) get the wheel at the cursor; with nothing selected the search launcher opens.
-                        let app = app.clone();
-                        std::thread::spawn(move || {
-                            let files = selection::selected_files();
-                            if files.is_empty() { toggle_launcher(&app); } else { files::deliver(&app, files, Some("wheel".into())); }
-                        });
-                    }
+                .with_handler(move |app, _sc, event| {
+                    if event.state() == ShortcutState::Pressed { trigger_wheel(app); }
                 })
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![hide_launcher, open_route, debug_report, files::take_pending, files::open_files, files::read_file, editor_layout, hide_editor, files::save_next_to, dock_expand, set_dock_enabled, install_context_actions])
+        .invoke_handler(tauri::generate_handler![hide_launcher, open_route, debug_report, files::take_pending, files::open_files, files::read_file, editor_layout, hide_editor, files::save_next_to, dock_expand, set_dock_enabled, install_context_actions, get_shortcut, set_shortcut, get_background, set_hide_dock, set_start_hidden, open_permission_settings, haptics::haptic])
         .setup(move |app| {
+            // The main window comes from tauri.conf.json (plus per-OS overrides) so the host script can run before first paint.
+            if let Some(cfg) = app.config().app.windows.iter().find(|w| w.label == "main") {
+                // Started at login (--background) or "start hidden" is on: stay in the tray, the shortcut and wheel are ready.
+                let st = read_settings(app.handle());
+                let quiet = std::env::args().any(|a| a == "--background") || st.get("startHidden").and_then(|x| x.as_bool()).unwrap_or(false);
+                WebviewWindowBuilder::from_config(app.handle(), cfg)?.initialization_script(&host_script()).visible(!quiet).build()?;
+                if st.get("hideDock").and_then(|x| x.as_bool()).unwrap_or(false) { apply_dock_policy(app.handle(), true); }
+            }
+
             // Created hidden at start so the shortcut feels instant.
             let launcher = WebviewWindowBuilder::new(app, LAUNCHER, WebviewUrl::App("launcher/".into()))
-                .title("Gizmobit quick launcher")
+                .initialization_script(&host_script())
+                .title("Flick quick launcher")
                 .inner_size(640.0, 460.0)
                 .resizable(false)
                 .decorations(false)
@@ -177,13 +349,16 @@ pub fn run() {
             });
 
             // A shortcut that is already taken by another app must not stop the app from starting.
-            if let Err(e) = app.global_shortcut().register(shortcut) {
-                eprintln!("gizmobit: could not register the launcher shortcut: {e}");
+            let sc = configured_shortcut(app.handle());
+            match sc.parse::<Shortcut>().map(|s| app.global_shortcut().register(s)) {
+                Ok(Ok(())) => { *app.state::<CurrentShortcut>().0.lock().unwrap() = sc; }
+                Ok(Err(e)) => eprintln!("gizmobit: could not register the shortcut {sc}: {e}"),
+                Err(e) => eprintln!("gizmobit: invalid shortcut {sc}: {e}"),
             }
 
             // The floating wheel/editor window, created hidden so the shortcut feels instant.
             let editor = WebviewWindowBuilder::new(app, EDITOR, WebviewUrl::App("editor/".into()))
-                .title("Gizmobit").inner_size(460.0, 460.0).resizable(false).decorations(false).transparent(true)
+                .initialization_script(&host_script()).title("Flick").inner_size(460.0, 460.0).resizable(false).decorations(false).transparent(true)
                 .always_on_top(true).skip_taskbar(true).shadow(false).visible(false).build()?;
             let ed = editor.clone(); let eh = app.handle().clone();
             editor.on_window_event(move |e| {
@@ -194,11 +369,12 @@ pub fn run() {
             // Edge dock: a thin always-on-top tab that turns into the wheel when a file is dragged onto it.
             if std::env::var("GIZMOBIT_NO_DOCK").is_err() {
                 let dock = WebviewWindowBuilder::new(app, DOCK, WebviewUrl::App("dock/".into()))
-                    .title("Gizmobit dock").inner_size(DOCK_TAB.0, DOCK_TAB.1).resizable(false).decorations(false)
-                    .always_on_top(true).skip_taskbar(true).focused(false).shadow(false).visible(true).build()?;
+                    .initialization_script(&host_script()).title("Flick dock").inner_size(DOCK_TAB.0, DOCK_TAB.1).resizable(false).decorations(false)
+                    .always_on_top(true).skip_taskbar(true).focused(false).shadow(false).visible(false).build()?;
                 let _ = dock.set_ignore_cursor_events(false);
-                place_dock(app.handle(), false);
             }
+
+            if std::env::var("GIZMOBIT_NO_DRAGWHEEL").is_err() { drag::start(app.handle().clone()); }
 
             // Files from deep links (Finder actions) and from the command line this instance was started with.
             {
@@ -222,18 +398,18 @@ pub fn run() {
                 });
             }
 
-            let show = MenuItem::with_id(app, "show", "Show Gizmobit", true, None::<&str>)?;
+            let show = MenuItem::with_id(app, "show", "Show Flick", true, None::<&str>)?;
             let quick = MenuItem::with_id(app, "launcher", "Quick launcher", true, None::<&str>)?;
             let wheelm = MenuItem::with_id(app, "wheel", "Wheel for selected files", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show, &wheelm, &quick, &quit])?;
             let mut tray = TrayIconBuilder::new()
-                .tooltip("Gizmobit")
+                .tooltip("Flick")
                 .menu(&menu)
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "show" => show_main(app),
                     "launcher" => toggle_launcher(app),
-                    "wheel" => { let app = app.clone(); std::thread::spawn(move || { let f = selection::selected_files(); if f.is_empty() { toggle_launcher(&app) } else { files::deliver(&app, f, Some("wheel".into())) } }); }
+                    "wheel" => trigger_wheel(app),
                     "quit" => app.exit(0),
                     _ => {}
                 });
@@ -257,10 +433,10 @@ pub fn run() {
             let _ = (window, event);
         })
         .build(tauri::generate_context!())
-        .expect("error while building Gizmobit");
+        .expect("error while building Flick");
 
     app.run(|handle, event| {
-        // macOS "Open with Gizmobit" / drop on the Dock icon
+        // macOS "Open with Flick" / drop on the Dock icon
         #[cfg(target_os = "macos")]
         if let tauri::RunEvent::Opened { urls } = &event {
             let paths: Vec<std::path::PathBuf> = urls.iter().filter_map(|u| files::parse_url(u.as_str()).map(|(_, p)| p)).collect();
@@ -269,4 +445,11 @@ pub fn run() {
         #[cfg(not(target_os = "macos"))]
         let _ = (handle, event);
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test] fn default_shortcut_parses() { assert!(DEFAULT_SHORTCUT.parse::<Shortcut>().is_ok()); assert!("Alt+Shift+Space".parse::<Shortcut>().is_ok()); assert!("Nonsense+".parse::<Shortcut>().is_err()); }
+    #[test] fn host_script_marks_the_shell() { let s = host_script(); assert!(s.contains("dataset.host='desktop'") && s.contains("dataset.os=")); }
 }

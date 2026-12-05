@@ -4,13 +4,15 @@ import { useEffect, useMemo, useState } from "react";
 import type { Category, ToolDefinition } from "@gizmobit/core";
 import { Sprite, PixelIcon } from "./pixel";
 import { ToolList } from "./home";
-import { CATEGORY_META, tools, toolIcon, toolsIn } from "@/lib/catalog";
-import { favoritesStore, recentStore, themeStore, motionStore, applyTheme, clearAllLocalData } from "@/lib/store";
+import { CATEGORY_META, categories, counts, tools, toolIcon, toolsIn } from "@/lib/catalog";
+import { favoritesStore, recentStore, hapticsStore, themeStore, motionStore, applyTheme, clearAllLocalData } from "@/lib/store";
 import { searchTools } from "@gizmobit/core";
 import { desktop } from "@/lib/platform";
+import { BRAND } from "@/lib/brand";
+import { BackgroundCard, ShortcutCard, ThemeCard } from "./settings-native";
 
 function Rows({ list }: { list: ToolDefinition[] }) {
-  return <div className="list">{list.map((t) => <Link key={t.id} href={`/tools/${t.id}/`} className="tool-row"><span className="ico"><PixelIcon name={toolIcon(t)} /></span><div className="grow"><div className="name"><h3>{t.name}</h3></div><p>{t.description}</p></div></Link>)}</div>;
+  return <div className="list">{list.map((t) => <Link key={t.id} href={`/tools/${t.id}/`} className="tool-row"><span className="ico" data-cat={t.category}><PixelIcon name={toolIcon(t)} /></span><div className="grow"><div className="name"><h3>{t.name}</h3></div><p>{t.description}</p></div></Link>)}</div>;
 }
 
 export function ToolIndex({ title, blurb, category }: { title: string; blurb: string; category?: Category }) {
@@ -38,6 +40,36 @@ export function ToolIndex({ title, blurb, category }: { title: string; blurb: st
   );
 }
 
+
+const Card = ({ t }: { t: ToolDefinition }) => <Link href={`/tools/${t.id}/`} className="tx-card"><span className="ico" data-cat={t.category}><PixelIcon name={toolIcon(t)} /></span><h3>{t.name}</h3><p>{t.description}</p></Link>;
+
+/** The all-tools page: big headline, one search, trust row, a strip of every tool, then tools grouped by category (layout inspired by backbencher). */
+export function AllTools() {
+  const [q, setQ] = useState(""), [cat, setCat] = useState<Category | "all">("all");
+  const found = useMemo(() => (q.trim() ? searchTools(tools, q, 100) : null), [q]);
+  const groups = useMemo(() => categories.filter((c) => (cat === "all" || cat === c) && toolsIn(c).length).map((c) => [c, [...toolsIn(c)].sort((a, b) => a.name.localeCompare(b.name))] as const), [cat]);
+  const strip = tools.map((t) => <span key={t.id}><span className="ico" data-cat={t.category}><PixelIcon name={toolIcon(t)} size={14} /></span>{t.name}</span>);
+  return (
+    <div className="page stack gap-5">
+      <header className="tx-hero">
+        <span className="pill-badge"><i />local · runs on this device</span>
+        <h1 className="pixel">{tools.length} tools. For every file.</h1>
+        <p>PDFs, images, code and data. Free, no sign-up, and nothing ever gets uploaded.</p>
+        <label className="tx-search"><PixelIcon name="search" size={20} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="What do you need to do?" aria-label="Search tools" autoComplete="off" /><span className="btn">Find a tool</span></label>
+        <div className="tx-trust"><div><b>Nothing is uploaded.</b>There is no server to send it to.</div><div><b>No sign-up, no limits.</b>Open a tool and get on with it.</div><div><b>Works offline.</b>Your device does all the work.</div></div>
+      </header>
+      {found ? (
+        <section className="tx-group" aria-live="polite"><h2>{found.length} {found.length === 1 ? "match" : "matches"}<small>for “{q}”</small></h2>
+          {found.length ? <div className="tx-grid">{found.map((t) => <Card key={t.id} t={t} />)}</div> : <div className="empty"><Sprite size={64} state="error" /><h3>No match for “{q}”</h3><p>Try “pdf”, “json” or “compress”.</p></div>}</section>
+      ) : (<>
+        <div className="tx-strip" aria-hidden="true"><div className="tx-strip-track">{strip}{strip}</div></div>
+        <div className="tx-cats" role="group" aria-label="Category"><button aria-pressed={cat === "all"} onClick={() => setCat("all")}>All<small>{tools.length}</small></button>{categories.filter((c) => counts[c]).map((c) => <button key={c} aria-pressed={cat === c} onClick={() => setCat(c)}><span className="ico" data-cat={c} style={{ width: 20, height: 20, borderRadius: 6, display: "grid", placeItems: "center" }}><PixelIcon name={CATEGORY_META[c].icon} size={12} /></span>{CATEGORY_META[c].name}<small>{counts[c]}</small></button>)}</div>
+        {groups.map(([c, list]) => <section key={c} className="tx-group"><h2>{CATEGORY_META[c].name}<small>{list.length}</small></h2><div className="tx-grid">{list.map((t) => <Card key={t.id} t={t} />)}</div></section>)}
+      </>)}
+    </div>
+  );
+}
+
 export function SavedList({ kind }: { kind: "favorites" | "recent" }) {
   const ids = (kind === "favorites" ? favoritesStore : recentStore).use();
   return (
@@ -49,33 +81,38 @@ export function SavedList({ kind }: { kind: "favorites" | "recent" }) {
 }
 
 export function Settings() {
-  const theme = themeStore.use(), motion = motionStore.use();
+  const motion = motionStore.use();
   const Seg = <T extends string>({ value, opts, set }: { value: T; opts: [T, string][]; set: (v: T) => void }) => <div className="seg" role="group">{opts.map(([v, l]) => <button key={v} aria-pressed={value === v} onClick={() => { set(v); applyTheme(); }}>{l}</button>)}</div>;
+  const haptics = hapticsStore.use();
+  const [canHaptic, setCanHaptic] = useState(false);
+  useEffect(() => { setCanHaptic((!!desktop() && /Mac/.test(navigator.platform)) || typeof navigator.vibrate === "function"); }, []);
   const [confirm, setConfirm] = useState(false), [isDesktop, setIsDesktop] = useState(false), [mac, setMac] = useState(false), [ctxMsg, setCtxMsg] = useState<string | null>(null), [dock, setDock] = useState(true);
-  useEffect(() => { try { setDock(localStorage.getItem("gb:dock:v1") !== "off"); } catch { /* default on */ } }, []);
+  useEffect(() => { try { setDock(localStorage.getItem("gb:dock:v1") === "on"); } catch { /* default off */ } }, []);
   const toggleDock = (on: boolean) => { setDock(on); try { localStorage.setItem("gb:dock:v1", on ? "on" : "off"); } catch { /* ignore */ } void desktop()?.core.invoke("set_dock_enabled", { enabled: on }); };
   const installCtx = async () => { try { setCtxMsg(await desktop()!.core.invoke<string>("install_context_actions")); } catch (e) { setCtxMsg(String(e)); } };
   useEffect(() => { setIsDesktop(!!desktop()); setMac(/Mac/.test(navigator.platform)); }, []);
   return (
     <div className="page stack gap-5">
       <header><h1 className="page-title">Settings</h1></header>
+      <ThemeCard />
       <section className="card stack gap-5">
-        <div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 600 }}>Theme</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>System follows your device.</div></div><Seg value={theme} set={(v) => themeStore.set(v)} opts={[["system", "System"], ["light", "Light"], ["dark", "Dark"]]} /></div>
-        <div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 600 }}>Motion</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Reduced motion swaps movement for simple fades.</div></div><Seg value={motion} set={(v) => motionStore.set(v)} opts={[["system", "System"], ["reduced", "Reduced"], ["full", "Full"]]} /></div>
+        <div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 500 }}>Motion</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Reduced motion swaps movement for simple fades.</div></div><Seg value={motion} set={(v) => motionStore.set(v)} opts={[["system", "System"], ["reduced", "Reduced"], ["full", "Full"]]} /></div>
       </section>
-      {isDesktop && <section className="card stack gap-3"><div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 600 }}>Quick launcher</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Opens a search box from anywhere. The shortcut is fixed in this beta.</div></div><span className="row-flex gap-2"><kbd className="kbd">{mac ? "⌘" : "Ctrl"}</kbd><kbd className="kbd">Shift</kbd><kbd className="kbd">Space</kbd></span></div></section>}
+      {isDesktop && <ShortcutCard />}
+      {isDesktop && <BackgroundCard />}
       {isDesktop && <section className="card stack gap-4">
-        <div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 600 }}>Edge dock</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>A thin tab on the right edge of your screen. Drag any file onto it and the wheel opens.</div></div><button role="switch" aria-checked={dock} className="switch" aria-label="Edge dock" onClick={() => toggleDock(!dock)} /></div>
-        <div className="row-flex between gap-4 wrap"><div style={{ maxWidth: 440 }}><div style={{ fontWeight: 600 }}>Right-click actions</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>{mac ? "Adds Compress, Convert, Crop and more to Finder’s Quick Actions menu." : "Adds entries to your file manager’s right-click menu (Windows entries come with the installer)."} Beta: not yet tested by hand.</div></div><button className="btn btn-secondary" onClick={installCtx}>Add to my file manager</button></div>
+        <div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 500 }}>Edge dock</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Off by default. A thin tab on the right edge of your screen: drag any file onto it and the wheel opens.</div></div><button role="switch" aria-checked={dock} className="switch" aria-label="Edge dock" onClick={() => toggleDock(!dock)} /></div>
+        <div className="row-flex between gap-4 wrap"><div style={{ maxWidth: 440 }}><div style={{ fontWeight: 500 }}>Right-click actions</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>{mac ? "Adds Compress, Convert, Crop and more to Finder’s Quick Actions menu." : "Adds entries to your file manager’s right-click menu (Windows entries come with the installer)."} Beta: not yet tested by hand.</div></div><button className="btn btn-secondary" onClick={installCtx}>Add to my file manager</button></div>
         {ctxMsg && <div className="notice" role="status"><span>{ctxMsg}</span></div>}
       </section>}
+      {canHaptic && <section className="card stack gap-3"><div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 500 }}>Haptic feedback</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Feels the wheel on your trackpad.</div></div><button role="switch" aria-checked={haptics} className="switch" aria-label="Haptic feedback" onClick={() => hapticsStore.set(!haptics)} /></div></section>}
       <section className="card stack gap-3">
-        <div style={{ fontWeight: 600 }}>Your data</div>
+        <div style={{ fontWeight: 500 }}>Your data</div>
         <p className="muted" style={{ fontSize: "var(--t-sm)" }}>Favorites, recent tools, saved workflows and these settings are stored in this browser only. Files you open are processed in memory and are never saved or sent anywhere.</p>
         <div><button className="btn btn-secondary" onClick={() => setConfirm(true)}>Clear local data…</button></div>
       </section>
       {confirm && <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && setConfirm(false)} style={{ alignItems: "center", paddingTop: 0 }}><div className="dialog stack gap-4" role="dialog" aria-modal="true" aria-label="Clear local data"><h2 className="section-title">Clear local data?</h2><p className="muted">This removes favorites, recent tools, saved workflows and settings from this device. It can’t be undone.</p><div className="row-flex gap-2" style={{ justifyContent: "flex-end" }}><button className="btn btn-ghost" onClick={() => setConfirm(false)}>Cancel</button><button className="btn" style={{ background: "var(--danger)", color: "#fff" }} onClick={clearAllLocalData}>Clear data</button></div></div></div>}
-      <p className="faint" style={{ fontSize: "var(--t-xs)" }}>Gizmobit beta · MIT licensed · {tools.length} tools · {Object.keys(CATEGORY_META).length} categories</p>
+      <p className="faint" style={{ fontSize: "var(--t-xs)" }}>{BRAND.name} beta · MIT licensed · {tools.length} tools · {Object.keys(CATEGORY_META).length} categories</p>
     </div>
   );
 }

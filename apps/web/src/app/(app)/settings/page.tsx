@@ -1,3 +1,5 @@
 import { Settings } from "@/components/pages";
-export const metadata = { title: "Settings" };
+import type { Metadata } from "next";
+import { BRAND } from "@/lib/brand";
+export const metadata: Metadata = { title: { absolute: `Settings | ${BRAND.name}` }, robots: { index: false, follow: false } };
 export default function Page() { return <Settings />; }

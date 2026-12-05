@@ -12,3 +12,5 @@ test-results
 playwright-report
 apps/web/out
 apps/web/public/pdfjs
+.next-*
+*.tsbuildinfo
