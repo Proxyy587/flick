@@ -32,7 +32,7 @@ Updated: 2026-12-05 by main session (owner asked to run the whole board without 
 | T-13 | Shortcut always opens the wheel (empty state asks for a file); native shell matches web | desktop | done (built; shortcut not hand-tested) | T-07 | feat/dusk-landing-dropflow |
 | T-14 | Background: open at login, start hidden, hide Dock icon, close-to-tray | desktop | done (compiles; not hand-tested) | T-07 | feat/dusk-landing-dropflow |
 | T-15 | Settings: record a new wheel shortcut; accent colour presets | fe+desktop | done | T-14 | feat/dusk-landing-dropflow |
-| T-16 | Launch: changelog, release notes, push to the owner's new repo | infra | blocked: repo name and visibility (owner) | T-15 | – |
+| T-16 | Launch: changelog, push to the owner's new repo (Proxyy587/flick, public) | infra | done | T-15 | main |
 
 Critical path: T-02 → T-05 → T-06/T-07 → T-08 → T-09. T-03 and T-04 are parallel-safe with T-02 (disjoint folders).
 
