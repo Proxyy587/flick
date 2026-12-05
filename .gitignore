@@ -1,0 +1,9 @@
+node_modules
+.next
+dist
+.turbo
+target
+*.log
+.DS_Store
+.env*
+!.env.example

@@ -1,0 +1,17 @@
+{
+  "name": "gizmobit",
+  "private": true,
+  "version": "0.0.0",
+  "packageManager": "pnpm@12.26.0",
+  "scripts": {
+    "dev": "turbo run dev --filter=@gizmobit/web",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "lint": "turbo run lint"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.0",
+    "typescript": "^5.9.0"
+  }
+}
