@@ -25,7 +25,7 @@
 .tape { transform: rotate(-2deg); margin: 0 -40px; padding: 22px 0; background: #cdd6ff; overflow: hidden; }
 :root[data-theme="dark"] .tape { background: #2a3263; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tape { background: #2a3263; } }
-.tape-track { display: flex; gap: 44px; width: max-content; animation: tape 70s linear infinite; padding-left: 44px; }
+.tape-track { display: flex; gap: 44px; width: max-content; animation: tape var(--tape-s, 320s) linear infinite; padding-left: 44px; }
 .tape[data-paused="true"] .tape-track { animation-play-state: paused; }
 @keyframes tape { to { transform: translateX(-50%); } }
 .tape-i { display: inline-flex; align-items: center; gap: 12px; font-size: clamp(22px, 2.6vw, 34px); letter-spacing: -0.03em; font-weight: 500; white-space: nowrap; color: var(--l-ink); }
@@ -76,7 +76,7 @@
 .tx-search .btn { height: 40px; border-radius: 12px; background: var(--accent); color: var(--on-accent); }
 .tx-trust { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 0; margin-top: 6px; } .tx-trust div { padding: 2px 22px; border-left: 1px solid var(--edge); text-align: left; font-size: var(--t-sm); color: var(--ink-2); } .tx-trust div:first-child { border-left: 0; } .tx-trust b { display: block; color: var(--ink); font-weight: 500; }
 .tx-strip { margin: var(--s-6) calc(var(--s-5) * -1) 0; border-block: 1px solid var(--edge); background: var(--paper); overflow: hidden; }
-.tx-strip-track { display: flex; gap: 28px; align-items: center; width: max-content; padding: 12px 0 12px 28px; animation: tape 80s linear infinite; }
+.tx-strip-track { display: flex; gap: 28px; align-items: center; width: max-content; padding: 12px 0 12px 28px; animation: tape var(--tape-s, 320s) linear infinite; }
 .tx-strip:hover .tx-strip-track { animation-play-state: paused; }
 .tx-strip span { display: inline-flex; align-items: center; gap: 10px; font-size: var(--t-md); white-space: nowrap; } .tx-strip .ico { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; }
 .tx-cats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: var(--s-6); }
@@ -112,7 +112,7 @@
 .l-tapesec { margin-top: 120px; } .l-tape-head { padding-top: 0 !important; }
 
 /* hero: taller panel, grows from 95% on the first 300px of scroll */
-.l-hero .l-panel { --p: 1; width: min(1200px, calc(100% - 40px)); margin-top: 64px; padding: 72px 72px 0; border-radius: 40px; transform-origin: 50% 0; transform: scale(calc(0.95 + 0.05 * var(--p))); will-change: transform; }
+.l-hero .l-panel { --p: 1; width: min(1200px, calc(100% - 40px)); margin-top: 64px; padding: 72px 72px 0; border-radius: 40px; transform-origin: 50% 0; transform: scale(calc(0.985 + 0.015 * var(--p))); will-change: transform; }
 .l-panel .l-demo-wrap { margin-bottom: 72px; }
 .macwin { height: 620px; }
 @media (prefers-reduced-motion: reduce) { .l-hero .l-panel { transform: none; } }
@@ -307,3 +307,15 @@ body > .seo-block { box-sizing: border-box; }
 .l-stats { background: none; border: 0; border-block: 1px solid var(--l-line); border-radius: 0; }
 .l-stats li { border-left-color: var(--l-line); }
 .l-bleed-blue { background: none; border-block: 1px solid var(--l-line); }
+
+/* pixel display type for every landing and download title, matching the hero heading */
+.landing h1, .landing h2, .landing .h2, .dl-hero h1, .dl-card h2, .dl-build h2, .dl-faq h2 { font-family: var(--font-pixel); font-weight: 500; letter-spacing: 0; line-height: 1.08; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+.landing .h2 { font-size: clamp(28px, 3.9vw, 52px); max-width: 18ch; }
+.l-feat-head .h2, .l-tape-head .h2 { font-size: clamp(30px, 4.2vw, 54px); max-width: 16ch; }
+.l-final-in .h2 { font-size: clamp(34px, 5.6vw, 78px); letter-spacing: 0; }
+.dl-hero h1 { font-size: clamp(40px, 6.6vw, 92px); letter-spacing: 0; }
+.dl-card h2 { font-size: 24px; } .dl-build h2 { font-size: clamp(24px, 2.8vw, 36px); } .landing .dl-faq .h2, .dl-faq h2 { font-size: clamp(28px, 3.6vw, 46px); max-width: 12ch; }
+
+.tx-grid > div { display: contents; }
+.tx-more { margin-top: var(--s-3); display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border: 0; border-radius: 9999px; background: var(--card); color: var(--ink); font: inherit; font-size: var(--t-sm); cursor: pointer; box-shadow: var(--shadow-card); }
+@media (hover: hover) { .tx-more:hover { background: var(--hover); } }

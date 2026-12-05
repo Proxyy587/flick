@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Category, ToolDefinition } from "@gizmobit/core";
 import { Sprite, PixelIcon } from "./pixel";
 import { ToolList } from "./home";
+import { byPopularity, popularTools } from "@/lib/popular";
 import { CATEGORY_META, categories, counts, tools, toolIcon, toolsIn } from "@/lib/catalog";
 import { favoritesStore, recentStore, hapticsStore, themeStore, motionStore, applyTheme, clearAllLocalData } from "@/lib/store";
 import { searchTools } from "@gizmobit/core";
@@ -47,8 +48,9 @@ const Card = ({ t }: { t: ToolDefinition }) => <Link href={`/tools/${t.id}/`} cl
 export function AllTools() {
   const [q, setQ] = useState(""), [cat, setCat] = useState<Category | "all">("all");
   const found = useMemo(() => (q.trim() ? searchTools(tools, q, 100) : null), [q]);
-  const groups = useMemo(() => categories.filter((c) => (cat === "all" || cat === c) && toolsIn(c).length).map((c) => [c, [...toolsIn(c)].sort((a, b) => a.name.localeCompare(b.name))] as const), [cat]);
-  const strip = tools.map((t) => <span key={t.id}><span className="ico" data-cat={t.category}><PixelIcon name={toolIcon(t)} size={14} /></span>{t.name}</span>);
+  const groups = useMemo(() => categories.filter((c) => (cat === "all" || cat === c) && toolsIn(c).length).map((c) => [c, byPopularity(toolsIn(c))] as const), [cat]);
+  const [open, setOpen] = useState<Record<string, boolean>>({}), LIMIT = 12;
+  const strip = popularTools(tools, 36).map((t) => <span key={t.id}><span className="ico" data-cat={t.category}><PixelIcon name={toolIcon(t)} size={14} /></span>{t.name}</span>);
   return (
     <div className="page stack gap-5">
       <header className="tx-hero">
@@ -62,9 +64,15 @@ export function AllTools() {
         <section className="tx-group" aria-live="polite"><h2>{found.length} {found.length === 1 ? "match" : "matches"}<small>for “{q}”</small></h2>
           {found.length ? <div className="tx-grid">{found.map((t) => <Card key={t.id} t={t} />)}</div> : <div className="empty"><Sprite size={64} state="error" /><h3>No match for “{q}”</h3><p>Try “pdf”, “json” or “compress”.</p></div>}</section>
       ) : (<>
-        <div className="tx-strip" aria-hidden="true"><div className="tx-strip-track">{strip}{strip}</div></div>
+        <div className="tx-strip" aria-hidden="true"><div className="tx-strip-track" style={{ ["--tape-s" as string]: `${36 * 22}s` }}>{strip}{strip}</div></div>
         <div className="tx-cats" role="group" aria-label="Category"><button aria-pressed={cat === "all"} onClick={() => setCat("all")}>All<small>{tools.length}</small></button>{categories.filter((c) => counts[c]).map((c) => <button key={c} aria-pressed={cat === c} onClick={() => setCat(c)}><span className="ico" data-cat={c} style={{ width: 20, height: 20, borderRadius: 6, display: "grid", placeItems: "center" }}><PixelIcon name={CATEGORY_META[c].icon} size={12} /></span>{CATEGORY_META[c].name}<small>{counts[c]}</small></button>)}</div>
-        {groups.map(([c, list]) => <section key={c} className="tx-group"><h2>{CATEGORY_META[c].name}<small>{list.length}</small></h2><div className="tx-grid">{list.map((t) => <Card key={t.id} t={t} />)}</div></section>)}
+        {groups.map(([c, list]) => {
+          const all = cat !== "all" || open[c] || list.length <= LIMIT + 3, left = list.length - LIMIT;
+          return <section key={c} className="tx-group"><h2>{CATEGORY_META[c].name}<small>{list.length}</small></h2>
+            <div className="tx-grid">{list.map((t, i) => <div key={t.id} hidden={!all && i >= LIMIT} style={{ display: !all && i >= LIMIT ? "none" : undefined }}><Card t={t} /></div>)}</div>
+            {list.length > LIMIT + 3 && cat === "all" && <button className="tx-more" aria-expanded={!!open[c]} onClick={() => setOpen((o) => ({ ...o, [c]: !o[c] }))}>{open[c] ? "Show fewer" : `Show all (${left} more)`}</button>}
+          </section>;
+        })}
       </>)}
     </div>
   );
