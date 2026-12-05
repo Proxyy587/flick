@@ -1,0 +1,61 @@
+/* Tokens. Every colour, size and duration in the app comes from here. */
+:root {
+  color-scheme: light;
+  --app: #f6f4ef; --panel: #efece5; --raised: #fbfaf7; --control: #e9e5dc; --inset: #e3dfd5; --hover: #e6e2d8;
+  --ink: #1d1a16;
+  --ink-2: color-mix(in srgb, var(--ink) 76%, transparent);
+  --ink-3: color-mix(in srgb, var(--ink) 64%, transparent);
+  --edge: color-mix(in srgb, var(--ink) 9%, transparent);
+  --tint: color-mix(in srgb, var(--ink) 6%, transparent);
+  --accent: #d9480f; --accent-text: #b13a0a; --on-accent: #ffffff; --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --ok: #1f7a54; --danger: #c52a40; --warn: #a15c00;
+  --focus: #6b6b6b;
+  --shadow-pop: 0 12px 40px rgb(30 20 10 / 0.16), 0 2px 8px rgb(30 20 10 / 0.08);
+  --scrim: rgb(20 16 12 / 0.42);
+
+  --font-ui: var(--gb-geist, ui-sans-serif), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--gb-geist-mono, ui-monospace), "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --font-pixel: var(--gb-pixel, "Courier New"), monospace;
+
+  --r-1: 6px; --r-2: 8px; --r-3: 12px; --r-4: 14px; --r-5: 16px; --r-pill: 9999px;
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 72px;
+  --t-xs: 12px; --t-sm: 13px; --t-md: 15px; --t-lg: 18px; --t-xl: 24px;
+  --sidebar: 280px;
+
+  --motion-scale: 1;
+  --d-fast: calc(100ms * var(--motion-scale)); --d-norm: calc(150ms * var(--motion-scale));
+  --d-slow: calc(200ms * var(--motion-scale)); --d-slower: calc(300ms * var(--motion-scale));
+  --e-out: cubic-bezier(0.22, 1, 0.36, 1); --e-pop: cubic-bezier(0.16, 1, 0.3, 1); --e-release: cubic-bezier(0.28, 1.4, 0.36, 1);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --app: #141312; --panel: #0f0e0d; --raised: #1d1b19; --control: #292624; --inset: #191715; --hover: #2b2825;
+  --ink: #f2efe9;
+  --ink-2: color-mix(in srgb, var(--ink) 74%, transparent);
+  --ink-3: color-mix(in srgb, var(--ink) 62%, transparent);
+  --edge: color-mix(in srgb, var(--ink) 9%, transparent);
+  --tint: color-mix(in srgb, var(--ink) 7%, transparent);
+  --accent: #ff7a2f; --accent-text: #ff9a5c; --on-accent: #1a0d03;
+  --ok: #4cc38a; --danger: #ff6b7d; --warn: #f0a63a;
+  --focus: #8a8a8a;
+  --shadow-pop: 0 16px 48px rgb(0 0 0 / 0.55);
+  --scrim: rgb(0 0 0 / 0.6);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --app: #141312; --panel: #0f0e0d; --raised: #1d1b19; --control: #292624; --inset: #191715; --hover: #2b2825;
+    --ink: #f2efe9;
+    --ink-2: color-mix(in srgb, var(--ink) 74%, transparent);
+    --ink-3: color-mix(in srgb, var(--ink) 62%, transparent);
+    --edge: color-mix(in srgb, var(--ink) 9%, transparent);
+    --tint: color-mix(in srgb, var(--ink) 7%, transparent);
+    --accent: #ff7a2f; --accent-text: #ff9a5c; --on-accent: #1a0d03;
+    --ok: #4cc38a; --danger: #ff6b7d; --warn: #f0a63a;
+    --focus: #8a8a8a;
+    --shadow-pop: 0 16px 48px rgb(0 0 0 / 0.55);
+    --scrim: rgb(0 0 0 / 0.6);
+  }
+}
+:root[data-reduced-motion="true"] { --motion-scale: 0; }
+@media (prefers-reduced-motion: reduce) { :root:not([data-reduced-motion="false"]) { --motion-scale: 0; } }

@@ -1,0 +1,203 @@
+"use client";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { FileInput, Options, OptionField, OutputFile, ToolDefinition, ToolOutput } from "@gizmobit/core";
+import { PixelIcon, Progress, Sprite } from "./pixel";
+import { DropZone } from "./dropzone";
+import { useApp } from "./app";
+import { getTool, isLive, toolIcon, toolsIn, CATEGORY_META } from "@/lib/catalog";
+import { downloadOutput, downloadZip, readFiles, takePending } from "@/lib/files";
+import { isCancel, runTool, type Run } from "@/lib/runner";
+import { favoritesStore, pushRecent, toggleFavorite } from "@/lib/store";
+import { platform } from "@/lib/platform";
+import { formatBytes } from "@/lib/format";
+
+const defaults = (t: ToolDefinition): Options => Object.fromEntries(t.options.map((f) => [f.key, f.default]));
+const textual = (n: string, ty: string) => ty.startsWith("text/") || /json|csv|xml|yaml/.test(ty) || /\.(txt|md|json|csv|tsv|yml|yaml|xml|html|css|js|ts|log|svg)$/i.test(n);
+
+export function ToolView({ id }: { id: string }) {
+  const tool = getTool(id)!;
+  const { toast } = useApp();
+  const favs = favoritesStore.use();
+  const [text, setText] = useState(""), [files, setFiles] = useState<FileInput[]>([]), [opts, setOpts] = useState<Options>(() => defaults(tool));
+  const [out, setOut] = useState<ToolOutput | null>(null), [err, setErr] = useState<string | null>(null);
+  const [running, setRunning] = useState(false), [prog, setProg] = useState(0), [progMsg, setProgMsg] = useState("");
+  const run = useRef<Run | null>(null), seq = useRef(0);
+  const takesText = tool.accepts.text === true, takesFiles = (tool.accepts.mime?.length ?? 0) > 0;
+  const needsInput = takesText || takesFiles;
+  const live = isLive(tool);
+
+  const execute = useCallback(async (t: string, f: FileInput[], o: Options) => {
+    run.current?.cancel();
+    const mine = ++seq.current;
+    setRunning(true); setErr(null); setProg(0); setProgMsg("");
+    const r = runTool(tool.id, { text: takesText ? t : undefined, files: takesFiles ? f : undefined }, o, (p, m) => { setProg(p); setProgMsg(m ?? ""); });
+    run.current = r;
+    try { const res = await r.promise; if (mine === seq.current) { setOut(res); setRunning(false); } }
+    catch (e) { if (isCancel(e)) { if (mine === seq.current) setRunning(false); return; } if (mine === seq.current) { setErr((e as Error).message); setOut(null); setRunning(false); } }
+  }, [tool.id, takesText, takesFiles]);
+
+  const addFiles = useCallback(async (list: File[], replace = false) => {
+    const { files: fs, rejected } = await readFiles(list);
+    if (rejected.length) setErr(rejected.join(". ") + ".");
+    if (!fs.length) return;
+    const first = list[0]!;
+    if (takesText && !takesFiles || (takesText && textual(first.name, first.type) && !(tool.accepts.mime ?? []).some((m) => m !== "application/json" && m !== "text/csv" && m !== "text/plain"))) {
+      setText(new TextDecoder().decode(fs[0]!.bytes.slice(0, 5_000_000))); return;
+    }
+    setFiles((cur) => (replace || tool.accepts.max === 1 ? fs.slice(0, 1) : [...cur, ...fs].slice(0, tool.accepts.max ?? 50)));
+    setOut(null);
+  }, [takesText, takesFiles, tool.accepts.max, tool.accepts.mime]);
+
+  useEffect(() => { pushRecent(tool.id); }, [tool.id]);
+  useEffect(() => {
+    const p = takePending();
+    if (p.length) {
+      const f = p[0]!;
+      if (takesText && textual(f.name, f.type) && !(tool.accepts.mime ?? []).some((m) => m === "image/png" || m === "application/pdf")) setText(new TextDecoder().decode(f.bytes.slice(0, 5_000_000)));
+      else setFiles(p.slice(0, tool.accepts.max ?? 50));
+    }
+    return () => run.current?.cancel();
+  }, [tool, takesText]);
+
+  // live tools re-run as you type; others wait for the button
+  useEffect(() => {
+    if (!live || !text.trim()) { if (live && !text.trim()) { setOut(null); setErr(null); } return; }
+    const h = setTimeout(() => execute(text, files, opts), 220);
+    return () => clearTimeout(h);
+  }, [live, text, opts, files, execute]);
+
+  const canRun = !needsInput || (takesText && text.trim() !== "") || (takesFiles && files.length > 0);
+  const trigger = () => { if (canRun && !running) execute(text, files, opts); };
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); trigger(); } };
+    window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h);
+  });
+
+  const setOpt = (k: string, v: string | number | boolean) => setOpts((o) => ({ ...o, [k]: v }));
+  const isFav = favs.includes(tool.id);
+  const related = useMemo(() => toolsIn(tool.category).filter((t) => t.id !== tool.id).slice(0, 5), [tool]);
+  const mimes = (tool.accepts.mime ?? []).map((m) => m.split("/")[1]?.toUpperCase()).filter(Boolean).join(", ");
+
+  return (
+    <div className="page stack gap-5">
+      <nav aria-label="Breadcrumb" className="faint" style={{ fontSize: "var(--t-sm)" }}><Link href={`/c/${tool.category}/`}>{CATEGORY_META[tool.category].name}</Link> / {tool.name}</nav>
+      <header className="tool-head">
+        <div className="ico"><PixelIcon name={toolIcon(tool)} size={36} /></div>
+        <div className="grow stack gap-2">
+          <h1 className="page-title">{tool.name}</h1>
+          <p className="muted">{tool.description}</p>
+          <div className="row-flex gap-2 wrap">
+            <span className={`badge ${tool.processing === "network" ? "net" : ""}`}><i />{tool.processing === "local" ? "Runs on this device" : "Uses the network"}</span>
+            {mimes && <span className="badge">{mimes}</span>}
+          </div>
+        </div>
+        <button className="icon-btn" aria-pressed={isFav} aria-label={isFav ? "Remove from favorites" : "Add to favorites"} onClick={() => { toggleFavorite(tool.id); toast(isFav ? "Removed from favorites" : "Added to favorites"); }}><PixelIcon name="star" size={24} /></button>
+      </header>
+
+      {takesText && (
+        <section className="card stack gap-3" aria-label="Input">
+          <div className="row-flex between"><span className="label">Input</span>
+            <div className="row-flex gap-2">
+              {takesFiles && <span className="faint" style={{ fontSize: "var(--t-xs)" }}>or drop a file below</span>}
+              <label className="btn btn-ghost btn-sm" style={{ cursor: "pointer" }}>Open file<input type="file" hidden onChange={async (e) => { const f = [...(e.target.files ?? [])]; if (f.length) await addFiles(f); e.target.value = ""; }} /></label>
+              {text && <button className="btn btn-ghost btn-sm" onClick={() => { setText(""); setOut(null); }}>Clear</button>}
+            </div>
+          </div>
+          <textarea className="textarea" value={text} onChange={(e) => setText(e.target.value)} placeholder={tool.id === "text-diff" ? "First text\n===\nSecond text" : "Type or paste here, or open a file"} spellCheck={false} aria-label="Input text"
+            onDrop={(e) => { e.preventDefault(); const f = [...e.dataTransfer.files]; if (f.length) addFiles(f); }} />
+        </section>
+      )}
+
+      {takesFiles && (!takesText || files.length > 0) && (
+        <section className="stack gap-3" aria-label="Files">
+          {(files.length === 0 || (tool.accepts.max ?? 1) > 1) && !takesText && <DropZone compact multiple={(tool.accepts.max ?? 1) > 1} title={files.length ? "Add more." : "Drop a file."} hint={mimes ? `${mimes}${(tool.accepts.max ?? 1) > 1 ? ` · up to ${tool.accepts.max} files` : ""}` : "Any file"} onFiles={(f) => addFiles(f)} />}
+          {files.length > 0 && (
+            <div className="stack gap-2">
+              {files.map((f, i) => (
+                <div className="filerow" key={`${f.name}-${i}`}>
+                  <PixelIcon name="file" /><span className="nm" title={f.name}>{f.name}</span><span className="sz">{formatBytes(f.size)}</span>
+                  <button className="icon-btn" aria-label={`Remove ${f.name}`} onClick={() => { setFiles(files.filter((_, j) => j !== i)); setErr(null); setOut(null); }}><PixelIcon name="x" /></button>
+                </div>
+              ))}
+              {files.length > 1 && <div className="row-flex between faint" style={{ fontSize: "var(--t-xs)" }}><span>{files.length} files</span><button className="btn btn-ghost btn-sm" onClick={() => { setFiles([]); setOut(null); setErr(null); }}>Remove all</button></div>}
+            </div>
+          )}
+        </section>
+      )}
+
+      {tool.options.length > 0 && (
+        <section className="card" aria-label="Options"><div className="options">{tool.options.map((f) => <Field key={f.key} f={f} v={opts[f.key]!} set={(v) => setOpt(f.key, v)} />)}</div></section>
+      )}
+
+      <div className="row-flex gap-3 wrap">
+        {running
+          ? <button className="btn btn-secondary" onClick={() => run.current?.cancel()}><PixelIcon name="x" size={18} />Cancel</button>
+          : <button className="btn btn-primary" disabled={!canRun} title={!canRun ? (takesFiles && !takesText ? "Add a file first" : "Add some input first") : undefined} onClick={trigger}><PixelIcon name={needsInput ? "bolt" : "play"} size={18} />{needsInput ? (live && out ? "Run again" : "Run") : "Generate"}</button>}
+        <span className="faint" style={{ fontSize: "var(--t-xs)" }}><kbd className="kbd">Ctrl</kbd> <kbd className="kbd">↵</kbd> {live && text.trim() ? "· updates as you type" : ""}</span>
+        <span className="grow" />
+        <Link className="btn btn-ghost btn-sm" href={`/workflows/?add=${tool.id}`}><PixelIcon name="flow" size={18} />Add to workflow</Link>
+      </div>
+
+      {running && !live && (
+        <div className="card stack gap-3" role="status" aria-live="polite"><div className="row-flex gap-3"><Sprite state="working" size={40} /><div className="grow"><div style={{ fontWeight: 600 }}>Working on it</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>{progMsg || "Processing on this device"}</div></div></div><Progress value={prog} /></div>
+      )}
+      {err && <div className="notice err" role="alert"><PixelIcon name="alert" /><div><div style={{ fontWeight: 600 }}>That didn’t work</div><pre>{err}</pre></div></div>}
+      {out && !err && <Result out={out} onUse={(t) => { setText(t); setOut(null); }} canUse={takesText} />}
+
+      {related.length > 0 && (
+        <section className="stack gap-3" aria-label="Related tools"><h2 className="section-title">More in {CATEGORY_META[tool.category].name}</h2>
+          <div className="list">{related.map((t) => <Link key={t.id} href={`/tools/${t.id}/`} className="tool-row"><span className="ico"><PixelIcon name={toolIcon(t)} /></span><div className="grow"><h3>{t.name}</h3><p>{t.description}</p></div></Link>)}</div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function Field({ f, v, set }: { f: OptionField; v: string | number | boolean; set: (v: string | number | boolean) => void }) {
+  const id = `opt-${f.key}`;
+  if (f.kind === "boolean") return <div className="checkrow wide"><button id={id} role="switch" aria-checked={v === true} className="switch" onClick={() => set(!(v === true))} /><label htmlFor={id} onClick={() => set(!(v === true))}>{f.label}</label></div>;
+  return (
+    <div className="field">
+      <label htmlFor={id}>{f.label}</label>
+      {f.kind === "select" ? <select id={id} className="select" value={String(v)} onChange={(e) => set(e.target.value)}>{f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+        : f.kind === "number" ? <input id={id} className="input num" type="number" inputMode="decimal" min={f.min} max={f.max} step={f.step} value={Number.isFinite(v as number) ? String(v) : ""} onChange={(e) => set(e.target.value === "" ? NaN : Number(e.target.value))} />
+        : <input id={id} className="input" type="text" value={String(v)} placeholder={"placeholder" in f ? f.placeholder : undefined} onChange={(e) => set(e.target.value)} autoComplete="off" spellCheck={false} />}
+    </div>
+  );
+}
+
+function Result({ out, onUse, canUse }: { out: ToolOutput; onUse: (t: string) => void; canUse: boolean }) {
+  const { toast } = useApp();
+  const files = out.files ?? [];
+  const urls = useMemo(() => files.map((f) => (f.mime.startsWith("image/") ? URL.createObjectURL(new Blob([f.bytes as BlobPart], { type: f.mime })) : null)), [out]);
+  useEffect(() => () => urls.forEach((u) => u && URL.revokeObjectURL(u)), [urls]);
+  const meta = Object.entries(out.meta ?? {}).filter(([k]) => k !== "swatches");
+  const swatches = typeof out.meta?.swatches === "string" ? out.meta.swatches.split(",") : [];
+  const save = async (f: OutputFile) => { try { await downloadOutput(f); } catch (e) { toast(`Could not save: ${(e as Error).message}`); } };
+  return (
+    <section className="card result stack gap-4" aria-label="Result" aria-live="polite">
+      <div className="row-flex between wrap gap-3"><h2 className="section-title">Result</h2>
+        <div className="row-flex gap-2">
+          {out.text && canUse && <button className="btn btn-ghost btn-sm" onClick={() => onUse(out.text!)}>Use as input</button>}
+          {out.text && <button className="btn btn-secondary btn-sm" onClick={async () => { await platform.copyText(out.text!); toast("Copied"); }}><PixelIcon name="copy" size={18} />Copy</button>}
+        </div>
+      </div>
+      {meta.length > 0 && <div className="meta">{meta.map(([k, v]) => <span className="chip num" key={k}>{k}: {String(v)}</span>)}</div>}
+      {swatches.length > 0 && <div className="row-flex gap-2 wrap">{swatches.map((s) => <button key={s} className="chip mono" onClick={async () => { await platform.copyText(s); toast(`Copied ${s}`); }}><i style={{ width: 14, height: 14, background: s, display: "inline-block" }} />{s}</button>)}</div>}
+      {out.text && <pre tabIndex={0}>{out.text}</pre>}
+      {files.length > 0 && (
+        <div className="stack gap-2">
+          {files.map((f, i) => (
+            <div className="filerow" key={`${f.name}-${i}`}>
+              {urls[i] ? <img className="thumb" src={urls[i]!} alt="" /> : <PixelIcon name="file" />}
+              <span className="nm" title={f.name}>{f.name}</span><span className="sz">{formatBytes(f.bytes.length)}</span>
+              <button className="btn btn-primary btn-sm" onClick={() => save(f)}><PixelIcon name="download" size={18} />Save</button>
+            </div>
+          ))}
+          {files.length > 1 && <button className="btn btn-secondary" onClick={() => downloadZip(files).catch((e) => toast(`Could not save: ${e.message}`))}><PixelIcon name="download" size={18} />Save all as ZIP</button>}
+        </div>
+      )}
+    </section>
+  );
+}
