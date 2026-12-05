@@ -2,3 +2,7 @@ packages:
   - "apps/*"
   - "packages/*"
   - "tools/*"
+onlyBuiltDependencies:
+  - esbuild
+  - sharp
+  - unrs-resolver
