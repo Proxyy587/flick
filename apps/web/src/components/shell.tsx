@@ -8,6 +8,7 @@ import { PixelIcon, Sprite } from "./pixel";
 import { CATEGORY_META, categories, counts, tools } from "@/lib/catalog";
 import { applyTheme, themeStore, motionStore } from "@/lib/store";
 import { desktop } from "@/lib/platform";
+import { runSelfTest } from "@/lib/selftest";
 
 const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -21,6 +22,8 @@ export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     // Desktop: the quick launcher asks this window to open a page.
     let un: (() => void) | undefined;
+    void desktop()?.core.invoke("debug_report", { msg: `shell mounted at ${location.pathname}` });
+    void desktop()?.event.listen("self-test", () => { void runSelfTest(); });
     void desktop()?.event.listen<string>("open-route", (e) => { if (typeof e.payload === "string" && e.payload.startsWith("/")) router.push(e.payload); }).then((f) => { un = f; });
     return () => un?.();
   }, [router]);

@@ -37,6 +37,12 @@ fn hide_launcher(app: AppHandle) {
     }
 }
 
+/// Frontend diagnostics to stderr. Used by the opt-in self-test (GIZMOBIT_SELFTEST=1); harmless otherwise.
+#[tauri::command]
+fn debug_report(msg: String) {
+    eprintln!("[frontend] {msg}");
+}
+
 /// Launcher picked something: close it, bring the main window forward, tell it where to go.
 #[tauri::command]
 fn open_route(app: AppHandle, href: String) {
@@ -67,7 +73,7 @@ pub fn run() {
                 })
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![hide_launcher, open_route])
+        .invoke_handler(tauri::generate_handler![hide_launcher, open_route, debug_report])
         .setup(move |app| {
             // Created hidden at start so the shortcut feels instant.
             let launcher = WebviewWindowBuilder::new(app, LAUNCHER, WebviewUrl::App("launcher/".into()))
@@ -90,6 +96,15 @@ pub fn run() {
             // A shortcut that is already taken by another app must not stop the app from starting.
             if let Err(e) = app.global_shortcut().register(shortcut) {
                 eprintln!("gizmobit: could not register the launcher shortcut: {e}");
+            }
+
+            // Opt-in smoke test of the real webview: the frontend runs checks and reports via debug_report.
+            if std::env::var("GIZMOBIT_SELFTEST").is_ok() {
+                let h = app.handle().clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_secs(4));
+                    let _ = h.emit_to("main", "self-test", ());
+                });
             }
 
             let show = MenuItem::with_id(app, "show", "Show Gizmobit", true, None::<&str>)?;

@@ -74,6 +74,6 @@ describe("image tools registration", () => {
   });
   it("fail with a clear message when there is no file", async () => {
     const ctx = { signal: new AbortController().signal, onProgress() {} };
-    await expect(registry.get("image-compressor")!.run({}, { quality: 70, format: "image/webp", maxWidth: 0 }, ctx)).rejects.toThrow(/Add an image/);
+    await expect(registry.get("image-compressor")!.run({}, { quality: 70, format: "auto", maxWidth: 0 }, ctx)).rejects.toThrow(/Add an image/);
   });
 });

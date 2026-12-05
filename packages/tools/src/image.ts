@@ -50,15 +50,18 @@ export const imageCompressor = defineTool({
   accepts: IMG, processing: "local", needsBrowser: true,
   options: [
     { kind: "number", key: "quality", label: "Quality (1–100)", default: 75, min: 1, max: 100 },
-    { kind: "select", key: "format", label: "Output format", default: "image/webp", options: FORMATS.slice(0, 2) },
+    { kind: "select", key: "format", label: "Output format", default: "auto", options: [{ value: "auto", label: "Auto (WebP, or JPEG where WebP can't be saved)" }, { value: "image/jpeg", label: "JPEG" }, { value: "image/webp", label: "WebP" }] },
     { kind: "number", key: "maxWidth", label: "Max width (0 = keep)", default: 0, min: 0 },
   ],
   async run(input, o, ctx) {
-    const q = Math.min(100, Math.max(1, optN(o, "quality"))) / 100, mime = optS(o, "format");
+    const q = Math.min(100, Math.max(1, optN(o, "quality"))) / 100, want = optS(o, "format");
     let before = 0, after = 0;
     const r = await each(input, ctx, async (f, bmp) => {
       const mw = optN(o, "maxWidth"), [w, h] = mw > 0 && bmp.width > mw ? calcResize(bmp.width, bmp.height, { mode: "fit", width: mw }) : [bmp.width, bmp.height];
-      const bytes = await encode(draw(bmp, w, h, mime === "image/jpeg" ? "#ffffff" : undefined), mime, q);
+      // "auto": WebP where the engine can write it (Chromium, Firefox), otherwise JPEG on a white background (WebKit/Safari/macOS app).
+      let mime = want === "auto" ? "image/webp" : want, bytes: Uint8Array;
+      try { bytes = await encode(draw(bmp, w, h, mime === "image/jpeg" ? "#ffffff" : undefined), mime, q); }
+      catch (e) { if (want !== "auto") throw e; mime = "image/jpeg"; bytes = await encode(draw(bmp, w, h, "#ffffff"), mime, q); }
       const keep = bytes.length >= f.size && w === bmp.width && f.type === mime; // never return a bigger file
       before += f.size; after += keep ? f.size : bytes.length;
       return { name: `${stem(f.name)}-compressed.${EXT[mime]}`, mime, bytes: keep ? f.bytes : bytes };
