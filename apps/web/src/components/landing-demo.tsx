@@ -48,7 +48,7 @@ export function MacDemo() {
   const [menu, setMenu] = useState<{ x: number; y: number; id: string } | null>(null), [mac, setMac] = useState(true), [wsize, setWsize] = useState(340);
   const body = useRef<HTMLDivElement>(null), refs = useRef<Record<string, HTMLButtonElement | null>>({}), busy = useRef(false);
   useEffect(() => { setMac(/Mac/.test(navigator.platform)); }, []);
-  useEffect(() => { if (samples && !entries.length) setEntries(samples.map((s) => toEntry(s.file, s.thumb))); }, [samples, entries.length]);
+  useEffect(() => { if (samples && !entries.length) { const made = samples.map((s) => toEntry(s.file, s.thumb)); setEntries(made); if (made[0]) setSel(made[0].id); } }, [samples, entries.length]);
 
   const spec = useMemo(() => {
     const e = entries.find((x) => x.id === wheel?.id); if (!e) return null;
@@ -146,6 +146,14 @@ export function MacDemo() {
             </div>
           )}
         </div>
+        <aside className="mac-pane" aria-label="Preview">
+          {selected ? (<>
+            <div className="pane-art">{selected.thumb ? <img src={selected.thumb} alt="" /> : <FileGlyph e={selected} />}</div>
+            <b className="mono pane-name">{selected.file.name}</b>
+            <dl><div><dt>Kind</dt><dd>{selected.kind}</dd></div><div><dt>Size</dt><dd>{formatBytes(selected.file.size)}</dd></div></dl>
+            <p className="pane-hint">Press <kbd>⌘</kbd><kbd>⇧</kbd><kbd>space</kbd> for the ring of moves.</p>
+          </>) : <p className="pane-empty">Select a file to preview it.</p>}
+        </aside>
       </div>
       <div className="mac-status" aria-live="polite">{note ?? (selected ? `${selected.file.name} selected` : `${entries.length} items`)}</div>
       <div className="mac-keys" aria-label="Shortcut">

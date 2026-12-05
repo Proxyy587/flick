@@ -162,12 +162,10 @@ export function Landing() {
           <p className="l-sub">Select a file, press a shortcut, and a ring of moves opens under your cursor. Nothing is uploaded.</p>
           <div className="l-cta"><Download os={os} mac={mac} /><Link className="l-quiet" href="/home/">Open on the web</Link></div>
         </div>
+        <div className="l-demo-wrap"><MacDemo /></div>
       </section>
 
-      <Reveal as="section" className="l-sec l-demo" aria-label="Demo">
-        <h2 className="h2">Try it right here.</h2>
-        <p className="l-p">Select a file, then press <Keys mac={mac} /> or double-click it. It runs the real tools.</p>
-        <div className="l-card-demo"><MacDemo /></div>
+      <Reveal as="section" className="l-sec l-trustsec" aria-label="Why it is safe">
         <ul className="l-trust">{TRUST.map(([t, d]) => <li key={t}><PixelIcon name="check" size={14} /><div><b>{t}</b><span>{d}</span></div></li>)}</ul>
       </Reveal>
 
