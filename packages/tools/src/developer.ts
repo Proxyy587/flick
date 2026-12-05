@@ -1,0 +1,315 @@
+import { ToolError } from "@gizmobit/core";
+import YAML from "yaml";
+import { base64ToBytes, bytesToBase64, defineTool, getText, needText, optB, optS, optN, toHex } from "./util";
+
+export function parseCsv(src: string, delim = ","): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [], cell = "", q = false;
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i]!;
+    if (q) {
+      if (c === '"') { if (src[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+      else cell += c;
+    } else if (c === '"' && cell === "") q = true;
+    else if (c === delim) { row.push(cell); cell = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && src[i + 1] === "\n") i++;
+      row.push(cell); rows.push(row); row = []; cell = "";
+    } else cell += c;
+  }
+  if (q) throw new ToolError("A quoted value is never closed. Check for a missing \" in the data.");
+  if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter((r) => !(r.length === 1 && r[0] === ""));
+}
+export const csvCell = (v: unknown, d: string) => {
+  const s = v == null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v);
+  return /["\n\r]/.test(s) || s.includes(d) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+const sortKeys = (v: unknown): unknown =>
+  Array.isArray(v) ? v.map(sortKeys)
+  : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)).map(([k, x]) => [k, sortKeys(x)]))
+  : v;
+const parseJson = (s: string) => {
+  try { return JSON.parse(s); } catch (e) { throw new ToolError(`Not valid JSON: ${(e as Error).message}`); }
+};
+
+export const jsonFormatter = defineTool({
+  id: "json-formatter", name: "JSON Formatter", category: "developer",
+  description: "Format, minify and validate JSON.", keywords: ["json", "pretty", "beautify", "minify", "validate", "lint"],
+  accepts: { text: true, mime: ["application/json"] }, processing: "local",
+  options: [
+    { kind: "select", key: "mode", label: "Action", default: "format", options: [{ value: "format", label: "Format" }, { value: "minify", label: "Minify" }, { value: "validate", label: "Validate only" }] },
+    { kind: "select", key: "indent", label: "Indent", default: "2", options: [{ value: "2", label: "2 spaces" }, { value: "4", label: "4 spaces" }, { value: "tab", label: "Tab" }] },
+    { kind: "boolean", key: "sort", label: "Sort keys", default: false },
+  ],
+  async run(input, o) {
+    const src = needText(input, "some JSON");
+    let v = parseJson(src);
+    if (optB(o, "sort")) v = sortKeys(v);
+    const mode = optS(o, "mode");
+    const kind = Array.isArray(v) ? `array of ${v.length}` : v && typeof v === "object" ? `object with ${Object.keys(v).length} keys` : typeof v;
+    if (mode === "validate") return { text: "Valid JSON.", meta: { type: kind } as Record<string, string | number> };
+    const indent = optS(o, "indent") === "tab" ? "\t" : Number(optS(o, "indent"));
+    const text = mode === "minify" ? JSON.stringify(v) : JSON.stringify(v, null, indent);
+    return { text, meta: { type: kind, size: `${text.length} chars` } as Record<string, string | number> };
+  },
+});
+
+export const jsonToCsv = defineTool({
+  id: "json-to-csv", name: "JSON to CSV", category: "data", alsoIn: ["developer"],
+  description: "Turn a JSON array of objects into CSV.", keywords: ["convert", "spreadsheet", "table", "excel"],
+  accepts: { text: true, mime: ["application/json"] }, processing: "local",
+  options: [{ kind: "select", key: "delimiter", label: "Delimiter", default: ",", options: [{ value: ",", label: "Comma" }, { value: ";", label: "Semicolon" }, { value: "\t", label: "Tab" }] }],
+  async run(input, o) {
+    let v = parseJson(needText(input, "some JSON"));
+    if (!Array.isArray(v)) v = [v];
+    const rows = v as Record<string, unknown>[];
+    if (rows.some((r) => r === null || typeof r !== "object" || Array.isArray(r))) throw new ToolError("Expected an array of objects, like [{\"a\":1}].");
+    const cols = [...new Set(rows.flatMap((r) => Object.keys(r)))];
+    const d = optS(o, "delimiter");
+    const text = [cols.map((c) => csvCell(c, d)).join(d), ...rows.map((r) => cols.map((c) => csvCell(r[c], d)).join(d))].join("\n");
+    return { text, meta: { rows: rows.length, columns: cols.length } };
+  },
+});
+
+export const csvToJson = defineTool({
+  id: "csv-to-json", name: "CSV to JSON", category: "data", alsoIn: ["developer"],
+  description: "Turn CSV rows into a JSON array.", keywords: ["convert", "spreadsheet", "table", "parse"],
+  accepts: { text: true, mime: ["text/csv"] }, processing: "local",
+  options: [
+    { kind: "select", key: "delimiter", label: "Delimiter", default: ",", options: [{ value: ",", label: "Comma" }, { value: ";", label: "Semicolon" }, { value: "\t", label: "Tab" }] },
+    { kind: "boolean", key: "header", label: "First row is a header", default: true },
+  ],
+  async run(input, o) {
+    const rows = parseCsv(needText(input, "some CSV"), optS(o, "delimiter"));
+    if (!rows.length) throw new ToolError("No rows found.");
+    const out = optB(o, "header")
+      ? rows.slice(1).map((r) => Object.fromEntries(rows[0]!.map((h, i) => [h, r[i] ?? ""])))
+      : rows;
+    return { text: JSON.stringify(out, null, 2), meta: { rows: out.length } };
+  },
+});
+
+export const base64 = defineTool({
+  id: "base64", name: "Base64 Encode / Decode", category: "developer",
+  description: "Encode text to Base64 or decode it back. UTF-8 safe.", keywords: ["base64", "encode", "decode", "atob", "btoa"],
+  accepts: { text: true }, processing: "local",
+  options: [
+    { kind: "select", key: "mode", label: "Action", default: "encode", options: [{ value: "encode", label: "Encode" }, { value: "decode", label: "Decode" }] },
+    { kind: "boolean", key: "urlsafe", label: "URL-safe alphabet", default: false },
+  ],
+  async run(input, o) {
+    const src = getText(input);
+    if (!src) throw new ToolError("Add some text first.");
+    const url = optB(o, "urlsafe");
+    if (optS(o, "mode") === "encode") {
+      let t = bytesToBase64(new TextEncoder().encode(src));
+      if (url) t = t.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      return { text: t, meta: { length: t.length } };
+    }
+    try {
+      let s = src.trim().replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+      while (s.length % 4) s += "=";
+      return { text: new TextDecoder("utf-8", { fatal: true }).decode(base64ToBytes(s)) };
+    } catch {
+      throw new ToolError("That is not valid Base64 text. Check for missing or extra characters.");
+    }
+  },
+});
+
+export const urlEncoder = defineTool({
+  id: "url-encoder", name: "URL Encode / Decode", category: "developer",
+  description: "Percent-encode or decode URLs and query values.", keywords: ["url", "uri", "percent", "encode", "decode", "query"],
+  accepts: { text: true }, processing: "local",
+  options: [
+    { kind: "select", key: "mode", label: "Action", default: "encode", options: [{ value: "encode", label: "Encode" }, { value: "decode", label: "Decode" }] },
+    { kind: "select", key: "scope", label: "Scope", default: "component", options: [{ value: "component", label: "Value (encodeURIComponent)" }, { value: "full", label: "Whole URL (encodeURI)" }] },
+  ],
+  async run(input, o) {
+    const s = needText(input);
+    const full = optS(o, "scope") === "full";
+    try {
+      return { text: optS(o, "mode") === "encode" ? (full ? encodeURI(s) : encodeURIComponent(s)) : (full ? decodeURI(s) : decodeURIComponent(s)) };
+    } catch { throw new ToolError("This text has a broken % sequence and cannot be decoded."); }
+  },
+});
+
+const NAMED: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", copy: "©", reg: "®", hellip: "…", mdash: "—", ndash: "–", trade: "™", euro: "€", pound: "£" };
+export const htmlEntities = defineTool({
+  id: "html-entities", name: "HTML Entities", category: "developer", alsoIn: ["text"],
+  description: "Escape or unescape HTML entities.", keywords: ["html", "escape", "unescape", "entities", "amp", "encode"],
+  accepts: { text: true }, processing: "local",
+  options: [
+    { kind: "select", key: "mode", label: "Action", default: "encode", options: [{ value: "encode", label: "Encode" }, { value: "decode", label: "Decode" }] },
+    { kind: "boolean", key: "nonAscii", label: "Also encode non-ASCII", default: false },
+  ],
+  async run(input, o) {
+    const s = getText(input);
+    if (!s) throw new ToolError("Add some text first.");
+    if (optS(o, "mode") === "encode") {
+      let t = s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      if (optB(o, "nonAscii")) t = [...t].map((c) => (c.codePointAt(0)! > 127 ? `&#${c.codePointAt(0)};` : c)).join("");
+      return { text: t };
+    }
+    return { text: s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {
+      if (e[0] === "#") { const n = e[1]!.toLowerCase() === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10); return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : m; }
+      return NAMED[e.toLowerCase()] ?? m;
+    }) };
+  },
+});
+
+export const uuidGenerator = defineTool({
+  id: "uuid-generator", name: "UUID Generator", category: "developer", alsoIn: ["security"],
+  description: "Generate random v4 or time-ordered v7 UUIDs.", keywords: ["uuid", "guid", "random", "id", "v4", "v7"],
+  accepts: {}, processing: "local",
+  options: [
+    { kind: "number", key: "count", label: "How many", default: 5, min: 1, max: 100 },
+    { kind: "select", key: "version", label: "Version", default: "4", options: [{ value: "4", label: "v4 (random)" }, { value: "7", label: "v7 (time-ordered)" }] },
+    { kind: "boolean", key: "upper", label: "Uppercase", default: false },
+    { kind: "boolean", key: "hyphens", label: "Hyphens", default: true },
+  ],
+  async run(_i, o) {
+    const n = Math.min(100, Math.max(1, Math.floor(optN(o, "count"))));
+    const out: string[] = [];
+    for (let i = 0; i < n; i++) {
+      const b = crypto.getRandomValues(new Uint8Array(16));
+      if (optS(o, "version") === "7") {
+        const t = BigInt(Date.now());
+        for (let k = 0; k < 6; k++) b[k] = Number((t >> BigInt(8 * (5 - k))) & 0xffn);
+        b[6] = (b[6]! & 0x0f) | 0x70;
+      } else b[6] = (b[6]! & 0x0f) | 0x40;
+      b[8] = (b[8]! & 0x3f) | 0x80;
+      const h = toHex(b);
+      let u = `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+      if (!optB(o, "hyphens")) u = u.replace(/-/g, "");
+      out.push(optB(o, "upper") ? u.toUpperCase() : u);
+    }
+    return { text: out.join("\n"), meta: { count: n } };
+  },
+});
+
+export const hashGenerator = defineTool({
+  id: "hash-generator", name: "Hash Generator", category: "security", alsoIn: ["developer"],
+  description: "SHA-1, SHA-256, SHA-384 and SHA-512 hashes of text.", keywords: ["hash", "sha", "sha256", "checksum", "digest"],
+  accepts: { text: true }, processing: "local",
+  options: [{ kind: "boolean", key: "upper", label: "Uppercase hex", default: false }],
+  async run(input, o) {
+    const data = new TextEncoder().encode(getText(input));
+    const lines: string[] = [];
+    for (const a of ["SHA-1", "SHA-256", "SHA-384", "SHA-512"]) {
+      const h = toHex(new Uint8Array(await crypto.subtle.digest(a, data)));
+      lines.push(`${a.padEnd(8)} ${optB(o, "upper") ? h.toUpperCase() : h}`);
+    }
+    return { text: lines.join("\n"), meta: { bytes: data.length } };
+  },
+});
+
+const b64url = (s: string) => {
+  let t = s.replace(/-/g, "+").replace(/_/g, "/");
+  while (t.length % 4) t += "=";
+  return new TextDecoder().decode(base64ToBytes(t));
+};
+export const jwtDecoder = defineTool({
+  id: "jwt-decoder", name: "JWT Decoder", category: "developer", alsoIn: ["security"],
+  description: "Read the header and payload of a JSON Web Token. Does not verify the signature.", keywords: ["jwt", "token", "bearer", "claims", "auth"],
+  accepts: { text: true }, processing: "local", options: [],
+  async run(input) {
+    const parts = needText(input, "a token").trim().replace(/^Bearer\s+/i, "").split(".");
+    if (parts.length !== 3) throw new ToolError("A JWT has three parts separated by dots.");
+    try {
+      const header = JSON.parse(b64url(parts[0]!)), payload = JSON.parse(b64url(parts[1]!));
+      const meta: Record<string, string | number> = { alg: String(header.alg ?? "?"), signature: "not verified" };
+      for (const k of ["iat", "nbf", "exp"] as const)
+        if (typeof payload[k] === "number") meta[k] = new Date(payload[k] * 1000).toISOString();
+      if (typeof payload.exp === "number") meta.expired = payload.exp * 1000 < Date.now() ? "yes" : "no";
+      return { text: `// header\n${JSON.stringify(header, null, 2)}\n\n// payload\n${JSON.stringify(payload, null, 2)}`, meta };
+    } catch { throw new ToolError("The header or payload is not valid Base64URL JSON."); }
+  },
+});
+
+export const regexTester = defineTool({
+  id: "regex-tester", name: "Regex Tester", category: "developer", alsoIn: ["text"],
+  description: "Test a JavaScript regular expression and list every match with its groups.", keywords: ["regex", "regexp", "pattern", "match", "capture"],
+  accepts: { text: true }, processing: "local",
+  options: [
+    { kind: "text", key: "pattern", label: "Pattern", default: "", placeholder: "(\\w+)@(\\w+)\\.com" },
+    { kind: "text", key: "flags", label: "Flags", default: "g", placeholder: "gimsu" },
+  ],
+  async run(input, o) {
+    const src = getText(input);
+    const pattern = optS(o, "pattern");
+    if (!pattern) throw new ToolError("Enter a pattern first.");
+    if (src.length > 1_000_000) throw new ToolError("Text is over 1 MB. Regex testing is limited to keep the app responsive.");
+    let re: RegExp;
+    try { re = new RegExp(pattern, [...new Set(optS(o, "flags"))].join("").replace(/[^dgimsuvy]/g, "")); }
+    catch (e) { throw new ToolError(`Invalid pattern: ${(e as Error).message}`); }
+    const flagsG = re.global ? re : new RegExp(re.source, re.flags + "g");
+    const lines: string[] = []; let n = 0;
+    for (const m of src.matchAll(flagsG)) {
+      n++;
+      if (n <= 500) lines.push(`#${n} @${m.index}  ${JSON.stringify(m[0])}${m.length > 1 ? "  groups: " + JSON.stringify(m.slice(1)) : ""}`);
+      if (m[0] === "") flagsG.lastIndex++;
+    }
+    return { text: n ? lines.join("\n") + (n > 500 ? `\n… ${n - 500} more` : "") : "No matches.", meta: { matches: n } };
+  },
+});
+
+export const timestampConverter = defineTool({
+  id: "timestamp-converter", name: "Timestamp Converter", category: "developer", alsoIn: ["utilities"],
+  description: "Convert between Unix timestamps and readable dates.", keywords: ["unix", "epoch", "time", "date", "iso", "timestamp"],
+  accepts: { text: true }, processing: "local", options: [],
+  async run(input) {
+    const s = (getText(input).trim() || String(Math.floor(Date.now() / 1000)));
+    let d: Date;
+    if (/^-?\d+(\.\d+)?$/.test(s)) { const n = Number(s); d = new Date(Math.abs(n) < 1e11 ? n * 1000 : n); }
+    else d = new Date(s);
+    if (Number.isNaN(d.getTime())) throw new ToolError("Could not read that as a Unix time or a date. Try 1700000000 or 2024-05-01T12:00:00Z.");
+    return { text: [`Seconds       ${Math.floor(d.getTime() / 1000)}`, `Milliseconds  ${d.getTime()}`, `ISO 8601      ${d.toISOString()}`, `UTC           ${d.toUTCString()}`, `Local         ${d.toString()}`].join("\n") };
+  },
+});
+
+export function lineDiff(a: string[], b: string[]): string[] {
+  const n = a.length, m = b.length, w = m + 1;
+  const dp = new Uint32Array((n + 1) * w);
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
+    dp[i * w + j] = a[i] === b[j] ? dp[(i + 1) * w + j + 1]! + 1 : Math.max(dp[(i + 1) * w + j]!, dp[i * w + j + 1]!);
+  const out: string[] = []; let i = 0, j = 0;
+  while (i < n && j < m) {
+    if (a[i] === b[j]) { out.push("  " + a[i]); i++; j++; }
+    else if (dp[(i + 1) * w + j]! >= dp[i * w + j + 1]!) out.push("- " + a[i++]);
+    else out.push("+ " + b[j++]);
+  }
+  while (i < n) out.push("- " + a[i++]);
+  while (j < m) out.push("+ " + b[j++]);
+  return out;
+}
+export const textDiff = defineTool({
+  id: "text-diff", name: "Text Diff", category: "developer", alsoIn: ["text"],
+  description: "Compare two texts line by line. Separate them with a line containing only ===.", keywords: ["diff", "compare", "difference", "changes"],
+  accepts: { text: true }, processing: "local",
+  options: [{ kind: "boolean", key: "ignoreSpace", label: "Ignore trailing spaces", default: false }],
+  async run(input, o) {
+    const parts = getText(input).split(/\r?\n===\r?\n/);
+    if (parts.length !== 2) throw new ToolError("Put the two texts in the box with a line containing only === between them.");
+    const prep = (s: string) => s.split(/\r?\n/).map((l) => (optB(o, "ignoreSpace") ? l.trimEnd() : l));
+    const a = prep(parts[0]!), b = prep(parts[1]!);
+    if (a.length * b.length > 25_000_000) throw new ToolError("These texts are too large to compare. Try fewer than 5000 lines each.");
+    const d = lineDiff(a, b);
+    return { text: d.join("\n"), meta: { added: d.filter((l) => l.startsWith("+ ")).length, removed: d.filter((l) => l.startsWith("- ")).length } };
+  },
+});
+
+export const yamlJson = defineTool({
+  id: "yaml-json", name: "YAML ⇄ JSON", category: "developer", alsoIn: ["data"],
+  description: "Convert YAML to JSON or JSON to YAML.", keywords: ["yaml", "yml", "json", "convert", "config"],
+  accepts: { text: true }, processing: "local",
+  options: [{ kind: "select", key: "mode", label: "Direction", default: "y2j", options: [{ value: "y2j", label: "YAML → JSON" }, { value: "j2y", label: "JSON → YAML" }] }],
+  async run(input, o) {
+    const s = needText(input);
+    try {
+      return { text: optS(o, "mode") === "y2j" ? JSON.stringify(YAML.parse(s), null, 2) : YAML.stringify(JSON.parse(s)).trimEnd() };
+    } catch (e) { throw new ToolError(`Could not convert: ${(e as Error).message.split("\n")[0]}`); }
+  },
+});
+
+export const developerTools = [jsonFormatter, jsonToCsv, csvToJson, base64, urlEncoder, htmlEntities, uuidGenerator, hashGenerator, jwtDecoder, regexTester, timestampConverter, textDiff, yamlJson];
