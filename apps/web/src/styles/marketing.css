@@ -300,3 +300,6 @@ body > .seo-block { box-sizing: border-box; }
   .landing .fcard { padding: 24px 18px; } .landing .l-how-card:not(.l-bleed-blue *) { padding: 24px 18px; } .l-final-in { padding: 80px 20px; }
   .l-bleed-blue .l-wheel { padding: 20px; }
 }
+
+/* live hero dither (dithercn engine) sits under the demo window */
+.l-dither-fill { position: absolute; inset: 0; z-index: 0; pointer-events: none; }

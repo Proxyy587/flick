@@ -2,6 +2,7 @@
    Theme: warm paper (light) and warm charcoal (dark). Ink black for primary actions, one signal blue for focus, selection and progress. */
 :root {
   color-scheme: light;
+  --primary: var(--ink); --background: var(--app);   /* names the dithercn tokens read */
   --app: #f4f1ec;          /* page */
   --card: #ffffff;         /* cards */
   --panel: #eeeae3;        /* sidebar, quiet bars */
