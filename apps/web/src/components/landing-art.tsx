@@ -109,3 +109,18 @@ export function PixelRule() {
   }, []);
   return <canvas ref={ref} className="l-rule" aria-hidden="true" />;
 }
+
+/** Pixels that rise from the bottom edge and thin out upward (ordered by a hash, drawn once). Colour comes from the element's CSS colour. */
+export function PixelField() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = ref.current; if (!c) return; let last = 0;
+    const draw = () => {
+      const w = c.clientWidth, h = c.clientHeight; if (!w || !h || w === last) return; last = w; const cell = 8, cols = Math.ceil(w / cell), rows = Math.ceil(h / cell); c.width = cols; c.height = rows;
+      const g = c.getContext("2d"); if (!g) return; g.clearRect(0, 0, cols, rows); g.fillStyle = getComputedStyle(c).color;
+      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { const up = (y + 1) / rows, mid = 1 - Math.abs(x / cols - 0.5) * 1.1, d = up ** 2.2 * mid; if (hash(x * 5.3 + y * 77.9) < d * 0.9) g.fillRect(x, y, 1, 1); }
+    };
+    draw(); const ro = new ResizeObserver(draw); ro.observe(c); return () => ro.disconnect();
+  }, []);
+  return <canvas ref={ref} className="spec-field" aria-hidden="true" />;
+}

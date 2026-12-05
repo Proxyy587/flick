@@ -8,6 +8,7 @@ import { LogoMark } from "./logo";
 import { PixelRule, Scene } from "./landing-art";
 import { MacDemo, useSamples } from "./landing-demo";
 import { Reveal } from "./reveal";
+import { SpecSheet } from "./spec-sheet";
 import { DownloadSplit, FinalCta, OS, ScrollPanel, SiteFooter, SiteNav, repo, useOs, type Os } from "./marketing";
 import { applyTheme } from "@/lib/store";
 import { categories, tools, toolIcon } from "@/lib/catalog";
@@ -127,17 +128,6 @@ function Tape() {
   );
 }
 
-function Closing() {
-  return (
-    <Reveal as="section" className="l-sec" id="privacy">
-      <div className="l-feat-grid" style={{ marginTop: 0 }}>
-        <article className="fcard l-plain"><h3>stays on your device.</h3><p>no uploads, no account, no tracking. files you drop are processed here and never leave your machine. every tool says whether it runs locally.</p></article>
-        <article className="fcard l-plain"><h3>open source.</h3><p>MIT licensed. read it, change it, add a tool.{repo && <> <Link className="ul" href={repo}>view the source</Link></>}</p></article>
-      </div>
-    </Reveal>
-  );
-}
-
 const TRUST = [["Runs on your device", "Files are processed locally. Nothing is uploaded."], ["No account", "Open it and go. No sign-up, no email."], ["Open source", "MIT licensed, so you can check every claim."]] as const;
 
 export function Landing() {
@@ -170,7 +160,7 @@ export function Landing() {
       <Features />
       <Tape />
       <Managers mac={mac} />
-      <Closing />
+      <SpecSheet />
 
       <FinalCta><h2 className="h2">flick your first file.</h2><p>it could be working in two minutes. free on your own device.</p><div className="l-cta"><DownloadSplit os={os} /><Link className="l-btn l-btn-white-soft" href="/home/">open on the web</Link></div></FinalCta>
       <SiteFooter />
