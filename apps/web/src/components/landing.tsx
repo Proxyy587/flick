@@ -5,7 +5,7 @@ import type { FileInput, Options, ToolOutput } from "@gizmobit/core";
 import { PixelIcon } from "./pixel";
 import { Wheel } from "./wheel";
 import { LogoMark } from "./logo";
-import { PixelField, PixelRule, Scene } from "./landing-art";
+import { Scene } from "./landing-art";
 import { MacDemo, useSamples } from "./landing-demo";
 import { Reveal } from "./reveal";
 import { DownloadSplit, Eyebrow, FinalCta, OS, ScrollPanel, SiteFooter, SiteNav, repo, useOs, type Os } from "./marketing";
@@ -150,19 +150,16 @@ export function Landing() {
           <div className="l-cta"><DownloadSplit os={os} />{repo ? <Link className="l-btn l-btn-soft" href={repo}>star on github</Link> : <Link className="l-btn l-btn-soft" href="/home/">open on the web</Link>}</div>
           <p className="l-note">free and open source. nothing is uploaded.</p>
         </div>
-        <div className="l-panel-wrap"><div className="l-hero-field" aria-hidden="true"><PixelField /></div><ScrollPanel><Scene kind="sky" /><div className="l-demo-wrap"><MacDemo /></div></ScrollPanel></div>
+        <div className="l-panel-wrap"><ScrollPanel><Scene kind="sky" /><div className="l-demo-wrap"><MacDemo /></div></ScrollPanel></div>
       </section>
 
-      <PixelRule />
       <Reveal as="section" className="l-sec l-trustsec" id="privacy" aria-label="Why it is safe">
         <ul className="l-stats">{STATS.map(([big, t, d]) => <li key={t}><span className="pixel">{big}</span><b className="mono">{t}</b><small>{d}</small></li>)}</ul>
       </Reveal>
 
       <HowItWorks mac={mac} />
-      <PixelRule />
       <Features />
       <Tape />
-      <PixelRule />
       <Managers mac={mac} />
 
       <FinalCta><h2 className="h2">flick your first file.</h2><p>it could be working in two minutes. free on your own device.</p><div className="l-cta"><DownloadSplit os={os} /><Link className="l-btn l-btn-white-soft" href="/home/">open on the web</Link></div></FinalCta>

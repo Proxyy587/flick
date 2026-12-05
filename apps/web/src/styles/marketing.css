@@ -193,7 +193,6 @@ body > .seo-block { box-sizing: border-box; }
 /* a little pixel on the landing: pixel headline, one sparse rule under the hero (everything else stays clean) */
 .l-hero h1.pixel { font-family: var(--font-pixel); font-weight: 500; letter-spacing: 0; line-height: 1.08; font-size: clamp(34px, 5.2vw, 72px); max-width: 16ch; margin-inline: auto; }
 .l-hero h1.pixel svg { width: 0.9em; height: 0.9em; }
-.l-rule { display: block; width: min(1200px, calc(100% - 40px)); height: 24px; margin: 56px auto 0; image-rendering: pixelated; color: var(--l-ink-3); }
 
 /* ================= revision 3: the spec-sheet language across the page =================
    Hairline frames, mono numbered labels, pixel numerals, and dither used as the one signature texture:
@@ -224,12 +223,9 @@ body > .seo-block { box-sizing: border-box; }
 .l-stats small { font-size: 14px; line-height: 1.45; color: var(--l-ink-2); max-width: 20rem; }
 .landing .l-trustsec { padding-top: 0; }
 
-/* dither: the field behind the hero window, and the rule between sections */
 .l-panel-wrap { position: relative; }
-.l-hero-field { position: absolute; left: 0; right: 0; top: -52px; height: 210px; z-index: 0; pointer-events: none; color: var(--l-blue-text, var(--l-blue)); opacity: 0.55; } .l-hero-field .spec-field { height: 100%; }
 .l-panel-wrap .l-panel { position: relative; z-index: 1; }
-.spec-field { display: block; width: 100%; image-rendering: pixelated; -webkit-mask-image: linear-gradient(to top, #000 40%, transparent); mask-image: linear-gradient(to top, #000 40%, transparent); }
-.l-rule { height: 32px; margin: 72px auto 0; } .l-rule + .l-sec { padding-top: 64px; }
+.landing .l-sec { padding-top: 96px; }
 
 /* cards: hairline frames instead of soft grey slabs */
 .landing .fcard, .landing .l-how-card, .landing .dl-card, .landing .dl-build-in, .landing .l-plain { border-radius: 6px; background: var(--l-card); box-shadow: none; border: 1px solid var(--l-line); }
@@ -250,5 +246,5 @@ body > .seo-block { box-sizing: border-box; }
 @media (max-width: 900px) {
   .landing > .l-nav nav { gap: 14px; } .landing > .l-nav nav a:not(.l-pill-dark):not([href="/download/"]) { display: none; }
   .l-stats { grid-template-columns: 1fr 1fr; } .l-stats li:nth-child(3) { border-left: 0; } .l-stats li:nth-child(n+3) { border-top: 1px solid var(--l-line); } .l-stats li { padding: 20px 16px; }
-  .l-hero-field { top: 0; height: 160px; } .l-rule { margin-top: 48px; }
+ 
 }
