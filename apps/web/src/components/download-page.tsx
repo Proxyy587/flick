@@ -1,10 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Scene } from "./landing-art";
-import { StaticWheel } from "./landing";
 import { Reveal } from "./reveal";
-import { OS, SiteFooter, SiteNav, repo, useOs, type Os } from "./marketing";
+import { FinalCta, OS, SiteFooter, SiteNav, repo, useOs, type Os } from "./marketing";
 import { PixelIcon } from "./pixel";
 import { applyTheme } from "@/lib/store";
 import { desktop } from "@/lib/platform";
@@ -55,17 +53,26 @@ export function DownloadPage() {
         </div>
       </Reveal>
 
-      <Reveal as="section" className="l-sec l-band-lite">
-        <div className="l-feat-head"><h2 className="h2">the ring, on your desktop.</h2><p className="l-p">select a file in Finder, Explorer or Files and press the shortcut. the ring shows what fits that file. it only appears outside the app, never inside it.</p></div>
-        <div className="dl-ring"><StaticWheel /></div>
+      <Reveal as="section" className="l-sec" id="adds">
+        <div className="l-feat-head"><h2 className="h2">what the app adds.</h2><p className="l-p">the tools are the same as on the web. the app puts them where your files already are. the ring only appears outside the app, never inside it.</p></div>
+        <div className="l-feat-grid">
+          <article className="fcard"><h3>a shortcut on your selection</h3><p>select a file in any app, press the shortcut, and the ring of moves opens.</p>
+            <div className="fcard-in dl-mini"><div className="dl-keys"><kbd>⌘</kbd><kbd>⇧</kbd><kbd className="w">space</kbd></div><small className="mono">opens the ring on the selected file</small></div></article>
+          <article className="fcard"><h3>right-click, anywhere</h3><p>file managers get an entry per move. beta, not yet tested by hand.</p>
+            <div className="fcard-in dl-mini"><ul className="dl-menu" aria-hidden="true"><li className="dim">Open</li><li className="dim">Get Info</li><li data-on="true">Compress with Flick</li><li>Convert with Flick</li><li>Crop with Flick</li></ul></div></article>
+          <article className="fcard"><h3>an edge dock</h3><p>a thin tab on the screen edge. drag any file onto it and the ring opens. beta.</p>
+            <div className="fcard-in dl-mini"><div className="dl-screen" aria-hidden="true"><i /><span className="mono">drop on the tab</span></div></div></article>
+          <article className="fcard"><h3>batch jobs</h3><p>run a move on many files at once, with a progress bar per file.</p>
+            <div className="fcard-in dl-mini"><ul className="dl-jobs" aria-hidden="true">{[["photo-01.jpg", 100], ["photo-02.jpg", 64], ["photo-03.jpg", 18]].map(([n, v]) => <li key={n}><span className="mono">{n}</span><i><b style={{ width: `${v}%` }} /></i></li>)}</ul></div></article>
+        </div>
       </Reveal>
 
-      <Reveal as="section" className="dl-faq"><h2>good to know.</h2><dl>{FAQ.map(([q, a]) => <div key={q}><dt>{q}</dt><dd>{a}</dd></div>)}</dl></Reveal>
+      <Reveal as="section" className="l-sec dl-faq" id="faq">
+        <h2 className="h2">good to know.</h2>
+        <div className="acc">{FAQ.map(([q, a], i) => <details key={q} name="faq" open={i === 0}><summary>{q}<i aria-hidden="true" /></summary><p>{a}</p></details>)}</div>
+      </Reveal>
 
-      <section className="l-final" aria-label="Open on the web">
-        <Scene kind="sky" />
-        <Reveal className="l-final-in"><h2 className="h2">or just start now.</h2><p className="l-sub">no install. drop a file and pick a move.</p><div className="l-cta"><Link className="l-btn l-btn-white" href="/home/">open on the web</Link></div></Reveal>
-      </section>
+      <FinalCta><h2 className="h2">or just start now.</h2><p>no install. drop a file and pick a move.</p><div className="l-cta"><Link className="l-btn l-btn-white" href="/home/">open on the web</Link></div></FinalCta>
       <SiteFooter />
     </div>
   );

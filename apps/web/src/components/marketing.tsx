@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Scene } from "./landing-art";
+import { Reveal } from "./reveal";
 import { PixelIcon } from "./pixel";
 import { LogoMark } from "./logo";
 import { BRAND } from "@/lib/brand";
@@ -54,5 +56,27 @@ export function SiteFooter() {
       </div>
       <p className="lf-fine">MIT licensed. Files you open are processed on your device and never uploaded.</p>
     </footer>
+  );
+}
+
+/** Hero panel: grows from 95% to full width over the first 300px of scroll. One transform, no other motion. */
+export function ScrollPanel({ children }: { children: ReactNode }) {
+  const el = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const quiet = matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.reducedMotion === "true";
+    if (quiet) return; let raf = 0;
+    const tick = () => { raf = 0; const p = Math.min(1, Math.max(0, scrollY / 300)); el.current?.style.setProperty("--p", p.toFixed(3)); };
+    const on = () => { if (!raf) raf = requestAnimationFrame(tick); };
+    tick(); addEventListener("scroll", on, { passive: true }); return () => { removeEventListener("scroll", on); if (raf) cancelAnimationFrame(raf); };
+  }, []);
+  return <div ref={el} className="l-panel">{children}</div>;
+}
+
+/** Closing call to action: a blue rounded panel with the text on solid colour and the pixel scene along its bottom edge. */
+export function FinalCta({ children }: { children: ReactNode }) {
+  return (
+    <Reveal as="section" className="l-sec l-final" aria-label="Get started">
+      <div className="l-final-panel"><div className="l-final-in">{children}</div><div className="l-final-scene"><Scene kind="sky" /></div></div>
+    </Reveal>
   );
 }

@@ -108,7 +108,7 @@ const DOCK_OPEN: (f64, f64) = (460.0, 460.0);
 /// Where the expanded dock sits while a drag-with-Shift wheel is up (logical cursor position), else on the screen edge.
 #[derive(Default)]
 pub struct DockAnchor(pub Mutex<Option<(f64, f64)>>);
-static DOCK_ENABLED: AtomicBool = AtomicBool::new(true);
+static DOCK_ENABLED: AtomicBool = AtomicBool::new(false);   // the edge tab is opt-in (Settings); the Shift-drag wheel still borrows the window
 /// Bumped each time a drag wheel appears, so a late "mouse released" clean-up from the previous drag cannot hide a new one.
 static DRAG_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
@@ -328,9 +328,8 @@ pub fn run() {
             if std::env::var("GIZMOBIT_NO_DOCK").is_err() {
                 let dock = WebviewWindowBuilder::new(app, DOCK, WebviewUrl::App("dock/".into()))
                     .initialization_script(&host_script()).title("Flick dock").inner_size(DOCK_TAB.0, DOCK_TAB.1).resizable(false).decorations(false)
-                    .always_on_top(true).skip_taskbar(true).focused(false).shadow(false).visible(true).build()?;
+                    .always_on_top(true).skip_taskbar(true).focused(false).shadow(false).visible(false).build()?;
                 let _ = dock.set_ignore_cursor_events(false);
-                place_dock(app.handle(), false);
             }
 
             if std::env::var("GIZMOBIT_NO_DRAGWHEEL").is_err() { drag::start(app.handle().clone()); }

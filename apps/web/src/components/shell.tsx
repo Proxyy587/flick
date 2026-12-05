@@ -48,6 +48,7 @@ export function Shell({ children }: { children: ReactNode }) {
     // Desktop: the quick launcher asks this window to open a page.
     let un: (() => void) | undefined;
     void desktop()?.core.invoke("debug_report", { msg: `shell mounted at ${location.pathname}` });
+    try { if (localStorage.getItem("gb:dock:v1") === "on") void desktop()?.core.invoke("set_dock_enabled", { enabled: true }); } catch { /* storage blocked */ }   // the edge dock is opt-in
     void desktop()?.event.listen<string | null>("self-test", (e) => { void runSelfTest(e.payload); });
     void desktop()?.event.listen<string>("open-route", (e) => { if (typeof e.payload === "string" && e.payload.startsWith("/")) router.push(e.payload); }).then((f) => { un = f; });
     return () => un?.();

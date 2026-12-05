@@ -86,7 +86,7 @@ export function Settings() {
   const [canHaptic, setCanHaptic] = useState(false);
   useEffect(() => { setCanHaptic((!!desktop() && /Mac/.test(navigator.platform)) || typeof navigator.vibrate === "function"); }, []);
   const [confirm, setConfirm] = useState(false), [isDesktop, setIsDesktop] = useState(false), [mac, setMac] = useState(false), [ctxMsg, setCtxMsg] = useState<string | null>(null), [dock, setDock] = useState(true);
-  useEffect(() => { try { setDock(localStorage.getItem("gb:dock:v1") !== "off"); } catch { /* default on */ } }, []);
+  useEffect(() => { try { setDock(localStorage.getItem("gb:dock:v1") === "on"); } catch { /* default off */ } }, []);
   const toggleDock = (on: boolean) => { setDock(on); try { localStorage.setItem("gb:dock:v1", on ? "on" : "off"); } catch { /* ignore */ } void desktop()?.core.invoke("set_dock_enabled", { enabled: on }); };
   const installCtx = async () => { try { setCtxMsg(await desktop()!.core.invoke<string>("install_context_actions")); } catch (e) { setCtxMsg(String(e)); } };
   useEffect(() => { setIsDesktop(!!desktop()); setMac(/Mac/.test(navigator.platform)); }, []);
@@ -99,7 +99,7 @@ export function Settings() {
       </section>
       {isDesktop && <section className="card stack gap-3"><div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 500 }}>Quick launcher</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Opens a search box from anywhere. The shortcut is fixed in this beta.</div></div><span className="row-flex gap-2"><kbd className="kbd">{mac ? "⌘" : "Ctrl"}</kbd><kbd className="kbd">Shift</kbd><kbd className="kbd">Space</kbd></span></div></section>}
       {isDesktop && <section className="card stack gap-4">
-        <div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 500 }}>Edge dock</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>A thin tab on the right edge of your screen. Drag any file onto it and the wheel opens.</div></div><button role="switch" aria-checked={dock} className="switch" aria-label="Edge dock" onClick={() => toggleDock(!dock)} /></div>
+        <div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 500 }}>Edge dock</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Off by default. A thin tab on the right edge of your screen: drag any file onto it and the wheel opens.</div></div><button role="switch" aria-checked={dock} className="switch" aria-label="Edge dock" onClick={() => toggleDock(!dock)} /></div>
         <div className="row-flex between gap-4 wrap"><div style={{ maxWidth: 440 }}><div style={{ fontWeight: 500 }}>Right-click actions</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>{mac ? "Adds Compress, Convert, Crop and more to Finder’s Quick Actions menu." : "Adds entries to your file manager’s right-click menu (Windows entries come with the installer)."} Beta: not yet tested by hand.</div></div><button className="btn btn-secondary" onClick={installCtx}>Add to my file manager</button></div>
         {ctxMsg && <div className="notice" role="status"><span>{ctxMsg}</span></div>}
       </section>}

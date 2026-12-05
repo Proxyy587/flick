@@ -5,10 +5,10 @@ import type { FileInput, Options, ToolOutput } from "@gizmobit/core";
 import { PixelIcon } from "./pixel";
 import { Wheel } from "./wheel";
 import { LogoMark } from "./logo";
-import { Scene, EdgeStrip } from "./landing-art";
+import { Scene } from "./landing-art";
 import { MacDemo, useSamples } from "./landing-demo";
 import { Reveal } from "./reveal";
-import { DownloadSplit, OS, SiteFooter, SiteNav, repo, useOs, type Os } from "./marketing";
+import { DownloadSplit, FinalCta, OS, ScrollPanel, SiteFooter, SiteNav, repo, useOs, type Os } from "./marketing";
 import { applyTheme } from "@/lib/store";
 import { categories, tools, toolIcon } from "@/lib/catalog";
 import { wheelFor } from "@/lib/actions";
@@ -40,21 +40,17 @@ export function StaticWheel() {
 }
 function HowItWorks({ mac }: { mac: boolean }) {
   return (
-    <section className="l-band l-dark" id="how">
-      <EdgeStrip side="top" />
-      <Reveal className="l-band-in">
-        <div className="l-how">
-          <h2 className="h2">Three moves, no app to open.</h2>
-          <ol className="l-steps">
-            <li><span className="chip">01</span><div><h3>Select a file</h3><p>In Finder, Explorer or Files. One file or many.</p></div></li>
-            <li><span className="chip">02</span><div><h3>Press the shortcut</h3><p>Or right-click, or drag and hold shift. <Keys mac={mac} /></p></div></li>
-            <li><span className="chip">03</span><div><h3>Pick a move</h3><p>The ring shows what fits that file. The result lands next to the original.</p></div></li>
-          </ol>
-        </div>
+    <Reveal as="section" className="l-sec" id="how">
+      <div className="l-feat-head"><h2 className="h2">three moves, no app to open.</h2><p className="l-p">select a file, press the shortcut, pick a move. the result lands next to the original.</p></div>
+      <div className="l-how-card">
+        <ol className="l-steps">
+          <li><span className="chip">01</span><div><h3>select a file</h3><p>in Finder, Explorer or Files. one file or many.</p></div></li>
+          <li><span className="chip">02</span><div><h3>press the shortcut</h3><p>or right-click, or drag and hold shift. <Keys mac={mac} /></p></div></li>
+          <li><span className="chip">03</span><div><h3>pick a move</h3><p>the ring shows only what fits that file.</p></div></li>
+        </ol>
         <StaticWheel />
-      </Reveal>
-      <EdgeStrip side="bottom" />
-    </section>
+      </div>
+    </Reveal>
   );
 }
 
@@ -65,9 +61,8 @@ function Managers({ mac }: { mac: boolean }) {
   const [os, setOs] = useState<Os>("macos"); const m = MANAGERS[os];
   return (
     <Reveal as="section" className="l-sec" id="managers">
-      <h2 className="h2">Works in any file manager.</h2>
-      <p className="l-p">{BRAND.name} sits on top of Finder, Explorer and Files. It reaches whichever file you have selected.</p>
-      <div className="l-mgr">
+      <div className="l-feat-head"><h2 className="h2">works in any file manager.</h2><p className="l-p">{BRAND.name} sits on top of Finder, Explorer and Files. it reaches whichever file you have selected.</p></div>
+      <div className="l-how-card l-mgr">
         <div className="card l-mgr-win">
           <div className="seg" role="tablist" aria-label="File manager">
             {OS.map(([k]) => <button key={k} role="tab" aria-selected={os === k} onClick={() => setOs(k)}>{MANAGERS[k].name}</button>)}
@@ -132,22 +127,13 @@ function Tape() {
   );
 }
 
-/* ---------- free ---------- */
-function Free() {
-  return (
-    <Reveal as="section" className="l-sec l-free" id="free">
-      <p className="l-free-top">{BRAND.lower} is</p>
-      <div className="l-free-word pixel" aria-label="free">free</div>
-      <ul className="l-free-list"><li><i />$0, no account</li><li><i />every tool, no limits</li><li><i />runs on your own device</li></ul>
-    </Reveal>
-  );
-}
-
 function Closing() {
   return (
-    <Reveal as="section" className="l-sec l-two" id="privacy">
-      <div><h2 className="h2">Stays on your device.</h2><p className="l-p">No uploads, no account, no tracking. Files you drop are processed here and never leave your machine. Every tool says whether it runs locally.</p></div>
-      <div><h2 className="h2">Open source.</h2><p className="l-p">MIT licensed. Read it, change it, add a tool.{repo && <> <Link className="ul" href={repo}>View the source</Link></>}</p></div>
+    <Reveal as="section" className="l-sec" id="privacy">
+      <div className="l-feat-grid" style={{ marginTop: 0 }}>
+        <article className="fcard l-plain"><h3>stays on your device.</h3><p>no uploads, no account, no tracking. files you drop are processed here and never leave your machine. every tool says whether it runs locally.</p></article>
+        <article className="fcard l-plain"><h3>open source.</h3><p>MIT licensed. read it, change it, add a tool.{repo && <> <Link className="ul" href={repo}>view the source</Link></>}</p></article>
+      </div>
     </Reveal>
   );
 }
@@ -172,7 +158,7 @@ export function Landing() {
           <div className="l-cta"><DownloadSplit os={os} />{repo ? <Link className="l-btn l-btn-soft" href={repo}>star on github</Link> : <Link className="l-btn l-btn-soft" href="/home/">open on the web</Link>}</div>
           <p className="l-note">free and open source. nothing is uploaded.</p>
         </div>
-        <div className="l-panel"><Scene kind="sky" /><div className="l-demo-wrap"><MacDemo /></div></div>
+        <ScrollPanel><Scene kind="sky" /><div className="l-demo-wrap"><MacDemo /></div></ScrollPanel>
       </section>
 
       <Reveal as="section" className="l-sec l-trustsec" aria-label="Why it is safe">
@@ -183,13 +169,9 @@ export function Landing() {
       <Features />
       <Tape />
       <Managers mac={mac} />
-      <Free />
       <Closing />
 
-      <section className="l-final" aria-label="Download">
-        <Scene kind="sky" />
-        <Reveal className="l-final-in"><h2 className="h2">flick your first file.</h2><p className="l-sub">it could be working in two minutes. free on your own device.</p><div className="l-cta"><DownloadSplit os={os} /><Link className="l-btn l-btn-white-soft" href="/home/">open on the web</Link></div></Reveal>
-      </section>
+      <FinalCta><h2 className="h2">flick your first file.</h2><p>it could be working in two minutes. free on your own device.</p><div className="l-cta"><DownloadSplit os={os} /><Link className="l-btn l-btn-white-soft" href="/home/">open on the web</Link></div></FinalCta>
       <SiteFooter />
     </div>
   );
