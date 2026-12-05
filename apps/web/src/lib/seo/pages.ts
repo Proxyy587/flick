@@ -19,16 +19,16 @@ export const STATIC_PAGES: Record<string, StaticSeo> = {
 };
 
 export const CATEGORY_SEO: Record<Category, { title: string; desc: string; h1: string }> = {
-  images: { title: "Free Image Tools: Compress, Resize, Convert, Crop", desc: "Compress, resize, convert, crop and rotate images, read EXIF data and pull colour palettes. Free, and pictures stay on your device.", h1: "Image tools" },
-  pdf: { title: "Free PDF Tools: Merge, Split, Rotate, Reorder", desc: "Merge, split, rotate, reorder and extract PDF pages, read text and clear metadata. Free, and your PDFs stay on your device.", h1: "PDF tools" },
-  media: { title: "Audio and Video Tools", desc: "Audio and video tools are on the roadmap. We only list tools that work today.", h1: "Media tools" },
-  developer: { title: "Free Developer Tools: JSON, JWT, Base64, UUID, Regex", desc: "Format JSON, decode JWTs, encode Base64, generate UUIDs, test regex and more. Free, and nothing you paste is uploaded.", h1: "Developer tools" },
-  data: { title: "Data Converters: CSV, JSON and YAML Online", desc: "Convert between CSV, JSON and YAML in your browser. Free, and your data stays on your device.", h1: "Data tools" },
-  text: { title: "Free Text Tools: Count, Sort, Clean and Convert Text", desc: "Count words, sort and dedupe lines, convert case, find and replace, extract emails and links. Free, and private.", h1: "Text tools" },
-  design: { title: "Design Tools: Color Converter, Palette, Aspect Ratio", desc: "Convert HEX, RGB and HSL colours, extract palettes from images, work out aspect ratios and add backgrounds. Free, on your device.", h1: "Design tools" },
-  utilities: { title: "Utility Tools: Unit, Base and Timestamp Converters", desc: "Convert units, number bases, timestamps and aspect ratios. Free, and everything runs on your device.", h1: "Utility tools" },
-  business: { title: "Business Tools", desc: "Invoices, receipts and calculators are on the roadmap. We only list tools that work today.", h1: "Business tools" },
-  social: { title: "Social Media Image Tools: Resize, Crop, Backgrounds", desc: "Resize and crop pictures to social media shapes and add backgrounds to screenshots. Free, and on your device.", h1: "Social media tools" },
-  security: { title: "Security Tools: Password, Hash, Encrypt and Keys", desc: "Generate passwords and keys, hash text, encrypt and decrypt text, and remove metadata. Free, and processed on your device.", h1: "Security tools" },
-  files: { title: "File Tools: Checksum, Inspector, Renamer and ZIP", desc: "Verify checksums, identify file types, rename files in bulk and create ZIP archives. Free, and files stay on your device.", h1: "File tools" },
+  images: { title: "Free Image Tools: Compress, Convert, Edit, Effects", desc: "Compress, resize, convert, crop, watermark and edit images, add filters and effects, make GIFs, icons and mockups. Free, and pictures stay on your device.", h1: "Image tools" },
+  pdf: { title: "Free PDF Tools: Merge, Split, Edit, Compress, Convert", desc: "Merge, split, edit, compress, annotate, number and convert PDFs, and inspect their structure. Free, and your PDFs stay on your device.", h1: "PDF tools" },
+  media: { title: "Audio and Video Tools: Trim, Convert, Inspect, Generate", desc: "Inspect, trim, join and convert audio, extract video frames, make GIFs and generate tones. Free, and your recordings stay on your device.", h1: "Media tools" },
+  developer: { title: "Free Developer Tools: JSON, JWT, Base64, SQL, Regex, cURL", desc: "Format SQL, HTML and CSS, decode JWTs, encode Base64 and hex, build cURL and fetch code, and work out subnets. Free, and nothing you paste is uploaded.", h1: "Developer tools" },
+  data: { title: "Data Tools: CSV and JSON Analyze, Clean, Convert, Query", desc: "Analyze, clean, chart, query and convert CSV and JSON, infer schemas and generate mock data. Free, and your data stays on your device.", h1: "Data tools" },
+  text: { title: "Free Text Tools: Count, Sort, Clean, Markdown, Fancy Text", desc: "Count words, sort and dedupe lines, convert case, extract emails and links, convert Markdown and make fancy Unicode text. Free, and private.", h1: "Text tools" },
+  design: { title: "Design Tools: Colors, Gradients, CSS Generators, SVG", desc: "Pick colours, build palettes and gradients, generate CSS shadows, glass and buttons, and optimize SVG. Free, and on your device.", h1: "Design tools" },
+  utilities: { title: "Utility Tools: Calculators, Converters, QR Codes, Dates", desc: "Unit converters, loan and percentage calculators, QR codes, barcodes, date and time maths. Free, and everything runs on your device.", h1: "Utility tools" },
+  business: { title: "Business Tools: Invoices, Receipts, Margins, ROI", desc: "Make invoices, receipts and quotes as PDF and calculate margins, markup, break-even, ROI and ad metrics. Free, and your figures stay on your device.", h1: "Business tools" },
+  social: { title: "Social Media Tools: Image Sizes, Captions, Hashtags", desc: "Make post images and banners at the right size, count characters, format captions and hashtags and split threads. Free, on your device.", h1: "Social media tools" },
+  security: { title: "Security Tools: Passwords, Keys, Encryption, EXIF", desc: "Generate passwords, PINs and keys, encrypt files and text, make 2FA codes and remove photo metadata. Free, and processed on your device.", h1: "Security tools" },
+  files: { title: "File Tools: Inspect, ZIP, Compare, Duplicates, Hex", desc: "Inspect and identify files, open and create ZIP archives, find duplicates, compare files and read raw bytes. Free, and files stay on your device.", h1: "File tools" },
 };
