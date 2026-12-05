@@ -12,6 +12,7 @@
     "e2e": "pnpm --filter @gizmobit/web build && playwright test"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.2",
     "turbo": "^2.5.0",
     "typescript": "^5.9.0"

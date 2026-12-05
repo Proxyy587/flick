@@ -10,7 +10,7 @@ import { searchTools } from "@gizmobit/core";
 import { desktop } from "@/lib/platform";
 
 function Rows({ list }: { list: ToolDefinition[] }) {
-  return <div className="list">{list.map((t) => <Link key={t.id} href={`/tools/${t.id}/`} className="tool-row"><span className="ico"><PixelIcon name={toolIcon(t)} /></span><div className="grow"><div className="name"><h3>{t.name}</h3>{t.needsBrowser && <span className="badge">needs a modern browser engine</span>}</div><p>{t.description}</p></div></Link>)}</div>;
+  return <div className="list">{list.map((t) => <Link key={t.id} href={`/tools/${t.id}/`} className="tool-row"><span className="ico"><PixelIcon name={toolIcon(t)} /></span><div className="grow"><div className="name"><h3>{t.name}</h3></div><p>{t.description}</p></div></Link>)}</div>;
 }
 
 export function ToolIndex({ title, blurb, category }: { title: string; blurb: string; category?: Category }) {
