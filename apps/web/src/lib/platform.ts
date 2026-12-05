@@ -16,7 +16,7 @@ const tauri = (): TauriGlobal | undefined => (typeof window !== "undefined" ? (w
 export const desktop = tauri;
 
 /** Flip to true once the desktop window is created transparent with macOS vibrancy (tauri.conf.json: transparent, windowEffects, titleBarStyle Overlay). The CSS then lets the material show through. */
-export const VIBRANCY = true;
+export const VIBRANCY = false;   // the native shell uses the same solid warm-paper surfaces as the web app
 export type HostOS = "mac" | "windows" | "linux";
 export const detectOS = (): HostOS => {
   if (typeof navigator === "undefined") return "mac";

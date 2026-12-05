@@ -176,3 +176,16 @@
 .l-plain { padding: 40px; } .l-plain h3 { font-size: clamp(26px, 3vw, 36px); letter-spacing: -0.04em; } .l-plain > p { margin-top: 10px; }
 @media (max-width: 900px) { .l-plain { padding: 26px 20px; } }
 body > .seo-block { max-width: 1200px; padding: 0 20px 64px; margin: 0 auto; } body > .seo-block h2 { font-size: 18px; margin: 0 0 14px; }
+
+/* accordion: height and fade, nothing else */
+.acc { interpolate-size: allow-keywords; }
+.acc details::details-content { block-size: 0; overflow: clip; transition: block-size 280ms var(--e-out), content-visibility 280ms allow-discrete; }
+.acc details[open]::details-content { block-size: auto; }
+.acc details[open] > p { animation: acc-in 280ms var(--e-out); }
+@keyframes acc-in { from { opacity: 0; transform: translateY(-6px); } }
+.acc summary i { transition: background 200ms var(--e-out), transform 200ms var(--e-out); } .acc details[open] summary i { background: var(--l-ink); } .acc details[open] summary i::before, .acc details[open] summary i::after { background: var(--l-page); }
+@media (prefers-reduced-motion: reduce) { .acc details::details-content { transition: none; } .acc details[open] > p { animation: none; } }
+/* closing panel buttons match the hero buttons */
+.l-final .l-btn { height: 56px; padding: 0 28px; font-size: 17px; }
+.l-final .l-caret { padding: 0 16px; }
+body > .seo-block { box-sizing: border-box; }

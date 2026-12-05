@@ -232,10 +232,14 @@ pub(crate) fn trigger_wheel(app: &AppHandle) {
         GRABBING.store(false, Ordering::SeqCst);
         match result {
             selection::Selection::Files(f) => files::deliver(&app, f, Some("wheel".into())),
-            selection::Selection::Nothing => toggle_launcher(&app),
+            // The shortcut always opens the wheel. With nothing selected (or no permission to read the selection) it opens
+            // empty and asks for a file; picking one turns it into the real wheel for that file.
+            selection::Selection::Nothing => { show_editor(&app, "wheel"); let _ = app.emit_to(EDITOR, "wheel-empty", ()); }
             selection::Selection::NeedsPermission => {
                 #[cfg(target_os = "macos")]
                 if !ASKED_ACCESSIBILITY.swap(true, Ordering::SeqCst) { mac::request_accessibility(); }
+                show_editor(&app, "wheel");
+                let _ = app.emit_to(EDITOR, "wheel-empty", serde_json::json!({ "needsPermission": true }));
                 let _ = app.emit("needs-permission", serde_json::json!({
                     "kind": "accessibility",
                     "message": "Allow Flick under Privacy & Security > Accessibility so the shortcut can see the files you selected.",

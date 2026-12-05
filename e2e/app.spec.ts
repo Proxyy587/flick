@@ -401,3 +401,21 @@ test("quick launcher page is chromeless, focused, and searches", async ({ page }
   await page.keyboard.press("ArrowDown");
   await expect(page.getByRole("option", { selected: true })).toHaveCount(1);
 });
+
+test("desktop shortcut with nothing selected still opens the wheel, asking for a file", async ({ page }) => {
+  await page.goto("/editor/");
+  await page.evaluate(() => window.dispatchEvent(new Event("flick:wheel-empty")));
+  await expect(page.getByRole("menu")).toContainText("ANY FILE");
+  await expect(page.getByRole("menuitem").first()).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+});
+
+test("the faq accordion opens one answer at a time", async ({ page }) => {
+  await page.goto("/download/");
+  const items = page.locator(".acc details");
+  await expect(items.nth(0)).toHaveAttribute("open", "");
+  await items.nth(1).locator("summary").click();
+  await expect(items.nth(1)).toHaveAttribute("open", "");
+  await expect(items.nth(0)).not.toHaveAttribute("open", "");
+});

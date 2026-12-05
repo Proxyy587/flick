@@ -22,11 +22,11 @@ const accepts = (toolId: string | undefined, kind: Kind) => { const t = toolId ?
 export function ActionsHost({ children }: { children: ReactNode }) {
   const [drag, setDrag] = useState<{ x: number; y: number; kind: Kind; count: number } | null>(null);
   const [session, setSession] = useState<Session | null>(null), [sheet, setSheet] = useState<{ action: QuickAction; files: FileInput[] } | null>(null);
-  const [active, setActive] = useState(-1), [busy, setBusy] = useState(false), [note, setNote] = useState<string | null>(null);
+  const [active, setActive] = useState(-1), [busy, setBusy] = useState(false), [note, setNote] = useState<string | null>(null), [empty, setEmpty] = useState(false);
   const depth = useRef(0);
 
   const open = useCallback(async (list: File[] | FileInput[], actionId?: string, at?: { x: number; y: number }) => {
-    setBusy(true);
+    setBusy(true); setEmpty(false);
     try {
       const files = list.length && fromFileInput(list[0]!) ? (list as FileInput[]) : (await readFiles(list as File[])).files;
       if (!files.length) { setNote("That file couldn’t be read."); return null; }
@@ -77,26 +77,53 @@ export function ActionsHost({ children }: { children: ReactNode }) {
     return () => { stop = true; un?.(); };
   }, [open, inEditor]);
 
+  // ---- the global shortcut always opens the wheel. With nothing selected it opens empty and asks for a file.
+  const choose = useCallback(() => {
+    const t = desktop(), input = Object.assign(document.createElement("input"), { type: "file", multiple: true });
+    let done = false;
+    const giveUp = () => { if (done) return; done = true; setEmpty(false); void t?.core.invoke("hide_editor"); };
+    input.onchange = () => { done = true; const f = [...(input.files ?? [])]; if (f.length) void open(f); else giveUp(); };
+    input.addEventListener("cancel", giveUp);
+    void t?.core.invoke("editor_layout", { mode: "sheet" });   // a "wheel" window closes itself when the file panel takes focus
+    input.click();
+  }, [open]);
+  useEffect(() => {
+    if (!inEditor) return;
+    const on = () => { setSession(null); setSheet(null); setDrag(null); setActive(-1); setEmpty(true); };
+    window.addEventListener("flick:wheel-empty", on);
+    let un: (() => void) | undefined; void desktop()?.event.listen("wheel-empty", on).then((f) => { un = f; });
+    return () => { window.removeEventListener("flick:wheel-empty", on); un?.(); };
+  }, [inEditor]);
+
   const spec: WheelSpec | null = useMemo(() => {
+    if (empty && !session && !drag) return { kind: "other", center: "ANY FILE", actions: wheelFor("other", 1).actions };
     if (session?.sub) return { kind: session.kind, center: "CONVERT", actions: session.sub.menu! };
     if (session) return wheelFor(session.kind, session.files.length);
     if (drag) return wheelFor(drag.kind, drag.count);
     return null;
-  }, [session, drag]);
+  }, [session, drag, empty]);
 
   // ---- floating editor: resize between wheel and sheet, hide when finished, and report what is on screen
   const prevMode = useRef<string | null>(null);
   useEffect(() => {
     if (!inEditor) return;
     const t = desktop(); if (!t) return;
-    const mode = sheet ? "sheet" : session ? "wheel" : null;
+    const mode = sheet ? "sheet" : session || empty ? "wheel" : null;
     if (mode && mode !== prevMode.current) { void t.core.invoke("editor_layout", { mode }); void t.core.invoke("debug_report", { msg: `editor ${mode}: ${sheet ? sheet.action.id : `${session!.kind} wheel with ${spec?.actions.length ?? 0} moves, ${session!.files.length} file(s)`}` }); }
     if (!mode && prevMode.current) { void t.core.invoke("hide_editor"); void t.core.invoke("debug_report", { msg: "editor closed" }); }
     prevMode.current = mode;
-  }, [inEditor, sheet, session, spec]);
+  }, [inEditor, sheet, session, empty, spec]);
 
 
   // ---- keyboard on the wheel
+  useEffect(() => {
+    if (!empty || session) return;
+    const h = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { e.stopPropagation(); setEmpty(false); void desktop()?.core.invoke("hide_editor"); }
+      else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(); }
+    };
+    window.addEventListener("keydown", h, true); return () => window.removeEventListener("keydown", h, true);
+  }, [empty, session, choose]);
   useEffect(() => {
     if (!session) return;
     const h = (e: KeyboardEvent) => {
@@ -121,20 +148,20 @@ export function ActionsHost({ children }: { children: ReactNode }) {
     return undefined;
   }, [session, drag, previewUrl]);
   const size = typeof innerWidth !== "undefined" ? Math.min(400, innerWidth - 24) : 380;
-  const showing = !!spec && (!!drag || !!session);
+  const showing = !!spec && (!!drag || !!session || empty);
   const pos = session ? (session.at ? { x: Math.min(innerWidth - size / 2 - 8, Math.max(size / 2 + 8, session.at.x)), y: Math.min(innerHeight - size / 2 - 8, Math.max(size / 2 + 8, session.at.y)) } : { x: innerWidth / 2, y: innerHeight / 2 }) : drag ? { x: drag.x, y: drag.y } : { x: 0, y: 0 };
 
   return (
     <Ctx.Provider value={api}>
       {children}
       {showing && spec && (
-        <div className="wheel-layer" onMouseDown={(e) => { if (e.target === e.currentTarget) { setSession(null); setDrag(null); } }} role="presentation">
+        <div className="wheel-layer" onMouseDown={(e) => { if (e.target === e.currentTarget) { setSession(null); setDrag(null); if (empty) { setEmpty(false); void desktop()?.core.invoke("hide_editor"); } } }} role="presentation">
           <div className="wheel-pos" style={{ left: pos.x, top: pos.y }}>
             <Wheel items={spec.actions} center={spec.center} active={active} onActive={setActive} size={size}
-              hint={session ? `${session.files.length} file${session.files.length > 1 ? "s" : ""} ready` : "drop on a move"}
+              hint={session ? `${session.files.length} file${session.files.length > 1 ? "s" : ""} ready` : empty && !drag ? "choose a file" : "drop on a move"}
               preview={preview} dragging={!!drag && !session} outName={(i) => { const a = spec.actions[i]; return a ? outputHint(a, session?.kind ?? drag?.kind ?? "other", session?.files[0]?.name) : undefined; }}
               back={session?.sub ? () => setSession({ ...session, sub: undefined }) : undefined}
-              onPick={(i) => session && run(spec.actions[i]!, session)}
+              onPick={(i) => { if (session) run(spec.actions[i]!, session); else if (empty) choose(); }}
               onDropOn={async (i, e) => {
                 const files = [...e.dataTransfer.files]; setDrag(null); depth.current = 0; if (!files.length) return;
                 const s = await open(files); if (!s) return;
@@ -143,7 +170,7 @@ export function ActionsHost({ children }: { children: ReactNode }) {
                 if (match) run(match, s);
               }} />
           </div>
-          <div className="tip" role="status">{drag ? "Drop on a move, or anywhere to choose" : session?.files[0]?.name ?? ""} · Esc to close</div>
+          <div className="tip" role="status">{drag ? "Drop on a move, or anywhere to choose" : empty ? "Nothing selected. Choose or drop a file" : session?.files[0]?.name ?? ""} · Esc to close</div>
         </div>
       )}
       {sheet && <ActionSheet key={sheet.action.id + sheet.files[0]?.name} action={sheet.action} files={sheet.files} onClose={() => setSheet(null)} onChain={chain} />}

@@ -1,7 +1,6 @@
 /* App shell. Everything is scoped to .app-ui (and its portals) so the landing page keeps its own look.
    Web uses Geist. The native desktop shell keeps the system font stack. */
 :root { --font-app: var(--font-ui); }
-html[data-host="desktop"] { --font-app: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, "Helvetica Neue", Roboto, sans-serif; }
 .app-ui, .scrim, .toasts, .launcher-root { font-family: var(--font-app); }
 .app-ui, .scrim, .toasts, .launcher-root, .sheet {
   --t-xs: 12px; --t-sm: 13px; --t-md: 14px; --t-lg: 15px; --t-xl: 20px;
@@ -28,7 +27,7 @@ html[data-vibrancy="1"], html[data-vibrancy="1"] body, html[data-vibrancy="1"] .
 
 /* sidebar: quiet source list, tonal (no divider line) */
 .app-ui .sidebar { gap: var(--s-2); padding: var(--s-3) var(--s-3) var(--s-3); background: var(--panel); }
-html[data-host="desktop"][data-os="mac"] .app-ui .sidebar { background: color-mix(in srgb, var(--panel) 72%, transparent); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px); }
+
 html[data-vibrancy="1"] .app-ui .sidebar { background: color-mix(in srgb, var(--panel) 40%, transparent); }
 .app-ui .titlebar { display: none; flex: none; height: 28px; margin: calc(var(--s-3) * -1) calc(var(--s-3) * -1) 0; }
 html[data-host="desktop"][data-os="mac"] .app-ui .titlebar { display: block; }

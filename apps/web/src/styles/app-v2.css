@@ -48,3 +48,11 @@ html[data-os="windows"] .app-ui, html[data-os="linux"] .app-ui { --ctl-r: 8px; -
 @media (max-width: 860px) {
   .app-ui .page { padding: 24px 16px 96px; } .app-ui .home { gap: 48px; } .app-ui .finder { padding: 12px; border-radius: 24px; } .app-ui .finder .dropzone { padding: 44px 16px; }
 }
+
+/* the native shell looks like the web app: same font, same solid surfaces */
+html[data-host="desktop"] .app-ui .sidebar, html[data-host="desktop"][data-os="mac"] .app-ui .sidebar { background: var(--panel); -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-host="desktop"] .app-ui .toolbar { background: color-mix(in srgb, var(--app) 90%, transparent); }
+/* the SEO block follows the page grid exactly */
+.app-ui .seo-block { max-width: 1040px; box-sizing: border-box; padding: 24px 32px 112px; }
+.app-ui .seo-block h2 { font-size: 18px; margin: 0 0 14px; } .app-ui .seo-links { gap: 8px; } .app-ui .seo-links a { padding: 8px 16px; background: var(--control); }
+@media (max-width: 860px) { .app-ui .seo-block { padding: 16px 16px 96px; } }
