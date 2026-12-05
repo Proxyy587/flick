@@ -1,21 +1,22 @@
 /* Tokens. Every colour, size and duration in the app comes from here. */
 :root {
   color-scheme: light;
-  --app: #f6f4ef; --panel: #efece5; --raised: #fbfaf7; --control: #e9e5dc; --inset: #e3dfd5; --hover: #e6e2d8;
-  --ink: #1d1a16;
+  --app: #ffffff; --panel: #f6f6f7; --raised: #f6f6f7; --control: #eeeef0; --inset: #f1f1f3; --hover: #e8e8eb;
+  --ink: #0b0b0f;
   --ink-2: color-mix(in srgb, var(--ink) 76%, transparent);
   --ink-3: color-mix(in srgb, var(--ink) 64%, transparent);
   --edge: color-mix(in srgb, var(--ink) 9%, transparent);
   --tint: color-mix(in srgb, var(--ink) 6%, transparent);
-  --accent: #c9430b; --accent-text: #b13a0a; --on-accent: #ffffff; --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
-  --ok: #1f7a54; --danger: #c52a40; --warn: #a15c00;
+  --accent: #2b50f5; --accent-text: #2441d9; --on-accent: #ffffff; --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --ok: #17803f; --danger: #d1243b; --warn: #a15c00;
   --focus: #6b6b6b;
-  --shadow-pop: 0 12px 40px rgb(30 20 10 / 0.16), 0 2px 8px rgb(30 20 10 / 0.08);
-  --scrim: rgb(20 16 12 / 0.42);
+  --shadow-pop: 0 12px 40px rgb(10 12 30 / 0.16), 0 2px 8px rgb(10 12 30 / 0.08);
+  --scrim: rgb(10 12 24 / 0.42);
 
-  --font-ui: var(--gb-geist, ui-sans-serif), system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: var(--gb-geist-mono, ui-monospace), "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
-  --font-pixel: var(--gb-pixel, "Courier New"), monospace;
+  --font-ui: var(--font-geist-sans, ui-sans-serif), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-geist-mono, ui-monospace), "SF Mono", Menlo, Consolas, monospace;
+  --font-pixel: var(--font-geist-pixel-square, "Courier New"), monospace;
+  --font-pixel-grid: var(--font-geist-pixel-grid, "Courier New"), monospace;
 
   --r-1: 6px; --r-2: 8px; --r-3: 12px; --r-4: 14px; --r-5: 16px; --r-pill: 9999px;
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 72px;
@@ -29,13 +30,13 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --app: #141312; --panel: #0f0e0d; --raised: #1d1b19; --control: #292624; --inset: #191715; --hover: #2b2825;
-  --ink: #f2efe9;
+  --app: #0a0a0b; --panel: #060607; --raised: #151517; --control: #1f1f22; --inset: #101012; --hover: #26262a;
+  --ink: #f5f5f6;
   --ink-2: color-mix(in srgb, var(--ink) 74%, transparent);
   --ink-3: color-mix(in srgb, var(--ink) 62%, transparent);
   --edge: color-mix(in srgb, var(--ink) 9%, transparent);
   --tint: color-mix(in srgb, var(--ink) 7%, transparent);
-  --accent: #ff7a2f; --accent-text: #ff9a5c; --on-accent: #1a0d03;
+  --accent: #7b97ff; --accent-text: #9db1ff; --on-accent: #0a0f2a;
   --ok: #4cc38a; --danger: #ff6b7d; --warn: #f0a63a;
   --focus: #8a8a8a;
   --shadow-pop: 0 16px 48px rgb(0 0 0 / 0.55);
@@ -44,13 +45,13 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --app: #141312; --panel: #0f0e0d; --raised: #1d1b19; --control: #292624; --inset: #191715; --hover: #2b2825;
-    --ink: #f2efe9;
+    --app: #0a0a0b; --panel: #060607; --raised: #151517; --control: #1f1f22; --inset: #101012; --hover: #26262a;
+    --ink: #f5f5f6;
     --ink-2: color-mix(in srgb, var(--ink) 74%, transparent);
     --ink-3: color-mix(in srgb, var(--ink) 62%, transparent);
     --edge: color-mix(in srgb, var(--ink) 9%, transparent);
     --tint: color-mix(in srgb, var(--ink) 7%, transparent);
-    --accent: #ff7a2f; --accent-text: #ff9a5c; --on-accent: #1a0d03;
+    --accent: #7b97ff; --accent-text: #9db1ff; --on-accent: #0a0f2a;
     --ok: #4cc38a; --danger: #ff6b7d; --warn: #f0a63a;
     --focus: #8a8a8a;
     --shadow-pop: 0 16px 48px rgb(0 0 0 / 0.55);

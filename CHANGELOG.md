@@ -1,5 +1,8 @@
 # Changelog
 ## [Unreleased]
+### Changed
+- Redesign: Geist + Geist Pixel fonts, white/near-black palette with a cobalt accent, toolbox logo (mascot removed), landing rebuilt around a desktop-wallpaper demo with the real shortcut.
+- Desktop: shortcut with selected files opens a floating wheel/editor window at the cursor (Finder selection or clipboard files); incoming files no longer open the full app window.
 ### Added
 - Landing page with a live demo that runs the real tools; halftone art sections.
 - Action wheel: appears on file drag, per-file-type moves, sub-wheel, keyboard control, chaining ("Keep going").

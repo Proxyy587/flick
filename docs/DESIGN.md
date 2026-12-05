@@ -39,3 +39,7 @@ Custom pixel icon set (16×16 grid, 1 colour) drawn as strings in code: one per 
 
 ## Audit
 Playwright screenshots: home, category, tool, workflow, palette, settings × light/dark × 1280 and 390 wide. Contrast script for ink tokens. Fix defects, then save the approved set as baseline.
+
+
+## Revision 2 (landing and app)
+Reference check (rendered pages): Dusk is a white page with clean grotesk text, one saturated panel and restrained pixel accents; JellyKit is calm and functional. Gizmobit now: white / near-black neutrals, one cobalt accent, **Geist** for text and **Geist Pixel** (Square for headings, Grid for the giant "local.") for display. Logo: a pixel toolbox (the earlier mascot read as a character, not a toolset). Images have one job each: blue halftone = the desktop wallpaper the demo runs on; rust = privacy statement; teal = final call to action.

@@ -75,12 +75,13 @@ function ResultView({ out, inputBytes, onChain, onClose, name, toolId, srcPath }
   );
 }
 
-function Frame({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  useEffect(() => { const h = (e: KeyboardEvent) => e.key === "Escape" && onClose(); window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); }, [onClose]);
+function Frame({ title, onClose: close, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  const onClose = (why = "button") => { void desktop()?.core.invoke("debug_report", { msg: `sheet "${title}" closed via ${why}` }); close(); };
+  useEffect(() => { const h = (e: KeyboardEvent) => e.key === "Escape" && onClose("escape key"); window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); /* eslint-disable-next-line */ }, [close]);
   return (
-    <div className="scrim" style={{ alignItems: "center", paddingTop: 0, zIndex: 140 }} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="scrim" style={{ alignItems: "center", paddingTop: 0, zIndex: 140 }} onMouseDown={(e) => e.target === e.currentTarget && document.documentElement.dataset.surface !== "editor" && onClose("click outside")}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label={title}>
-        <header className="sheet-head"><button className="icon-btn" onClick={onClose} aria-label="Close"><PixelIcon name="x" /></button><h2>{title}</h2><span style={{ width: 32 }} /></header>
+        <header className="sheet-head"><button className="icon-btn" onClick={() => onClose("x button")} aria-label="Close"><PixelIcon name="x" /></button><h2>{title}</h2><span style={{ width: 32 }} /></header>
         <div className="sheet-body">{children}</div>
       </div>
     </div>

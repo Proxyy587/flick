@@ -1,108 +1,120 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { FileInput } from "@gizmobit/core";
 import { PixelIcon, Sprite } from "./pixel";
-import { PixelField } from "./pixel-fx";
+import { Wheel } from "./wheel";
 import { useActions } from "./actions-host";
 import { applyTheme } from "@/lib/store";
 import { tools } from "@/lib/catalog";
-import { CATEGORY_META, categories } from "@/lib/catalog";
+import { kindFromDetected, wheelFor } from "@/lib/actions";
 import { makeSampleFiles, type Sample } from "@/lib/samples";
 import { formatBytes } from "@/lib/format";
 
 const repo = process.env.NEXT_PUBLIC_REPO_URL;
 const OS = [["macos", "macOS"], ["windows", "Windows"], ["linux", "Linux"]] as const;
+export const Logo = ({ size = 28 }: { size?: number }) => <Sprite size={size} label="Gizmobit logo" />;
 
-function PixelSky() {
-  const ref = useRef<HTMLCanvasElement>(null);
+/** The OS-level flow in a browser: a wallpaper, files on it, a shortcut, a wheel. Every move runs the real tool. */
+function DesktopDemo() {
+  const { offer } = useActions();
+  const [samples, setSamples] = useState<Sample[] | null>(null), [sel, setSel] = useState(0), [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const [mac, setMac] = useState(true), [time, setTime] = useState("9:41");
+  const desk = useRef<HTMLDivElement>(null), iconRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  useEffect(() => { let on = true; makeSampleFiles().then((s) => on && setSamples(s)).catch(() => on && setSamples([])); setMac(/Mac/.test(navigator.platform)); const t = () => setTime(new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })); t(); const id = setInterval(t, 30000); return () => { on = false; clearInterval(id); }; }, []);
+  const at = useCallback((i: number) => { const r = iconRefs.current[i]?.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : undefined; }, []);
+  const wheel = useCallback((i: number) => samples?.[i] && offer([samples[i]!.file as FileInput], undefined, at(i)), [samples, offer, at]);
   useEffect(() => {
-    const c = ref.current!, draw = () => {
-      const w = c.clientWidth, h = c.clientHeight, dpr = Math.min(2, devicePixelRatio || 1), cell = 8; c.width = w * dpr; c.height = h * dpr;
-      const g = c.getContext("2d")!; g.scale(dpr, dpr);
-      const bands = ["#38a6ee", "#4db4f3", "#63c0f7", "#7ccbfa", "#98d6fc", "#b4e1fd"], B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-      for (let y = 0; y < Math.ceil(h / cell); y++) for (let x = 0; x < Math.ceil(w / cell); x++) {
-        const t = (y * cell) / h * (bands.length - 1), i = Math.floor(t), f = t - i, pick = f > B[(y % 4) * 4 + (x % 4)]! / 16 ? 1 : 0;
-        g.fillStyle = bands[Math.min(bands.length - 1, i + pick)]!; g.fillRect(x * cell, y * cell, cell, cell);
-      }
-      const cloud = ["..XXXX......", ".XXXXXXX.XX.", "XXXXXXXXXXXX", "XXXXXXXXXXXX"], px = 14;
-      const put = (cx: number, cy: number, k = 1) => cloud.forEach((r, ry) => [...r].forEach((ch, rx) => { if (ch === "X") { g.fillStyle = ry < 2 ? "#ffffff" : "#eaf6ff"; g.fillRect(cx + rx * px * k, cy + ry * px * k, px * k, px * k); } }));
-      put(-10, h - 4 * px * 1.2); put(w - 12 * px - 10, h - 4 * px * 1.5, 1.2); put(w * 0.4, h - 2.2 * px);
-    };
-    draw(); const ro = new ResizeObserver(draw); ro.observe(c); return () => ro.disconnect();
-  }, []);
-  return <canvas ref={ref} aria-hidden="true" className="sky-canvas" />;
-}
-
-function Demo() {
-  const { offer, busy } = useActions();
-  const [samples, setSamples] = useState<Sample[] | null>(null), [over, setOver] = useState(false), [pt, setPt] = useState<{ x: number; y: number } | null>(null);
-  useEffect(() => { let on = true; makeSampleFiles().then((s) => on && setSamples(s)).catch(() => on && setSamples([])); return () => { on = false; }; }, []);
+    const h = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.code === "Space") { e.preventDefault(); wheel(sel); } };
+    window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h);
+  }, [sel, wheel]);
+  const kind = (s: Sample) => kindFromDetected(s.file.type.includes("jpeg") ? "jpeg" : s.file.type.includes("pdf") ? "pdf" : s.file.type.includes("json") ? "json" : "csv");
+  const quick = menu && samples?.[sel] ? wheelFor(kind(samples[sel]!)).actions.filter((a) => a.mode !== "menu").slice(0, 3) : [];
   return (
-    <div className="demo-win" role="group" aria-label="Live demo">
-      <div className="demo-bar"><span className="dots" aria-hidden><i style={{ background: "#ff5f57" }} /><i style={{ background: "#febc2e" }} /><i style={{ background: "#28c840" }} /></span><b>gizmobit</b><span className="mono faint">a live demo. click a file.</span></div>
-      <div className="demo-body">
-        <aside className="demo-list" aria-label="Sample files">
-          {!samples && [0, 1, 2, 3].map((i) => <div key={i} className="skeleton" style={{ height: 58 }} />)}
-          {samples?.map((s) => (
-            <button key={s.file.name} className="demo-file" disabled={busy} onClick={() => offer([s.file as FileInput])}>
-              {s.thumb ? <img src={s.thumb} alt="" /> : <span className="thumb-ico"><PixelIcon name={s.icon} /></span>}
-              <span className="stack"><strong className="mono">{s.file.name}</strong><small className="faint num">{formatBytes(s.file.size)}</small></span>
-            </button>
-          ))}
-        </aside>
-        <div className="demo-stage" data-over={over}
-          onDragOver={(e) => { const r = e.currentTarget.getBoundingClientRect(); setOver(true); setPt({ x: e.clientX - r.left, y: e.clientY - r.top }); }} onDragLeave={() => setOver(false)} onDrop={() => setOver(false)}>
-          <PixelField active={over} point={pt} />
-          <div className="demo-hint"><span className="hint-ico"><PixelIcon name="upload" size={36} /></span><strong>Drop a file anywhere</strong><span className="muted">or pick one on the left. A wheel of moves appears.</span></div>
+    <div className="desk" ref={desk} role="group" aria-label="Interactive desktop demo" onClick={() => setMenu(null)}>
+      <div className="menubar"><b>Finder</b><span>File</span><span>Edit</span><span>View</span><span className="grow" /><span className="num">{time}</span></div>
+      <div className="desk-icons">
+        {!samples && [0, 1, 2, 3].map((i) => <div key={i} className="skeleton" style={{ width: 84, height: 96 }} />)}
+        {samples?.map((s, i) => (
+          <button key={s.file.name} ref={(el) => { iconRefs.current[i] = el; }} className="desk-icon" data-selected={sel === i} onClick={(e) => { e.stopPropagation(); setSel(i); setMenu(null); }} onDoubleClick={() => wheel(i)}
+            onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); setSel(i); const r = desk.current!.getBoundingClientRect(); setMenu({ x: e.clientX - r.left, y: e.clientY - r.top }); }}>
+            {s.thumb ? <img src={s.thumb} alt="" /> : <span className="di"><PixelIcon name={s.icon} size={36} /></span>}
+            <span className="dl">{s.file.name}</span>
+          </button>
+        ))}
+      </div>
+      {menu && (
+        <div className="ctx" style={{ left: menu.x, top: menu.y }} role="menu" onClick={(e) => e.stopPropagation()}>
+          <div className="ctx-row dim">Open</div><div className="ctx-row dim">Get Info</div>
+          <button role="menuitem" className="ctx-row" onClick={() => { setMenu(null); wheel(sel); }}><Logo size={18} />Open in gizmobit</button>
+          {quick.map((a) => <button key={a.id} role="menuitem" className="ctx-row" onClick={() => { setMenu(null); samples && offer([samples[sel]!.file as FileInput], a.id, at(sel)); }}><PixelIcon name={a.icon} size={18} />{a.label}</button>)}
         </div>
+      )}
+      <div className="keys" aria-label="Shortcut">
+        <span className="faint">select a file</span><span className="keycap">{mac ? "⌘" : "Ctrl"}</span><span className="keycap">⇧</span><span className="keycap wide">space</span>
+        <button className="keyhint" onClick={() => wheel(sel)}>or click here</button>
       </div>
     </div>
   );
 }
 
+function LiveWheel() {
+  const [active, setActive] = useState(0), spec = wheelFor("image");
+  return <div className="wheel-static"><Wheel items={spec.actions} center="IMAGE" active={active} onActive={setActive} onPick={() => {}} size={360} hint="pick a move" /></div>;
+}
+
 export function Landing() {
   const [menu, setMenu] = useState(false), [os, setOs] = useState<"macos" | "windows" | "linux">("macos");
-  useEffect(() => { applyTheme(); document.documentElement.dataset.ready = "1"; const p = navigator.userAgent; setOs(/Windows/.test(p) ? "windows" : /Linux|X11/.test(p) && !/Android/.test(p) ? "linux" : "macos"); }, []);
+  useEffect(() => { applyTheme(); document.documentElement.dataset.ready = "1"; document.documentElement.dataset.surface = "demo"; const p = navigator.userAgent; setOs(/Windows/.test(p) ? "windows" : /Linux|X11/.test(p) && !/Android/.test(p) ? "linux" : "macos"); return () => { delete document.documentElement.dataset.surface; }; }, []);
   const osName = OS.find(([k]) => k === os)![1];
   return (
     <div className="landing">
       <header className="l-nav">
-        <Link href="/" className="l-logo" aria-label="Gizmobit home"><Sprite size={30} /><b>gizmobit</b></Link>
+        <Link href="/" className="l-logo" aria-label="Gizmobit home"><Logo size={30} /><b>gizmobit</b></Link>
         <nav aria-label="Main"><Link href="/download/">download</Link><Link href="/tools/">tools</Link><Link href="/workflows/">workflows</Link><Link href="/home/" className="l-pill-dark">open app</Link></nav>
       </header>
 
       <section className="l-hero">
         <p className="l-avail">available on <span>macos</span> · <span>windows</span> · <span>linux</span> · <span>web</span></p>
-        <h1>meet <span className="l-sprite"><Sprite size={110} label="Bit, the mascot" /></span> gizmobit</h1>
-        <p className="l-sub">one wheel for every file. drop an <Chip icon="images">image</Chip>, <Chip icon="pdf">pdf</Chip>, <Chip icon="data">json</Chip> or <Chip icon="files">zip</Chip> and pick what happens next. it runs on your device, so nothing gets uploaded.</p>
+        <h1><span>meet</span><Logo size={96} /><span>gizmobit</span></h1>
+        <p className="l-sub">select any file, press a shortcut, and a wheel of moves opens right on your desktop. <Chip icon="compress">compress</Chip>, <Chip icon="convert">convert</Chip>, <Chip icon="crop">crop</Chip> or <Chip icon="split">split</Chip> it without opening an app. nothing gets uploaded.</p>
         <div className="l-cta">
           <div className="l-split"><Link className="l-btn l-btn-dark" href="/download/"><PixelIcon name="download" size={18} />download for {osName.toLowerCase()}</Link><button className="l-btn l-btn-dark l-caret" aria-label="Other platforms" aria-expanded={menu} onClick={() => setMenu(!menu)}><PixelIcon name="arrowDown" size={18} /></button>
             {menu && <div className="l-menu" role="menu">{OS.map(([k, n]) => <Link key={k} role="menuitem" href="/download/" onClick={() => setMenu(false)}>{n}</Link>)}</div>}</div>
           <Link className="l-btn l-btn-soft" href="/home/">open on the web</Link>
           {repo && <Link className="l-btn l-btn-soft" href={repo}>star on github</Link>}
         </div>
-        <p className="l-note">free and open source. {tools.length} tools, no sign-up.</p>
+        <p className="l-note">free and open source · {tools.length} tools · no sign-up</p>
       </section>
 
-      <section className="l-stage" aria-label="Demo">
-        <PixelSky />
-        <div className="l-creatures" aria-hidden><span style={{ "--accent": "#3b5bdb" } as React.CSSProperties}><Sprite size={44} /></span><span style={{ "--accent": "#e8590c" } as React.CSSProperties}><Sprite size={44} /></span><span style={{ "--accent": "#2f9e44" } as React.CSSProperties}><Sprite size={44} /></span></div>
-        <Demo />
+      <section className="l-stage" aria-label="Demo"><DesktopDemo /></section>
+
+      <section className="l-sec">
+        <h2 className="px">it lives where your files already are.</h2>
+        <div className="l-trio">
+          <article><span className="ti"><PixelIcon name="bolt" size={36} /></span><h3>a shortcut</h3><p>select files in Finder or Explorer, press the shortcut. the wheel opens at your cursor.</p></article>
+          <article><span className="ti"><PixelIcon name="files" size={36} /></span><h3>right-click</h3><p>every image, pdf and file gets a gizmobit entry in its context menu.</p></article>
+          <article><span className="ti"><PixelIcon name="upload" size={36} /></span><h3>drag to the edge</h3><p>drag a file to the screen edge and the wheel opens under your hand.</p></article>
+        </div>
       </section>
 
-      <section className="l-art l-blue">
-        <div className="l-art-text"><h2>right-click anything.</h2><p>on macos, windows and linux, gizmobit adds itself to the right-click menu of images, pdfs and files. choose a move, get the result next to the original.</p><p className="l-fine">macos finder actions are in beta. windows and linux are not tested yet.</p></div>
-        <div className="l-menu-mock" aria-hidden><div className="mock-row">Open</div><div className="mock-row">Get Info</div><div className="mock-row mock-hi"><span>Quick Actions</span><PixelIcon name="chevron" size={18} /></div><div className="mock-sub"><div className="mock-row"><PixelIcon name="compress" size={18} />Compress</div><div className="mock-row"><PixelIcon name="convert" size={18} />Convert to JPG</div><div className="mock-row"><PixelIcon name="crop" size={18} />Crop…</div></div></div>
+      <section className="l-sec l-split2">
+        <div><h2 className="px">a wheel, not a menu.</h2><p className="l-p">the moves depend on what the file is. an image gets compress, crop, add background. a pdf gets split, extract, to text. no hunting through a list of {tools.length} tools. hover it, it is real.</p></div>
+        <LiveWheel />
       </section>
 
-      <section className="l-art l-rust"><div className="l-art-text"><h2>your files never leave.</h2><p>no uploads, no account, no tracking. every tool runs on your own machine, and each one says so. the few that might need the network will say that instead.</p></div></section>
+      <section className="l-sec l-wall">
+        <div className="l-wall-in"><h2 className="px">everything stays on your device.</h2><p className="l-p">no uploads, no account, no tracking. every tool says whether it runs locally, and so far they all do.</p></div>
+      </section>
 
-      <section className="l-art l-teal"><div className="l-art-text r"><h2>{tools.length} tools underneath.</h2><p>the wheel is the fast path. when you want the full editor, it is all here, searchable with ⌘K.</p><div className="l-cats">{categories.slice(0, 12).map((c) => <Link key={c} href={`/c/${c}/`}><PixelIcon name={CATEGORY_META[c].icon} size={24} />{CATEGORY_META[c].name}</Link>)}</div></div></section>
+      <section className="l-big" aria-label="Local"><span className="pxg">local.</span><p className="l-p">open source under the mit licence. read it, change it, add a tool.</p></section>
 
-      <section className="l-art l-slate"><div className="l-art-text"><h2>get the app.</h2><p>free for everyone. open source under the mit licence.</p><div className="l-cta"><Link className="l-btn l-btn-dark" href="/download/"><PixelIcon name="download" size={18} />download</Link><Link className="l-btn l-btn-light" href="/home/">open on the web</Link></div></div></section>
+      <section className="l-cta-band">
+        <h2 className="px">get gizmobit.</h2>
+        <div className="l-cta"><Link className="l-btn l-btn-light" href="/download/"><PixelIcon name="download" size={18} />download</Link><Link className="l-btn l-btn-ghost-light" href="/home/">open on the web</Link></div>
+      </section>
 
-      <footer className="l-foot"><span>gizmobit · mit licensed</span><span className="faint">pixel art and mascot drawn for this project</span></footer>
+      <footer className="l-foot"><span className="l-logo"><Logo size={22} /><b>gizmobit</b></span><span className="faint">mit licensed · logo and pixel art drawn for this project</span></footer>
     </div>
   );
 }

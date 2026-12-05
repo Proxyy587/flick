@@ -10,11 +10,11 @@ import { getTool } from "@/lib/catalog";
 import { desktop } from "@/lib/platform";
 import { errMsg, readHostFile, takePending } from "@/lib/desktop";
 
-interface Api { offer: (files: File[] | FileInput[], actionId?: string) => void; busy: boolean }
+interface Api { offer: (files: File[] | FileInput[], actionId?: string, at?: { x: number; y: number }) => void; busy: boolean }
 const Ctx = createContext<Api>({ offer() {}, busy: false });
 export const useActions = () => useContext(Ctx);
 
-interface Session { files: FileInput[]; kind: Kind; sub?: QuickAction }
+interface Session { files: FileInput[]; kind: Kind; sub?: QuickAction; at?: { x: number; y: number } }
 const fromFileInput = (f: File | FileInput): f is FileInput => (f as FileInput).bytes instanceof Uint8Array; // not `"bytes" in f`: Blob.bytes() exists in new browsers
 const accepts = (toolId: string | undefined, kind: Kind) => { const t = toolId ? getTool(toolId) : undefined; if (!t) return false; if (kind === "other") return (t.accepts.mime ?? []).includes("*/*"); return true; };
 
@@ -25,13 +25,13 @@ export function ActionsHost({ children }: { children: ReactNode }) {
   const [active, setActive] = useState(-1), [busy, setBusy] = useState(false), [note, setNote] = useState<string | null>(null);
   const depth = useRef(0);
 
-  const open = useCallback(async (list: File[] | FileInput[], actionId?: string) => {
+  const open = useCallback(async (list: File[] | FileInput[], actionId?: string, at?: { x: number; y: number }) => {
     setBusy(true);
     try {
       const files = list.length && fromFileInput(list[0]!) ? (list as FileInput[]) : (await readFiles(list as File[])).files;
       if (!files.length) { setNote("That file couldn’t be read."); return null; }
       const d = detectFile(files[0]!.name, files[0]!.type, files[0]!.bytes);
-      const s: Session = { files, kind: files.length > 1 && files.some((f) => detectFile(f.name, f.type, f.bytes).kind !== d.kind) ? "other" : kindFromDetected(d.kind) };
+      const s: Session = { at, files, kind: files.length > 1 && files.some((f) => detectFile(f.name, f.type, f.bytes).kind !== d.kind) ? "other" : kindFromDetected(d.kind) };
       const direct = actionId && actionId !== "wheel" ? wheelFor(s.kind, s.files.length).actions.flatMap((a) => [a, ...(a.menu ?? [])]).find((a) => a.id === actionId) : undefined;
       if (direct && direct.mode !== "menu") { setSession(null); setSheet({ action: direct, files }); return s; }   // e.g. a Finder "Compress" entry goes straight to the editor
       setSession(s); setActive(-1); return s;
@@ -55,14 +55,15 @@ export function ActionsHost({ children }: { children: ReactNode }) {
     return () => { window.removeEventListener("dragenter", enter); window.removeEventListener("dragover", over); window.removeEventListener("dragleave", leave); window.removeEventListener("drop", drop); };
   }, [open]);
 
+  const inEditor = typeof location !== "undefined" && location.pathname.startsWith("/editor");
   // ---- desktop: files arrive from the dock, Finder actions, "Open with" or the command line. The host queues them; we pull.
   useEffect(() => {
-    const t = desktop(); if (!t) return;
+    const t = desktop(); if (!t || !inEditor) return;   // only the floating editor window takes delivered files
     let un: (() => void) | undefined, stop = false;
     const pull = async () => { for (const d of await takePending()) { if (stop) return; try { const files = await Promise.all(d.paths.map(readHostFile)); await open(files, d.action ?? undefined); } catch (e) { setNote(errMsg(e)); } } };
     void pull(); void t.event.listen("files-pending", () => void pull()).then((f) => { un = f; });
     return () => { stop = true; un?.(); };
-  }, [open]);
+  }, [open, inEditor]);
 
   const spec: WheelSpec | null = useMemo(() => {
     if (session?.sub) return { kind: session.kind, center: "CONVERT", actions: session.sub.menu! };
@@ -70,6 +71,18 @@ export function ActionsHost({ children }: { children: ReactNode }) {
     if (drag) return wheelFor(drag.kind, drag.count);
     return null;
   }, [session, drag]);
+
+  // ---- floating editor: resize between wheel and sheet, hide when finished, and report what is on screen
+  const prevMode = useRef<string | null>(null);
+  useEffect(() => {
+    if (!inEditor) return;
+    const t = desktop(); if (!t) return;
+    const mode = sheet ? "sheet" : session ? "wheel" : null;
+    if (mode && mode !== prevMode.current) { void t.core.invoke("editor_layout", { mode }); void t.core.invoke("debug_report", { msg: `editor ${mode}: ${sheet ? sheet.action.id : `${session!.kind} wheel with ${spec?.actions.length ?? 0} moves, ${session!.files.length} file(s)`}` }); }
+    if (!mode && prevMode.current) { void t.core.invoke("hide_editor"); void t.core.invoke("debug_report", { msg: "editor closed" }); }
+    prevMode.current = mode;
+  }, [inEditor, sheet, session, spec]);
+
 
   // ---- keyboard on the wheel
   useEffect(() => {
@@ -87,10 +100,10 @@ export function ActionsHost({ children }: { children: ReactNode }) {
   useEffect(() => { if (!note) return; const t = setTimeout(() => setNote(null), 3200); return () => clearTimeout(t); }, [note]);
 
   const chain = useCallback((files: FileInput[]) => { setSheet(null); void open(files); }, [open]);
-  const api = useMemo<Api>(() => ({ offer: (f, a) => void open(f, a), busy }), [open, busy]);
-  const showing = !!spec && (!!drag || !!session);
-  const pos = session ? { x: innerWidth / 2, y: innerHeight / 2 } : drag ? { x: drag.x, y: drag.y } : { x: 0, y: 0 };
+  const api = useMemo<Api>(() => ({ offer: (f, a, at) => void open(f, a, at), busy }), [open, busy]);
   const size = typeof innerWidth !== "undefined" ? Math.min(400, innerWidth - 24) : 380;
+  const showing = !!spec && (!!drag || !!session);
+  const pos = session ? (session.at ? { x: Math.min(innerWidth - size / 2 - 8, Math.max(size / 2 + 8, session.at.x)), y: Math.min(innerHeight - size / 2 - 8, Math.max(size / 2 + 8, session.at.y)) } : { x: innerWidth / 2, y: innerHeight / 2 }) : drag ? { x: drag.x, y: drag.y } : { x: 0, y: 0 };
 
   return (
     <Ctx.Provider value={api}>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>NSAppleEventsUsageDescription</key>
+  <string>Gizmobit asks Finder which files you have selected so its wheel can act on them. Nothing else is read.</string>
+</dict></plist>

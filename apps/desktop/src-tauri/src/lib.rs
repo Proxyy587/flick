@@ -3,6 +3,7 @@
 //! a tray icon, and native save dialogs.
 mod context;
 mod files;
+mod selection;
 use tauri::{
     menu::{Menu, MenuItem},
     tray::TrayIconBuilder,
@@ -57,6 +58,36 @@ fn open_route(app: AppHandle, href: String) {
     let _ = app.emit_to("main", "open-route", href);
 }
 
+const EDITOR: &str = "editor";
+#[derive(Default)]
+pub struct EditorMode(pub std::sync::Mutex<String>);
+
+/// The floating wheel/editor: a transparent borderless window that appears at the cursor, with no app chrome around it.
+fn place_editor(app: &AppHandle, mode: &str) {
+    let Some(w) = app.get_webview_window(EDITOR) else { return };
+    let cursor = app.cursor_position().ok();
+    let mon = cursor.as_ref().and_then(|c| app.monitor_from_point(c.x, c.y).ok().flatten()).or_else(|| app.primary_monitor().ok().flatten());
+    let Some(m) = mon else { return };
+    let sf = m.scale_factor();
+    let (mx, my, mw, mh) = (m.position().x as f64 / sf, m.position().y as f64 / sf, m.size().width as f64 / sf, m.size().height as f64 / sf);
+    let (ww, wh) = if mode == "wheel" { (460.0, 460.0) } else { (700.0_f64.min(mw - 20.0), 860.0_f64.min(mh - 40.0)) };
+    let (x, y) = if mode == "wheel" {
+        let (cx, cy) = cursor.map(|c| (c.x / sf, c.y / sf)).unwrap_or((mx + mw / 2.0, my + mh / 2.0));
+        ((cx - ww / 2.0).clamp(mx, mx + mw - ww), (cy - wh / 2.0).clamp(my, my + mh - wh))
+    } else { (mx + (mw - ww) / 2.0, my + (mh - wh) / 2.0) };
+    let _ = w.set_size(LogicalSize::new(ww, wh));
+    let _ = w.set_position(LogicalPosition::new(x, y));
+    *app.state::<EditorMode>().0.lock().unwrap() = mode.to_string();
+}
+pub(crate) fn show_editor(app: &AppHandle, mode: &str) {
+    place_editor(app, mode);
+    if let Some(w) = app.get_webview_window(EDITOR) { let _ = w.show(); let _ = w.set_focus(); }
+}
+#[tauri::command]
+fn editor_layout(app: AppHandle, mode: String) { if mode == "wheel" || mode == "sheet" { place_editor(&app, &mode); } }
+#[tauri::command]
+fn hide_editor(app: AppHandle) { if let Some(w) = app.get_webview_window(EDITOR) { let _ = w.hide(); } }
+
 const DOCK: &str = "dock";
 const DOCK_TAB: (f64, f64) = (14.0, 260.0);
 const DOCK_OPEN: (f64, f64) = (460.0, 460.0);
@@ -103,6 +134,7 @@ pub fn run() {
     let app = tauri::Builder::default()
         .manage(files::Allowed::default())
         .manage(files::Pending::default())
+        .manage(EditorMode::default())
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
             let (paths, action) = files::parse_args(&argv);
             if paths.is_empty() { show_main(app); } else { files::deliver(app, paths, action); }
@@ -114,12 +146,17 @@ pub fn run() {
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(move |app, sc, event| {
                     if sc == &shortcut && event.state() == ShortcutState::Pressed {
-                        toggle_launcher(app);
+                        // Selected files (Finder, or copied files) get the wheel at the cursor; with nothing selected the search launcher opens.
+                        let app = app.clone();
+                        std::thread::spawn(move || {
+                            let files = selection::selected_files();
+                            if files.is_empty() { toggle_launcher(&app); } else { files::deliver(&app, files, Some("wheel".into())); }
+                        });
                     }
                 })
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![hide_launcher, open_route, debug_report, files::take_pending, files::open_files, files::read_file, files::save_next_to, dock_expand, set_dock_enabled, install_context_actions])
+        .invoke_handler(tauri::generate_handler![hide_launcher, open_route, debug_report, files::take_pending, files::open_files, files::read_file, editor_layout, hide_editor, files::save_next_to, dock_expand, set_dock_enabled, install_context_actions])
         .setup(move |app| {
             // Created hidden at start so the shortcut feels instant.
             let launcher = WebviewWindowBuilder::new(app, LAUNCHER, WebviewUrl::App("launcher/".into()))
@@ -143,6 +180,16 @@ pub fn run() {
             if let Err(e) = app.global_shortcut().register(shortcut) {
                 eprintln!("gizmobit: could not register the launcher shortcut: {e}");
             }
+
+            // The floating wheel/editor window, created hidden so the shortcut feels instant.
+            let editor = WebviewWindowBuilder::new(app, EDITOR, WebviewUrl::App("editor/".into()))
+                .title("Gizmobit").inner_size(460.0, 460.0).resizable(false).decorations(false).transparent(true)
+                .always_on_top(true).skip_taskbar(true).shadow(false).visible(false).build()?;
+            let ed = editor.clone(); let eh = app.handle().clone();
+            editor.on_window_event(move |e| {
+                // A wheel dismisses itself when you click elsewhere; an open editor stays until you close it.
+                if let WindowEvent::Focused(false) = e { if eh.state::<EditorMode>().0.lock().unwrap().as_str() == "wheel" { let _ = ed.hide(); } }
+            });
 
             // Edge dock: a thin always-on-top tab that turns into the wheel when a file is dragged onto it.
             if std::env::var("GIZMOBIT_NO_DOCK").is_err() {
@@ -177,14 +224,16 @@ pub fn run() {
 
             let show = MenuItem::with_id(app, "show", "Show Gizmobit", true, None::<&str>)?;
             let quick = MenuItem::with_id(app, "launcher", "Quick launcher", true, None::<&str>)?;
+            let wheelm = MenuItem::with_id(app, "wheel", "Wheel for selected files", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&show, &quick, &quit])?;
+            let menu = Menu::with_items(app, &[&show, &wheelm, &quick, &quit])?;
             let mut tray = TrayIconBuilder::new()
                 .tooltip("Gizmobit")
                 .menu(&menu)
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "show" => show_main(app),
                     "launcher" => toggle_launcher(app),
+                    "wheel" => { let app = app.clone(); std::thread::spawn(move || { let f = selection::selected_files(); if f.is_empty() { toggle_launcher(&app) } else { files::deliver(&app, f, Some("wheel".into())) } }); }
                     "quit" => app.exit(0),
                     _ => {}
                 });

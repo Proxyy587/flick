@@ -57,9 +57,11 @@ fn allow(app: &AppHandle, p: &Path) -> Option<String> {
 pub fn deliver(app: &AppHandle, paths: Vec<PathBuf>, action: Option<String>) {
     let ok: Vec<String> = paths.iter().filter_map(|p| allow(app, p)).collect();
     if ok.is_empty() { return; }
-    app.state::<Pending>().0.lock().unwrap().push(Delivery { paths: ok, action });
-    crate::show_main(app);
-    let _ = app.emit_to("main", "files-pending", ());
+    app.state::<Pending>().0.lock().unwrap().push(Delivery { paths: ok, action: action.clone() });
+    // Everything that arrives from outside opens in the floating editor, never in the full app window.
+    let mode = if action.as_deref().map_or(true, |a| a == "wheel") { "wheel" } else { "sheet" };
+    crate::show_editor(app, mode);
+    let _ = app.emit_to("editor", "files-pending", ());
 }
 
 #[tauri::command]

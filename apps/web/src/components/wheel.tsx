@@ -17,7 +17,7 @@ export function Wheel({ items, center, active, onActive, onPick, onDropOn, size 
   const n = items.length, span = 360 / n;
   return (
     <div className="wheel" style={{ width: size, height: size }} role="menu" aria-label="Actions for this file">
-      <svg viewBox="0 0 400 400" width={size} height={size} aria-hidden={false}>
+      <svg viewBox="0 0 400 400" width={size} height={size} role="presentation">
         <circle cx={C} cy={C} r={R_OUT + 10} className="wheel-ring" />
         {items.map((it, i) => {
           const a0 = -90 - span / 2 + i * span + GAP / 2, a1 = a0 + span - GAP, mid = (a0 + a1) / 2, [ix, iy] = pt((R_OUT + R_IN) / 2 + 2, mid), on = i === active, s = 2.5;

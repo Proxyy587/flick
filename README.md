@@ -7,7 +7,8 @@ Runs in the browser and as a native app on macOS, Windows and Linux. Files are p
 
 ## What you get
 - **The wheel.** Drag any file over the window and a wheel of moves opens at your cursor (Compress, Convert, Crop, Add BG, Split, To text…). Drop on a move to run it, or drop anywhere and click. Keys 1–9 and arrows work too. The moves depend on what the file really is (read from its contents, not its name).
-- **Desktop, no hunting for the app.** Edge dock (drag a file to the screen edge), global launcher, Finder/file-manager right-click actions, "Open with", and results saved next to the original.
+- **Works like part of the OS.** Select a file, press the shortcut, and the wheel opens at your cursor over whatever you are doing; the editor floats too. No app window.
+- **Desktop entry points.** Edge dock (drag a file to the screen edge), global launcher, Finder/file-manager right-click actions, "Open with", and results saved next to the original.
 - **⌘K / Ctrl+K** command palette, favorites, recent tools.
 - **Workflows.** Chain tools (resize → compress → WebP), save, duplicate, import, export, share by link.
 - **Desktop app** (Tauri 2): global quick launcher (`Cmd/Ctrl+Shift+Space`), native save dialogs, tray icon, works offline.

@@ -224,3 +224,10 @@ html:has(.dock-tab), html:has(.dock-open), body:has(.dock-tab), body:has(.dock-o
 .dock-tab { position: fixed; inset: 0; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); border-radius: 8px 0 0 8px; }
 .dock-open { position: fixed; inset: 0; display: grid; place-items: center; background: var(--panel); }
 .dock-wheel { width: 400px; height: 400px; }
+
+/* ---------- desktop floating editor: transparent window, only the wheel / sheet are drawn ---------- */
+html[data-surface="editor"], html[data-surface="editor"] body { background: transparent !important; overflow: hidden; }
+html[data-surface="editor"] .wheel-layer { background: transparent; backdrop-filter: none; }
+html[data-surface="editor"] .wheel-layer .tip { display: none; }
+html[data-surface="editor"] .scrim { background: transparent; padding: 12px; }
+html[data-surface="editor"] .sheet { max-height: calc(100dvh - 24px); }

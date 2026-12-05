@@ -5,7 +5,8 @@
   "windows": [
     "main",
     "launcher",
-    "dock"
+    "dock",
+    "editor"
   ],
   "permissions": [
     "core:default",

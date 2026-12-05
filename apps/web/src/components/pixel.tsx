@@ -10,25 +10,24 @@ export function PixelIcon({ name, size = 24, className, title }: { name: IconNam
   );
 }
 
-/* ---------- mascot "Bit": original 16×16 sprite ---------- */
-const row = (inner: string) => `.o${inner}o.`;
+/* ---------- logo: a pixel toolbox (original drawing) ---------- */
+const box = (inner: string) => `.o${inner}o.`;
 const BASE = [
-  ".......aa.......", ".......oo.......", "..oooooooooooo..",
-  row("cccccccccccc"), row("cwwwwwwwwwwc"), row("cweewwwweewc"), row("cweewwwweewc"),
-  row("cwwwwwwwwwwc"), row("cwwwmmmmwwwc"), row("cwwwwwwwwwwc"), row("cccccccccccc"),
-  "..oooooooooooo..", "...oo......oo...", "..oooo....oooo..", "................", "................",
+  "................", "......oooooo....", "......o....o....", "......o....o....", ".oooooooooooooo.",
+  box("cccccccccccc"), box("cccccccccccc"), box("oooooyyooooo"), box("cccccyyccccc"), box("cccccccccccc"),
+  box("cccccccccccc"), ".oooooooooooooo.", "................", "................", "................", "................",
 ];
 const patch = (rows: Record<number, string>) => BASE.map((r, i) => rows[i] ?? r);
 export const FRAMES = {
   idle: BASE,
-  blink: patch({ 5: row("cwwwwwwwwwwc"), 6: row("cweewwwweewc") }),
-  happy: patch({ 5: row("cwweewweewwc"), 8: row("cwweeeeeewwc") }),
-  workA: patch({ 0: ".......oo.......", 8: row("cwwweeeewwwc") }),
-  workB: patch({ 8: row("cwwwwwwwwwwc"), 9: row("cwwweeeewwwc") }),
-  error: patch({ 5: row("cwewwwwwwewc"), 6: row("cwwewwwwewwc"), 8: row("cwwwwwwwwwwc"), 9: row("cwwmmmmmmwwc") }),
+  blink: BASE,
+  happy: patch({ 1: ".a....oooooo..a.", 2: "......o....o....", 0: "...............a" }),
+  workA: patch({ 0: "......oooooo....", 1: "......o....o....", 2: "......o....o....", 3: "................", 4: ".oooooooooooooo.", 7: box("ooooooooyyoo") }),
+  workB: patch({ 7: box("ooyyoooooooo"), 8: box("ccyyecccccc"), 0: "................" }),
+  error: patch({ 7: box("ooooxxxxoooo"), 8: box("ccccxxxxcccc") }),
 } as const;
 export type SpriteState = "idle" | "working" | "happy" | "error";
-const FILL: Record<string, string> = { o: "var(--ink)", c: "var(--accent)", w: "var(--raised)", e: "var(--ink)", m: "var(--ink)", a: "var(--accent-text)" };
+const FILL: Record<string, string> = { o: "var(--ink)", c: "var(--accent)", y: "var(--app)", e: "var(--ink)", x: "var(--ink)", a: "var(--accent-text)" };
 
 function pathFor(rows: readonly string[], ch: string) {
   let d = "";
@@ -57,8 +56,8 @@ export function Sprite({ state = "idle", size = 96, label }: { state?: SpriteSta
   }, [state]);
   const rows = FRAMES[frame];
   return (
-    <svg className="px" width={size} height={size} viewBox="0 0 16 16" role="img" aria-label={label ?? "Bit, the Gizmobit mascot"}>
-      {["o", "c", "w", "e", "m", "a"].map((ch) => <path key={ch} d={pathFor(rows, ch)} style={{ fill: state === "error" && ch === "e" ? "var(--danger)" : FILL[ch] }} />)}
+    <svg className="px" width={size} height={size} viewBox="0 0 16 16" role="img" aria-label={label ?? "Gizmobit"}>
+      {["o", "c", "y", "e", "x", "a"].map((ch) => <path key={ch} d={pathFor(rows, ch)} style={{ fill: state === "error" && ch === "c" ? "var(--danger)" : FILL[ch] }} />)}
     </svg>
   );
 }
