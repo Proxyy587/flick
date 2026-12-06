@@ -102,8 +102,8 @@ const csvStudio = T({
   options: [
     delimIn(),
     { kind: "boolean", key: "trim", label: "Trim spaces around values", default: true },
-    { kind: "boolean", key: "dropEmptyRows", label: "Remove empty rows", default: true },
-    { kind: "boolean", key: "dedupe", label: "Remove duplicate rows", default: true },
+    { kind: "boolean", key: "dropEmptyRows", label: "Remove empty rows", default: false },
+    { kind: "boolean", key: "dedupe", label: "Remove duplicate rows", default: false },
     colField("sort", "Sort by column (leave blank for none)", ""),
     { kind: "boolean", key: "desc", label: "Sort high to low", default: false },
     { kind: "textarea", key: "filter", label: "Keep only rows where (one condition per line)", default: "", placeholder: "age > 30\ncity contains lis" },
@@ -290,7 +290,7 @@ const tsvToCsv = T({
 const csvToTsv = T({
   id: "csv-to-tsv", name: "CSV to TSV", description: "Convert comma-separated values to tab-separated.",
   keywords: ["csv", "tsv", "tab separated", "convert", "spreadsheet"], accepts: CSV_ACC,
-  options: [{ kind: "select", key: "delimiter", label: "Delimiter in your data", default: ",", options: DELIMS }],
+  options: [delimIn()],
   run(input, o) { const r = convert(input, optS(o, "delimiter"), "\t"); return { text: r.text, meta: { rows: r.t.rows.length + 1, columns: r.t.header.length } }; },
 });
 const csvDelimiterConverter = T({

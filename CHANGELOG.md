@@ -1,5 +1,9 @@
 # Changelog
 ## [Unreleased]
+### Added (examples)
+- "Try an example" now works on 514 of 528 tools: realistic sample text per tool, and sample files (PNG, JPEG with EXIF, GIF, PDF, PDF form, WAV, ZIP, encrypted file, CSV, JSON). 387 run in the test suite. Not covered: 12 video tools and Word/PowerPoint to PDF (no sample file builder).
+### Fixed
+- 28 option-only tools (shadow and CSS generators, business calculators) showed a disabled Run button; they now show Generate.
 ### Added (SEO, ordering and big files)
 - Hand-written SEO copy (title, description, h1, intro, steps, FAQ, related tools) for every tool, plus JSON-LD, sitemap priorities, robots, `llms.txt`, 404 page, security headers and `security.txt`. See `docs/SEO.md` for the launch checklist (domain, Search Console).
 - Most used tools come first: a Most used section on the tools page, a Most used / A-Z / Recently used switch, and search that puts the popular tool first among equal matches. Categories show 12 tools with Show all (N more).

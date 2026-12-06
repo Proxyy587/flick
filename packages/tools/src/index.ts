@@ -1,4 +1,5 @@
 import { Registry } from "@gizmobit/core";
+import { withExamples } from "./examples-data";
 import { developerTools } from "./developer";
 import { textTools } from "./text";
 import { securityTools } from "./security";
@@ -29,5 +30,5 @@ export { BACKDROPS } from "./image";
 export const allTools = [...developerTools, ...textTools, ...securityTools, ...utilityTools, ...pdfTools, ...fileTools, ...imageTools,
   ...imagesATools, ...imagesBTools, ...pdfATools, ...pdfBTools, ...dataMoreTools, ...devATools, ...devBTools, ...textMoreTools, ...designMoreTools, ...filesBusinessTools,
   ...utilitiesATools, ...utilitiesBTools, ...socialTools, ...securityMoreTools, ...mediaATools, ...mediaBTools];
-export const registry = new Registry().register(...allTools);
+export const registry = new Registry().register(...withExamples(allTools));
 export { exampleFile, SAMPLE_CSV, SAMPLE_JSON, SAMPLE_TEXT } from "./example-files";

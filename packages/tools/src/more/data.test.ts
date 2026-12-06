@@ -29,7 +29,7 @@ describe("catalog", () => {
 
 describe("csv-studio", () => {
   it("cleans, filters and sorts", async () => {
-    const r = await run("csv-studio", CSV, { sort: "age", filter: "age notempty" });
+    const r = await run("csv-studio", CSV, { sort: "age", filter: "age notempty", dedupe: true, dropEmptyRows: true });
     expect(r.text).toContain("Removed: 0 empty, 1 duplicate, 1 filtered out");
     expect(r.files[0]!.name).toBe("cleaned.csv");
     expect(new TextDecoder().decode(r.files[0]!.bytes)).toBe("name,age,city\nBob,25,Oslo\nAnn,30,Lisbon\n");
