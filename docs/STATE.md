@@ -37,6 +37,8 @@ Updated: 2026-12-05 by main session (owner asked to run the whole board without 
 | T-18 | CI green on mac, linux, windows, web (allowBuilds, Windows path fix) | infra | done once the latest run passes | T-16 | main |
 | T-19 | Landing spec-sheet section | fe | done | T-11 | main |
 | T-20 | Code signing and notarisation, published installers | release | blocked: Apple/Windows certificates (owner) | T-18 | – |
+| T-21 | Release pass: examples reach the UI, SVG/browser-info on main thread, wheel survives quitting Flick | fe+desktop | done (Cmd+Q behaviour not hand-tested) | T-18 | main |
+| T-22 | Auto-update from GitHub releases, signed release workflow | release | done in code; first release and real update NOT yet verified | T-18 | main |
 
 Critical path: T-02 → T-05 → T-06/T-07 → T-08 → T-09. T-03 and T-04 are parallel-safe with T-02 (disjoint folders).
 
@@ -47,9 +49,24 @@ Critical path: T-02 → T-05 → T-06/T-07 → T-08 → T-09. T-03 and T-04 are 
 - 2026-12-05: Beta ships no network tools and no analytics.
 - 2026-12-05: Windows/Linux binaries only via CI; not buildable on this Mac.
 
+- 2026-12-06: Desktop auto-update. Major version bump asks the user; minor/patch install silently only while the Flick window is hidden, then restart. Check runs in Rust (`updater.rs`) 20 s after start and every 30 min, release builds only. Endpoint `releases/latest/download/latest.json`.
+- 2026-12-06: Releases are now PUBLISHED (not draft) by `.github/workflows/release.yml` on a push to main whose `tauri.conf.json` version has no release yet. No version change = no release. Bump with `node scripts/bump-version.mjs patch|minor|major`.
+- 2026-12-06: Cmd+Q closes only the Flick window; the wheel and shortcut keep running. Cmd+Alt+Q or tray "Quit Flick and the wheel" stops everything. All windows hide instead of closing.
+- 2026-12-06: Tools run in a Worker except `MAIN_THREAD_IDS` (browser-info and anything accepting SVG), which need the DOM.
+
 ## Open questions
 - Final product name and domain (owner).
 - Code signing / notarisation certificates (owner, out of beta).
 
 ## Handoff note
 Pivot done: file-first experience. Landing page `/` (Dusk-style layout, own assets), app at `/home/`, global wheel (drag a file over the window), sheets, dock + right-click + save-beside on desktop. 51 tools; 128 JS unit tests, 6 Rust tests, 58 browser tests (incl. simulated drag and axe), all green. macOS build verified with a real file via the command line. NOT verified by hand: the edge dock (real OS drag), Finder right-click entries, tray, global shortcut, Windows, Linux, Safari/Firefox. Halftone art supplied by the owner: confirm its licence before publishing. Nothing pushed or published. Gotchas: never `rm -rf` a shell variable (blocked by a safety check); gate commits on test output; static server must be restarted after each web build.
+
+
+## Release and auto-update (read before touching releases)
+- Signing: the updater key pair was generated on the owner's Mac (`~/.tauri/flick-updater.key`, empty password). Public key is in `tauri.conf.json`; the private key is the repo secret `TAURI_SIGNING_PRIVATE_KEY` (no password secret needed). If the private key is lost, installed apps can never update again: never regenerate or change the public key casually.
+- Only builds that include the updater (v0.1.0 from the release, or later) can self-update. Older local builds cannot.
+- Linux: only the AppImage self-updates; .deb/.rpm do not.
+- Mac/Windows installers are still unsigned by Apple/Microsoft (T-20): first installs show a security warning. Updates themselves are verified with the Tauri key.
+- NOT verified: a real v0.1.0 to v0.1.1 update on any OS; Cmd+Q behaviour on the real app; Windows and Linux wheel/tray at runtime. First thing to do after the first release: bump to 0.1.1, push, confirm an installed 0.1.0 updates itself.
+- Local signed build: `TAURI_SIGNING_PRIVATE_KEY="$(cat ~/.tauri/flick-updater.key)" pnpm tauri build --bundles app` with `~/.cargo/bin` on PATH. Make the DMG with `hdiutil` (Tauri's DMG step asks for Finder automation: do not approve it).
+- Details for users and flow: `docs/DESKTOP.md` section "Releasing and auto-update".
