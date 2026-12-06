@@ -3,13 +3,13 @@
 Static export, so everything below is rendered to HTML at build time. Run the production build and grep `out/` to confirm (dev checks only).
 
 ## Where things live
-- `apps/web/src/lib/seo/` copy and helpers: `tools-a.ts`, `tools-b.ts` (per-tool copy, all registry tools), `landings-a.ts`, `landings-b.ts`, `landings.ts` (keyword pages and the /pdf-editor/ hub), `pages.ts` (home, static pages, categories), `site.ts` (routes, canonical rule, sitemap list), `meta.ts` (generateMetadata helper), `jsonld.ts`.
+- `apps/web/src/lib/seo/` copy and helpers: `tools-a.ts`, `tools-b.ts` (hand-written copy, the first tools), `tools-s01.ts` to `tools-s14.ts` (hand-written copy for the other tools, merged in `tools.ts`; `tools-auto.ts` is only a safety net), `landings-a.ts`, `landings-b.ts`, `landings.ts` (keyword pages and the /pdf-editor/ hub), `pages.ts` (home, static pages, categories), `site.ts` (routes, canonical rule, sitemap list), `meta.ts` (generateMetadata helper), `jsonld.ts`.
 - `apps/web/src/components/seo-block.tsx`, `seo-json-ld.tsx`; styles in `src/styles/seo.css` (hidden when `html[data-host="desktop"]`).
 - `app/sitemap.ts`, `app/robots.ts`, `app/manifest.ts`, `public/og.png` (Open Graph image, contains the product name as text: regenerate after a rename).
 - Test: `lib/seo/seo.test.ts` (limits, uniqueness, related ids, sitemap coverage).
 
 ## Canonical rule
-Keyword pages (`/<slug>/`) are self-canonical. `/tools/<id>/` canonicalises to the tool's `primary` keyword page when it has one, otherwise to itself. Only self-canonical, indexable URLs are in the sitemap. App-only screens (home, favorites, recent, settings, launcher, editor, dock) are `noindex`; empty categories (media, business) are `noindex` and not in the sitemap.
+Keyword pages (`/<slug>/`) are self-canonical. `/tools/<id>/` canonicalises to the tool's `primary` keyword page when it has one, otherwise to itself. Only self-canonical, indexable URLs are in the sitemap. App-only screens (home, favorites, recent, settings, launcher, editor, dock) are `noindex`; a category with no tools would be `noindex`.
 
 ## Adding a page
 Add copy to a `landings-*.ts` file (slug, tool id, optional `preset`, title <= 60, description <= 155, unique h1) or a tool entry in `tools-*.ts`. Run `pnpm --filter @gizmobit/web test`. New registry tools fail the test until they get copy.
@@ -24,3 +24,15 @@ heic-to-jpg (no HEIC decoding), compress-pdf (no PDF compression), compress-png 
 
 ## Environment
 Set `NEXT_PUBLIC_SITE_URL` at deploy time so canonicals, sitemap and Open Graph URLs use the real origin.
+
+## Technical set (all generated at build time)
+- Per page: unique title and description, canonical, Open Graph and Twitter cards, and JSON-LD: BreadcrumbList, SoftwareApplication, HowTo, FAQPage (tools); ItemList (categories); WebSite with SearchAction and Organization (home).
+- `sitemap.xml` with priorities, `robots.txt`, `llms.txt` (for AI crawlers), `.well-known/security.txt`, a real 404 page, and `public/_headers` (long cache for hashed assets, security headers).
+- Most-used tools are ordered first (`lib/popular.ts`), so the pages people search for most are the easiest to reach and the most linked internally. Every tool page links to related tools.
+
+## Launch checklist (needs the owner)
+1. Buy the domain and set `NEXT_PUBLIC_SITE_URL` (for example `https://yourdomain.com`) before the production build. Until then URLs use the placeholder `https://flick.example`, and the build warns.
+2. Add the site to Google Search Console and Bing Webmaster Tools. Set `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` and `NEXT_PUBLIC_BING_SITE_VERIFICATION` to the tokens they give, rebuild, then submit `/sitemap.xml`.
+3. Optionally ping IndexNow (Bing, Yandex) after each deploy.
+4. Regenerate `public/og.png` if the name changes. Watch Search Console for "Duplicate" or "Crawled, not indexed" and adjust the copy for the pages it names.
+No one can promise a ranking; this removes every technical obstacle and gives each tool its own page that answers the search.

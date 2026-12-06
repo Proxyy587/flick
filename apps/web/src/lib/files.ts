@@ -1,16 +1,23 @@
 "use client";
 import type { FileInput, OutputFile } from "@gizmobit/core";
-import { zipOutputs } from "@gizmobit/tools";
+import { zipOutputs } from "@gizmobit/tools/src/files";
 import { platform } from "./platform";
+
+import type { ToolDefinition } from "@gizmobit/core";
+import { LAZY_BYTES, tooBig } from "./limits";
 
 export const MAX_FILE_BYTES = 512 * 1024 * 1024;
 
-export async function readFiles(list: File[]): Promise<{ files: FileInput[]; rejected: string[] }> {
+/** Small files are read into memory. Big ones, and every file for a tool that streams, stay as a Blob: the page never copies them, and the worker reads only what it needs. */
+export async function readFiles(list: File[], tool?: ToolDefinition): Promise<{ files: FileInput[]; rejected: string[] }> {
   const files: FileInput[] = [], rejected: string[] = [];
   for (const f of list) {
-    if (f.size > MAX_FILE_BYTES) { rejected.push(`${f.name} is over 512 MB`); continue; }
-    try { files.push({ name: f.name, type: f.type, size: f.size, bytes: new Uint8Array(await f.arrayBuffer()) }); }
-    catch { rejected.push(`${f.name} could not be read`); }
+    const bad = tool ? tooBig(f.name, f.size, tool) : f.size > MAX_FILE_BYTES ? `${f.name} is over 512 MB` : null;
+    if (bad) { rejected.push(bad); continue; }
+    try {
+      if (tool?.accepts.stream || f.size > LAZY_BYTES) files.push({ name: f.name, type: f.type, size: f.size, bytes: new Uint8Array(0), blob: f });
+      else files.push({ name: f.name, type: f.type, size: f.size, bytes: new Uint8Array(await f.arrayBuffer()) });
+    } catch { rejected.push(`${f.name} could not be read`); }
   }
   return { files, rejected };
 }

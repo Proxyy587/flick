@@ -1,0 +1,851 @@
+[
+ {
+  "id": "number-to-words-converter",
+  "name": "Number to Words",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Spell out numbers in English, up to 66 digits, with decimals and negatives.",
+  "keywords": [
+   "number to words",
+   "spell number",
+   "numbers in words",
+   "english",
+   "write number"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Use British \"and\" (one hundred and one)",
+   "Capitalise the first letter"
+  ]
+ },
+ {
+  "id": "amount-in-words-cheque-writer",
+  "name": "Amount in Words (Cheque Writer)",
+  "category": "utilities",
+  "alsoIn": [
+   "business"
+  ],
+  "description": "Write a money amount in words for cheques. Rounds half up to the cent.",
+  "keywords": [
+   "cheque",
+   "check writer",
+   "amount in words",
+   "money in words",
+   "rupees",
+   "dollars"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Currency",
+   "Style",
+   "Use lakh and crore",
+   "Add \"only\" at the end",
+   "Capitalise every word"
+  ]
+ },
+ {
+  "id": "bmi-calculator",
+  "name": "BMI Calculator",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Body mass index with the WHO category and a healthy weight range for your height.",
+  "keywords": [
+   "bmi",
+   "body mass index",
+   "weight",
+   "health",
+   "height"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Units",
+   "Weight (kg or lb)",
+   "Height (cm or inches)"
+  ]
+ },
+ {
+  "id": "calorie-calculator-tdee",
+  "name": "Calorie Calculator (TDEE)",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Daily calories from the Mifflin-St Jeor formula and your activity level.",
+  "keywords": [
+   "calories",
+   "tdee",
+   "bmr",
+   "mifflin",
+   "maintenance",
+   "diet"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Sex (the formula uses it)",
+   "Age (years)",
+   "Units",
+   "Weight (kg or lb)",
+   "Height (cm or inches)",
+   "Activity"
+  ]
+ },
+ {
+  "id": "age-calculator",
+  "name": "Age Calculator",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Exact age in years, months and days, plus days to the next birthday.",
+  "keywords": [
+   "age",
+   "birthday",
+   "date of birth",
+   "years months days",
+   "how old"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Date of birth (YYYY-MM-DD)",
+   "Age on this date (blank = today)"
+  ]
+ },
+ {
+  "id": "fuel-cost-calculator",
+  "name": "Fuel Cost Calculator",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Fuel needed and trip cost from distance, fuel economy and price per unit.",
+  "keywords": [
+   "fuel cost",
+   "gas",
+   "petrol",
+   "mpg",
+   "trip cost",
+   "mileage"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Fuel economy is given as",
+   "Distance (km, or miles for mpg)",
+   "Fuel economy",
+   "Price per litre or gallon",
+   "Return trip (double it)"
+  ]
+ },
+ {
+  "id": "electricity-cost-calculator",
+  "name": "Electricity Cost Calculator",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Running cost of an appliance per day, month and year from its watts and your tariff.",
+  "keywords": [
+   "electricity",
+   "power cost",
+   "kwh",
+   "appliance",
+   "energy bill",
+   "watts"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Power use (watts)",
+   "Hours used per day",
+   "Price per kWh",
+   "Number of devices"
+  ]
+ },
+ {
+  "id": "running-pace-calculator",
+  "name": "Running Pace Calculator",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Pace per km and mile, speed and race time predictions (Riegel formula).",
+  "keywords": [
+   "running",
+   "pace",
+   "marathon",
+   "5k",
+   "race predictor",
+   "speed"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Distance",
+   "Distance unit",
+   "Time (h:mm:ss or mm:ss)"
+  ]
+ },
+ {
+  "id": "time-calculator",
+  "name": "Time Calculator",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Add or subtract hours, minutes and seconds from a time of day.",
+  "keywords": [
+   "time",
+   "add",
+   "subtract",
+   "hours",
+   "minutes",
+   "clock"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Operation",
+   "Hours",
+   "Minutes",
+   "Seconds"
+  ]
+ },
+ {
+  "id": "date-difference",
+  "name": "Date Difference",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Days, weeks, months and business days between two dates.",
+  "keywords": [
+   "date",
+   "difference",
+   "days between",
+   "weeks",
+   "business days"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Count the last day too"
+  ]
+ },
+ {
+  "id": "time-zone-converter",
+  "name": "Time Zone Converter",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Show one moment in several time zones, using your system's zone data.",
+  "keywords": [
+   "time zone",
+   "timezone",
+   "convert",
+   "utc",
+   "meeting",
+   "world"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "The time you typed is in",
+   "Convert to (cities or zone names, comma or line separated)"
+  ]
+ },
+ {
+  "id": "world-clock",
+  "name": "World Clock",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "The current time in the cities or time zones you list.",
+  "keywords": [
+   "world clock",
+   "time now",
+   "cities",
+   "time zone",
+   "current time"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Treat this moment as 'now' (leave blank for the real time)"
+  ]
+ },
+ {
+  "id": "qr-code-generator",
+  "name": "QR Code Generator",
+  "category": "utilities",
+  "alsoIn": [
+   "business",
+   "social"
+  ],
+  "description": "Make a QR code (versions 1 to 10) from text or a link, as SVG.",
+  "keywords": [
+   "qr",
+   "qr code",
+   "barcode",
+   "link",
+   "url",
+   "generate"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Error correction",
+   "Output",
+   "Blank border (modules)",
+   "Image size in pixels (0 = scalable)",
+   "Dark colour",
+   "Light colour"
+  ]
+ },
+ {
+  "id": "wifi-qr-code",
+  "name": "Wi-Fi QR Code",
+  "category": "utilities",
+  "alsoIn": [
+   "business"
+  ],
+  "description": "A QR code that lets phones join your Wi-Fi when scanned.",
+  "keywords": [
+   "wifi",
+   "wi-fi",
+   "qr",
+   "network",
+   "password",
+   "guest"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Wi-Fi password",
+   "Security",
+   "Hidden network",
+   "Error correction",
+   "Output",
+   "Blank border (modules)",
+   "Image size in pixels (0 = scalable)",
+   "Dark colour",
+   "Light colour"
+  ]
+ },
+ {
+  "id": "contact-qr-code",
+  "name": "Contact QR Code (vCard)",
+  "category": "utilities",
+  "alsoIn": [
+   "business"
+  ],
+  "description": "A QR code that saves a contact card to a phone when scanned.",
+  "keywords": [
+   "vcard",
+   "contact",
+   "qr",
+   "business card",
+   "address book"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Company",
+   "Job title",
+   "Phone",
+   "Email",
+   "Website",
+   "Address",
+   "Error correction",
+   "Output",
+   "Blank border (modules)",
+   "Image size in pixels (0 = scalable)",
+   "Dark colour",
+   "Light colour"
+  ]
+ },
+ {
+  "id": "barcode-generator",
+  "name": "Barcode Generator",
+  "category": "utilities",
+  "alsoIn": [
+   "business"
+  ],
+  "description": "Make Code 128, Code 39, EAN-13, EAN-8 or UPC-A barcodes as SVG.",
+  "keywords": [
+   "barcode",
+   "code 128",
+   "code 39",
+   "ean",
+   "upc",
+   "label",
+   "product"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Barcode type",
+   "Show the number under the bars",
+   "Bar height",
+   "Bar thickness (1 to 6)"
+  ]
+ },
+ {
+  "id": "ean-13-barcode",
+  "name": "EAN-13 Barcode",
+  "category": "utilities",
+  "alsoIn": [
+   "business"
+  ],
+  "description": "EAN-13 product barcode from 12 digits; the check digit is added for you.",
+  "keywords": [
+   "ean",
+   "ean-13",
+   "ean13",
+   "barcode",
+   "check digit",
+   "gtin"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Show the number under the bars",
+   "Bar height",
+   "Bar thickness (1 to 6)"
+  ]
+ },
+ {
+  "id": "upc-a-barcode",
+  "name": "UPC-A Barcode",
+  "category": "utilities",
+  "alsoIn": [
+   "business"
+  ],
+  "description": "UPC-A retail barcode from 11 digits; the check digit is added for you.",
+  "keywords": [
+   "upc",
+   "upc-a",
+   "barcode",
+   "retail",
+   "check digit",
+   "gtin"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Show the number under the bars",
+   "Bar height",
+   "Bar thickness (1 to 6)"
+  ]
+ },
+ {
+  "id": "week-number",
+  "name": "Week Number",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "ISO week number, day of year and the Monday-to-Sunday range for a date.",
+  "keywords": [
+   "week number",
+   "iso week",
+   "day of year",
+   "calendar",
+   "week"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "iso-8601-formatter",
+  "name": "ISO 8601 Formatter",
+  "category": "utilities",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Write a date in ISO 8601, RFC 2822 and Unix time.",
+  "keywords": [
+   "iso 8601",
+   "rfc 2822",
+   "unix",
+   "timestamp",
+   "date format",
+   "rfc 3339"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Time zone for the output"
+  ]
+ },
+ {
+  "id": "relative-time",
+  "name": "Relative Time",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Say how long ago or from now a date is, like '3 days ago'.",
+  "keywords": [
+   "relative time",
+   "ago",
+   "time ago",
+   "from now",
+   "fuzzy"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Treat this moment as 'now' (leave blank for the real time)"
+  ]
+ },
+ {
+  "id": "countdown",
+  "name": "Countdown",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "How much time is left until a date (a snapshot, not a live timer).",
+  "keywords": [
+   "countdown",
+   "days until",
+   "time left",
+   "deadline",
+   "remaining"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Treat this moment as 'now' (leave blank for the real time)"
+  ]
+ },
+ {
+  "id": "duration-calculator",
+  "name": "Duration Calculator",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Add and subtract durations like 1h 30m, 2:20:00 or PT45M.",
+  "keywords": [
+   "duration",
+   "add durations",
+   "hours minutes",
+   "iso 8601 duration",
+   "sum time"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "working-days-calculator",
+  "name": "Working Days Calculator",
+  "category": "utilities",
+  "alsoIn": [
+   "business"
+  ],
+  "description": "Count working days between dates, or add them, skipping weekends and holidays.",
+  "keywords": [
+   "working days",
+   "business days",
+   "workdays",
+   "holidays",
+   "deadline"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "What to do",
+   "Working days to add (negative goes back)",
+   "Days off each week",
+   "Holidays to skip (dates like 2026-12-25, any separator)",
+   "Count the last day too"
+  ]
+ },
+ {
+  "id": "add-subtract-days",
+  "name": "Add / Subtract Days",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Add or subtract days, weeks, months or years from a date.",
+  "keywords": [
+   "add days",
+   "subtract days",
+   "date calculator",
+   "days from now",
+   "date math"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Operation",
+   "Amount",
+   "Unit"
+  ]
+ },
+ {
+  "id": "random-number-generator",
+  "name": "Random Number Generator",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Secure random numbers in a range: unique, sorted, whole or decimal.",
+  "keywords": [
+   "random",
+   "number",
+   "lottery",
+   "draw",
+   "crypto",
+   "rng"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Smallest",
+   "Largest",
+   "How many",
+   "Decimal places (0 for whole numbers)",
+   "No repeats",
+   "Sort smallest to largest"
+  ]
+ },
+ {
+  "id": "random-color-generator",
+  "name": "Random Color Generator",
+  "category": "utilities",
+  "alsoIn": [
+   "design"
+  ],
+  "description": "Random colours as HEX, RGB or HSL.",
+  "keywords": [
+   "random color",
+   "random colour",
+   "hex",
+   "rgb",
+   "hsl",
+   "palette"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "How many",
+   "Format"
+  ]
+ },
+ {
+  "id": "random-name-generator",
+  "name": "Random Name Generator",
+  "category": "utilities",
+  "alsoIn": [
+   "text"
+  ],
+  "description": "Made-up names and usernames for characters, tests or placeholders.",
+  "keywords": [
+   "random name",
+   "username",
+   "character name",
+   "fake name",
+   "placeholder"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Kind",
+   "How many"
+  ]
+ },
+ {
+  "id": "random-picker",
+  "name": "Random Picker",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Pick random winners from a list, or shuffle it into a random order.",
+  "keywords": [
+   "random picker",
+   "raffle",
+   "giveaway",
+   "shuffle",
+   "winner",
+   "draw"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "What to do",
+   "Number of winners"
+  ]
+ },
+ {
+  "id": "dice-roller-coin-flip",
+  "name": "Dice Roller & Coin Flip",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Roll d4 to d100 dice with modifiers, or flip coins, with secure randomness.",
+  "keywords": [
+   "dice",
+   "roll",
+   "d20",
+   "coin flip",
+   "d6",
+   "tabletop",
+   "rpg"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "What to roll (used if the box above is empty)"
+  ]
+ },
+ {
+  "id": "invoice-generator",
+  "name": "Invoice Generator",
+  "category": "business",
+  "alsoIn": [],
+  "description": "Make a clean PDF invoice with line items, tax and discount.",
+  "keywords": [
+   "invoice",
+   "bill",
+   "pdf",
+   "freelance",
+   "tax",
+   "line items"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Details (edit the example, or paste your own in the text box)",
+   "Currency symbol",
+   "Tax rate (%)",
+   "Discount (10% or a fixed amount)"
+  ]
+ },
+ {
+  "id": "receipt-generator",
+  "name": "Receipt Generator",
+  "category": "business",
+  "alsoIn": [],
+  "description": "Make a printable PDF receipt marked as paid.",
+  "keywords": [
+   "receipt",
+   "paid",
+   "payment",
+   "proof of payment",
+   "pdf"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Details (edit the example, or paste your own in the text box)",
+   "Currency symbol",
+   "Tax rate (%)",
+   "Discount (10% or a fixed amount)"
+  ]
+ },
+ {
+  "id": "quote-generator",
+  "name": "Quote / Estimate Generator",
+  "category": "business",
+  "alsoIn": [],
+  "description": "Make a PDF quote or estimate with a valid-until date.",
+  "keywords": [
+   "quote",
+   "estimate",
+   "quotation",
+   "proposal",
+   "pdf",
+   "valid until"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Details (edit the example, or paste your own in the text box)",
+   "Currency symbol",
+   "Tax rate (%)",
+   "Discount (10% or a fixed amount)",
+   "Valid for (days)"
+  ]
+ },
+ {
+  "id": "simple-bill-generator",
+  "name": "Simple Bill Generator",
+  "category": "business",
+  "alsoIn": [],
+  "description": "Make a plain PDF bill for goods or services.",
+  "keywords": [
+   "bill",
+   "billing",
+   "simple bill",
+   "pdf",
+   "charges"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Details (edit the example, or paste your own in the text box)",
+   "Currency symbol",
+   "Tax rate (%)",
+   "Discount (10% or a fixed amount)"
+  ]
+ },
+ {
+  "id": "expense-report-generator",
+  "name": "Expense Report",
+  "category": "business",
+  "alsoIn": [],
+  "description": "Make an itemised PDF expense report for reimbursement.",
+  "keywords": [
+   "expense",
+   "expenses",
+   "reimbursement",
+   "report",
+   "claim",
+   "pdf"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Details (edit the example, or paste your own in the text box)",
+   "Currency symbol"
+  ]
+ }
+]

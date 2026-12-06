@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { searchTools } from "@gizmobit/core";
+import { searchPopular } from "@/lib/popular";
 import { PixelIcon } from "./pixel";
 import { useEscape } from "./app";
 import { CATEGORY_META, categories, tools, toolIcon } from "@/lib/catalog";
@@ -33,7 +33,7 @@ export function Palette({ onClose, mod, launcher = false, onNavigate }: { onClos
       const first = [...byId(recent, "Recent"), ...byId(favs, "Favorites")].filter((i) => !seen.has(i.href) && seen.add(i.href));
       return [...first, ...NAV, ...categories.map((c): Item => ({ key: `c-${c}`, label: CATEGORY_META[c].name, hint: "Category", icon: CATEGORY_META[c].icon, href: `/c/${c}/`, group: "Categories" }))];
     }
-    const found = searchTools(tools, q, 30).map((t) => toItem(t, "Tools"));
+    const found = searchPopular(tools, q, 30).map((t) => toItem(t, "Tools"));
     const nav = NAV.filter((n) => n.label.toLowerCase().includes(q.trim().toLowerCase()));
     return [...found, ...nav];
   }, [q, recent, favs]);

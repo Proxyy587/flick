@@ -1,5 +1,5 @@
 import { CATEGORIES, type Category, type ToolDefinition } from "@gizmobit/core";
-import { registry } from "@gizmobit/tools";
+import { liteRegistry as registry } from "@gizmobit/tools/src/lite";
 import type { IconName } from "./pixel-icons";
 
 export const CATEGORY_META: Record<Category, { name: string; blurb: string; icon: IconName }> = {

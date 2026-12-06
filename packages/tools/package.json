@@ -7,7 +7,8 @@
   "types": "src/index.ts",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "gen:manifest": "GEN_MANIFEST=1 vitest run src/manifest.test.ts"
   },
   "dependencies": {
     "@gizmobit/core": "workspace:*",

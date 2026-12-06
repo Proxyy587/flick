@@ -1,0 +1,878 @@
+[
+ {
+  "id": "passphrase-generator",
+  "name": "Passphrase Generator",
+  "category": "security",
+  "alsoIn": [],
+  "description": "Memorable multi-word passphrases from a 1,000+ word list, with an entropy estimate.",
+  "keywords": [
+   "passphrase",
+   "words",
+   "diceware",
+   "password",
+   "memorable",
+   "entropy"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Words per passphrase",
+   "How many",
+   "Separator",
+   "Capitalise each word",
+   "Add a number to one word"
+  ]
+ },
+ {
+  "id": "random-string-generator",
+  "name": "Random String Generator",
+  "category": "security",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Random strings from any character set you choose, or your own characters.",
+  "keywords": [
+   "random",
+   "string",
+   "characters",
+   "token",
+   "generator",
+   "alphanumeric"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Length",
+   "How many",
+   "Lowercase a-z",
+   "Uppercase A-Z",
+   "Digits 0-9",
+   "Symbols",
+   "Avoid look-alikes (0 O 1 l I)",
+   "Only use these characters (optional)"
+  ]
+ },
+ {
+  "id": "exif-viewer",
+  "name": "EXIF Viewer",
+  "category": "security",
+  "alsoIn": [
+   "images"
+  ],
+  "description": "See what a JPEG photo reveals: camera, settings, time and GPS location.",
+  "keywords": [
+   "exif",
+   "metadata",
+   "gps",
+   "camera",
+   "photo",
+   "location",
+   "privacy"
+  ],
+  "takes": [
+   "image/jpeg"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "exif-remover",
+  "name": "EXIF Remover",
+  "category": "security",
+  "alsoIn": [
+   "images"
+  ],
+  "description": "Strip GPS, camera and other metadata from JPEGs without re-encoding the picture.",
+  "keywords": [
+   "exif",
+   "remove",
+   "strip",
+   "metadata",
+   "gps",
+   "privacy",
+   "clean",
+   "photo"
+  ],
+  "takes": [
+   "image/jpeg"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Keep the rotation so the photo still shows upright",
+   "Also remove comments and IPTC captions"
+  ]
+ },
+ {
+  "id": "text-redactor",
+  "name": "Text Redactor",
+  "category": "security",
+  "alsoIn": [
+   "text"
+  ],
+  "description": "Black out emails, phone numbers, card numbers and names you list before sharing text.",
+  "keywords": [
+   "redact",
+   "censor",
+   "mask",
+   "pii",
+   "privacy",
+   "email",
+   "credit card",
+   "anonymize"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Email addresses",
+   "Phone numbers",
+   "Card numbers (checked with the Luhn test)",
+   "Names or words to hide (one per line)",
+   "Replace with"
+  ]
+ },
+ {
+  "id": "token-inspector",
+  "name": "Token Inspector",
+  "category": "security",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Read a JWT's claims and check whether it is expired, not yet valid, or unsigned.",
+  "keywords": [
+   "jwt",
+   "token",
+   "claims",
+   "expiry",
+   "exp",
+   "bearer",
+   "inspect"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Check at this time (blank = now)",
+   "Allowed clock difference (seconds)"
+  ]
+ },
+ {
+  "id": "random-hex-generator",
+  "name": "Random Hex Generator",
+  "category": "security",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Random hexadecimal strings from the secure random source.",
+  "keywords": [
+   "hex",
+   "random",
+   "hexadecimal",
+   "bytes",
+   "token"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Bytes (2 hex characters each)",
+   "How many",
+   "Uppercase",
+   "Separator between bytes"
+  ]
+ },
+ {
+  "id": "random-base64-key-generator",
+  "name": "Random Base64 / Key Generator",
+  "category": "security",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Random keys in Base64, Base64URL or hex, ready for secrets and API tokens.",
+  "keywords": [
+   "base64",
+   "key",
+   "random",
+   "base64url",
+   "api key",
+   "secret",
+   "token"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Key size in bytes (32 = 256 bits)",
+   "How many",
+   "Format",
+   "Keep = padding (Base64 only)"
+  ]
+ },
+ {
+  "id": "pin-generator",
+  "name": "PIN Generator",
+  "category": "security",
+  "alsoIn": [],
+  "description": "Random numeric PINs, with the option to skip easy ones like 1234 or 0000.",
+  "keywords": [
+   "pin",
+   "passcode",
+   "numeric",
+   "random",
+   "code",
+   "digits"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Digits",
+   "How many",
+   "Skip easy-to-guess PINs (1234, 1111, 1212)"
+  ]
+ },
+ {
+  "id": "encrypt-file",
+  "name": "Encrypt File",
+  "category": "security",
+  "alsoIn": [
+   "files"
+  ],
+  "description": "Lock any file with a password (AES-256-GCM). Lose the password and it cannot be opened.",
+  "keywords": [
+   "encrypt",
+   "file",
+   "aes",
+   "password",
+   "lock",
+   "protect",
+   "secure"
+  ],
+  "takes": [
+   "*/*"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Password"
+  ]
+ },
+ {
+  "id": "decrypt-file",
+  "name": "Decrypt File",
+  "category": "security",
+  "alsoIn": [
+   "files"
+  ],
+  "description": "Open a .enc file made by Encrypt File and get the original back.",
+  "keywords": [
+   "decrypt",
+   "file",
+   "aes",
+   "unlock",
+   "enc",
+   "password"
+  ],
+  "takes": [
+   "*/*"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Password"
+  ]
+ },
+ {
+  "id": "totp-generator",
+  "name": "2FA Code Generator (TOTP)",
+  "category": "security",
+  "alsoIn": [],
+  "description": "Make the current 2FA code from a base32 secret or an otpauth:// link.",
+  "keywords": [
+   "totp",
+   "2fa",
+   "authenticator",
+   "otp",
+   "two factor",
+   "otpauth",
+   "google authenticator",
+   "rfc 6238"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Digits",
+   "Seconds per code",
+   "Algorithm",
+   "Use this time instead of now (optional)"
+  ]
+ },
+ {
+  "id": "key-pair-generator",
+  "name": "Key Pair Generator",
+  "category": "security",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Make Ed25519, ECDSA or RSA key pairs as PEM and JWK, entirely in your browser.",
+  "keywords": [
+   "key pair",
+   "keypair",
+   "ed25519",
+   "ecdsa",
+   "rsa",
+   "pem",
+   "jwk",
+   "public key",
+   "private key"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Key type",
+   "Format"
+  ]
+ },
+ {
+  "id": "ssh-key-generator",
+  "name": "SSH Key Generator",
+  "category": "security",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Make an Ed25519 SSH key pair (id_ed25519 and id_ed25519.pub) for logins and Git.",
+  "keywords": [
+   "ssh",
+   "key",
+   "ed25519",
+   "openssh",
+   "id_ed25519",
+   "git",
+   "github",
+   "authorized_keys"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Comment (shown at the end of the public key)"
+  ]
+ },
+ {
+  "id": "rsa-key-generator",
+  "name": "RSA Key Generator",
+  "category": "security",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Generate a 2048 to 4096 bit RSA key pair as PEM, in PKCS#8 or PKCS#1 form.",
+  "keywords": [
+   "rsa",
+   "key",
+   "pem",
+   "pkcs8",
+   "pkcs1",
+   "private key",
+   "public key",
+   "openssl"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Key size",
+   "PEM style"
+  ]
+ },
+ {
+  "id": "zip-extractor",
+  "name": "ZIP Extractor",
+  "category": "files",
+  "alsoIn": [],
+  "description": "Open a ZIP and pull out all files or just the ones you pick.",
+  "keywords": [
+   "unzip",
+   "extract",
+   "zip",
+   "decompress",
+   "unpack",
+   "open zip"
+  ],
+  "takes": [
+   "application/zip",
+   "application/x-zip-compressed",
+   "*/*"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Only extract these (one per line, * allowed; blank for all)",
+   "Give me"
+  ]
+ },
+ {
+  "id": "archive-browser",
+  "name": "Archive Browser",
+  "category": "files",
+  "alsoIn": [],
+  "description": "Look inside a ZIP and see every file, its size and how well it packed.",
+  "keywords": [
+   "zip",
+   "archive",
+   "list",
+   "contents",
+   "browse",
+   "inside"
+  ],
+  "takes": [
+   "application/zip",
+   "application/x-zip-compressed",
+   "*/*"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "file-size-analyzer",
+  "name": "File Size Analyzer",
+  "category": "files",
+  "alsoIn": [],
+  "description": "See which files and file types take the most space in what you drop.",
+  "keywords": [
+   "size",
+   "disk usage",
+   "space",
+   "largest files",
+   "storage",
+   "analyzer"
+  ],
+  "takes": [
+   "text",
+   "*/*"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "How many biggest files to list"
+  ]
+ },
+ {
+  "id": "duplicate-file-finder",
+  "name": "Duplicate File Finder",
+  "category": "files",
+  "alsoIn": [],
+  "description": "Find files with identical contents, whatever they are named.",
+  "keywords": [
+   "duplicate",
+   "duplicates",
+   "identical",
+   "same files",
+   "dedupe",
+   "hash"
+  ],
+  "takes": [
+   "*/*"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "file-compare",
+  "name": "File Compare",
+  "category": "files",
+  "alsoIn": [],
+  "description": "Check if two files are byte-for-byte identical and where they first differ.",
+  "keywords": [
+   "compare",
+   "diff",
+   "identical",
+   "same",
+   "binary",
+   "differ"
+  ],
+  "takes": [
+   "*/*"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "folder-overview",
+  "name": "Folder Overview",
+  "category": "files",
+  "alsoIn": [],
+  "description": "Count the files you drop by type, with total sizes.",
+  "keywords": [
+   "folder",
+   "overview",
+   "count files",
+   "file types",
+   "summary",
+   "inventory"
+  ],
+  "takes": [
+   "*/*"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "hex-viewer",
+  "name": "Hex Viewer",
+  "category": "files",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Show the raw bytes of a file or text in hex and ASCII, with search and paging.",
+  "keywords": [
+   "hex",
+   "hexdump",
+   "bytes",
+   "binary",
+   "ascii",
+   "xxd"
+  ],
+  "takes": [
+   "text",
+   "*/*"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Start at byte",
+   "How many bytes to show",
+   "Bytes per line",
+   "Search for (text, or hex: 89 50 4e 47)"
+  ]
+ },
+ {
+  "id": "audio-inspector",
+  "name": "Audio Inspector",
+  "category": "media",
+  "alsoIn": [],
+  "description": "See an audio file's format, length, sample rate, channels, tags and peak level.",
+  "keywords": [
+   "audio info",
+   "metadata",
+   "id3",
+   "tags",
+   "sample rate",
+   "duration",
+   "bitrate",
+   "inspect audio"
+  ],
+  "takes": [
+   "audio/",
+   "video/",
+   "application/ogg"
+  ],
+  "needsBrowser": true,
+  "options": []
+ },
+ {
+  "id": "audio-waveform-viewer",
+  "name": "Waveform Viewer",
+  "category": "media",
+  "alsoIn": [],
+  "description": "Draw the waveform of an audio file as a PNG picture.",
+  "keywords": [
+   "waveform",
+   "wave",
+   "peaks",
+   "audio picture",
+   "visualize audio",
+   "png"
+  ],
+  "takes": [
+   "audio/",
+   "video/",
+   "application/ogg"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Width (pixels)",
+   "Height (pixels)",
+   "Colours",
+   "Stretch to fill the height (scale to the loudest peak)"
+  ]
+ },
+ {
+  "id": "audio-trimmer",
+  "name": "Audio Trimmer",
+  "category": "media",
+  "alsoIn": [],
+  "description": "Keep only a section of the audio, from a start time to an end time.",
+  "keywords": [
+   "trim",
+   "cut",
+   "crop",
+   "clip",
+   "section",
+   "ringtone",
+   "audio cutter"
+  ],
+  "takes": [
+   "audio/",
+   "video/",
+   "application/ogg"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Start (seconds)",
+   "End (seconds, 0 = to the end)",
+   "WAV quality"
+  ]
+ },
+ {
+  "id": "audio-spectrogram",
+  "name": "Audio Spectrogram",
+  "category": "media",
+  "alsoIn": [],
+  "description": "Picture of how a sound's frequencies change over time, plus its strongest pitch.",
+  "keywords": [
+   "spectrogram",
+   "fft",
+   "frequency",
+   "pitch detector",
+   "spectrum",
+   "audio analysis",
+   "dominant frequency"
+  ],
+  "takes": [
+   "audio/",
+   "video/",
+   "application/ogg"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Detail",
+   "Highest frequency shown (Hz, 0 = all)",
+   "Brightness range (dB)"
+  ]
+ },
+ {
+  "id": "extract-audio-from-video",
+  "name": "Extract Audio from Video",
+  "category": "media",
+  "alsoIn": [],
+  "description": "Pull the soundtrack out of a video file as a WAV.",
+  "keywords": [
+   "extract audio",
+   "video to audio",
+   "mp4 to wav",
+   "strip video",
+   "soundtrack",
+   "rip audio"
+  ],
+  "takes": [
+   "video/",
+   "audio/"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "WAV quality"
+  ]
+ },
+ {
+  "id": "change-audio-volume",
+  "name": "Change Audio Volume",
+  "category": "media",
+  "alsoIn": [],
+  "description": "Make audio louder or quieter in decibels, with optional fade in and out.",
+  "keywords": [
+   "volume",
+   "louder",
+   "quieter",
+   "gain",
+   "boost",
+   "amplify",
+   "decibel"
+  ],
+  "takes": [
+   "audio/",
+   "video/",
+   "application/ogg"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Change in decibels (+6 is about twice as loud)",
+   "Fade in (seconds)",
+   "Fade out (seconds)",
+   "Fade shape",
+   "WAV quality"
+  ]
+ },
+ {
+  "id": "audio-fade-in-out",
+  "name": "Audio Fade In / Out",
+  "category": "media",
+  "alsoIn": [],
+  "description": "Ramp the sound up at the start and down at the end.",
+  "keywords": [
+   "fade",
+   "fade in",
+   "fade out",
+   "ramp",
+   "intro",
+   "outro"
+  ],
+  "takes": [
+   "audio/",
+   "video/",
+   "application/ogg"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Fade in (seconds)",
+   "Fade out (seconds)",
+   "Fade shape",
+   "WAV quality"
+  ]
+ },
+ {
+  "id": "change-audio-speed",
+  "name": "Change Audio Speed",
+  "category": "media",
+  "alsoIn": [],
+  "description": "Play audio faster or slower. The pitch goes up or down with the speed.",
+  "keywords": [
+   "speed",
+   "faster",
+   "slower",
+   "slow down",
+   "speed up",
+   "playback rate",
+   "chipmunk"
+  ],
+  "takes": [
+   "audio/",
+   "video/",
+   "application/ogg"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Speed (1 = normal, 2 = twice as fast)",
+   "WAV quality"
+  ]
+ },
+ {
+  "id": "change-audio-tempo",
+  "name": "Change Tempo (Keep Pitch)",
+  "category": "media",
+  "alsoIn": [],
+  "description": "Speed up or slow down audio without changing its pitch.",
+  "keywords": [
+   "tempo",
+   "time stretch",
+   "keep pitch",
+   "speed up speech",
+   "slow down",
+   "podcast speed",
+   "wsola"
+  ],
+  "takes": [
+   "audio/",
+   "video/",
+   "application/ogg"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Tempo (1 = normal, 1.5 = 50% faster)",
+   "WAV quality"
+  ]
+ },
+ {
+  "id": "audio-pitch-shifter",
+  "name": "Pitch Shifter",
+  "category": "media",
+  "alsoIn": [],
+  "description": "Raise or lower the pitch in semitones and keep the same length.",
+  "keywords": [
+   "pitch",
+   "semitone",
+   "transpose",
+   "key change",
+   "higher",
+   "lower",
+   "pitch shift"
+  ],
+  "takes": [
+   "audio/",
+   "video/",
+   "application/ogg"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Semitones (12 = one octave up)",
+   "WAV quality"
+  ]
+ },
+ {
+  "id": "reverse-audio",
+  "name": "Reverse Audio",
+  "category": "media",
+  "alsoIn": [],
+  "description": "Play a sound backwards.",
+  "keywords": [
+   "reverse",
+   "backwards",
+   "rewind",
+   "flip audio"
+  ],
+  "takes": [
+   "audio/",
+   "video/",
+   "application/ogg"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "WAV quality"
+  ]
+ },
+ {
+  "id": "normalize-audio",
+  "name": "Normalize Audio",
+  "category": "media",
+  "alsoIn": [],
+  "description": "Scale the audio so its loudest point hits a chosen level.",
+  "keywords": [
+   "normalize",
+   "normalise",
+   "peak",
+   "loudness",
+   "level",
+   "maximize volume"
+  ],
+  "takes": [
+   "audio/",
+   "video/",
+   "application/ogg"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Loudest peak (dBFS, 0 is the maximum)",
+   "WAV quality"
+  ]
+ },
+ {
+  "id": "remove-silence-audio",
+  "name": "Remove Silence",
+  "category": "media",
+  "alsoIn": [],
+  "description": "Cut out the quiet gaps in a recording.",
+  "keywords": [
+   "silence",
+   "remove silence",
+   "trim pauses",
+   "dead air",
+   "gaps",
+   "podcast"
+  ],
+  "takes": [
+   "audio/",
+   "video/",
+   "application/ogg"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Counts as silent below (dBFS)",
+   "Only cut gaps longer than (seconds)",
+   "Leave this much quiet at each cut (seconds)",
+   "WAV quality"
+  ]
+ }
+]

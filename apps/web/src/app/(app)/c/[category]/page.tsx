@@ -5,10 +5,11 @@ import { ToolIndex } from "@/components/pages";
 import { SeoPopular } from "@/components/seo-block";
 import { JsonLd } from "@/components/seo-json-ld";
 import { CATEGORY_META, categories, toolsIn } from "@/lib/catalog";
-import { breadcrumbLd } from "@/lib/seo/jsonld";
+import { breadcrumbLd, itemListLd } from "@/lib/seo/jsonld";
+import { byPopularity } from "@/lib/popular";
 import { pageMetadata } from "@/lib/seo/meta";
 import { CATEGORY_SEO } from "@/lib/seo/pages";
-import { categoryPath } from "@/lib/seo/site";
+import { categoryPath, toolCanonicalPath } from "@/lib/seo/site";
 
 export const dynamicParams = false;
 export function generateStaticParams() { return categories.map((category) => ({ category })); }
@@ -22,7 +23,7 @@ export default async function Page({ params }: { params: Promise<{ category: str
   const s = CATEGORY_SEO[c];
   return (<>
     <ToolIndex title={s.h1} blurb={CATEGORY_META[c].blurb} category={c} />
-    <JsonLd data={breadcrumbLd([["Home", "/"], ["All tools", "/tools/"], [s.h1, categoryPath(c)]])} />
+    <JsonLd data={[breadcrumbLd([["Home", "/"], ["All tools", "/tools/"], [s.h1, categoryPath(c)]]), itemListLd(s.h1, byPopularity(toolsIn(c)).map((t) => ({ name: t.name, path: toolCanonicalPath(t.id) })))]} />
     <SeoPopular />
   </>);
 }

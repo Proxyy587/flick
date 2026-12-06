@@ -1,4 +1,4 @@
-import type { ToolDefinition } from "@gizmobit/core";
+import { searchTools, type ToolDefinition } from "@gizmobit/core";
 
 /** Curated by how often people search for each job, most wanted first. Ids that are not in the registry are ignored, so this list can run ahead of the catalog. */
 export const POPULAR_IDS = [
@@ -21,3 +21,7 @@ export const popularRank = (id: string) => RANK.get(id) ?? Infinity;
 export const byPopularity = <T extends Pick<ToolDefinition, "id" | "name">>(list: T[]): T[] =>
   [...list].sort((a, b) => popularRank(a.id) - popularRank(b.id) || a.name.localeCompare(b.name));
 export const popularTools = <T extends Pick<ToolDefinition, "id" | "name">>(list: T[], n: number): T[] => byPopularity(list).filter((t) => RANK.has(t.id)).slice(0, n);
+
+/** Search where, between equally good matches, the tool people use most comes first. */
+export const searchPopular = (tools: ToolDefinition[], q: string, limit = 20) =>
+  searchTools(tools, q, limit, (t) => { const r = popularRank(t.id); return r === Infinity ? 0 : Math.max(1, 15 - r * 0.15); });

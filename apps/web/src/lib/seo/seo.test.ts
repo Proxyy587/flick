@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { registry } from "@gizmobit/tools";
+import { liteRegistry as registry } from "@gizmobit/tools/src/lite";
 import { HUBS, LANDINGS } from "./landings";
 import { TOOL_SEO } from "./tools";
 import { allRoutes, relatedLink, sitemapRoutes, toolCanonicalPath } from "./site";

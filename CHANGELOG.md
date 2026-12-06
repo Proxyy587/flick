@@ -1,5 +1,13 @@
 # Changelog
 ## [Unreleased]
+### Added (SEO, ordering and big files)
+- Hand-written SEO copy (title, description, h1, intro, steps, FAQ, related tools) for every tool, plus JSON-LD, sitemap priorities, robots, `llms.txt`, 404 page, security headers and `security.txt`. See `docs/SEO.md` for the launch checklist (domain, Search Console).
+- Most used tools come first: a Most used section on the tools page, a Most used / A-Z / Recently used switch, and search that puts the popular tool first among equal matches. Categories show 12 tools with Show all (N more).
+- Tools load one at a time (a small manifest instead of all 528 tools in one bundle), so pages open faster.
+- Big files: files are passed to the worker by reference and never copied. File Checksum, File Inspector, File Compare, Duplicate File Finder, File Size Analyzer, Folder Overview and Hex Viewer read in slices, so a multi-GB file works (a 2 GB file hashes in about 9 s). Other tools get an honest size limit per kind of file, with a message naming the tools that can take more.
+### Fixed
+- Placeholder art could throw a canvas error for some seeds (negative radius).
+- Search for "json" or "base64" opened an obscure tool first.
 ### Added (catalog expansion: 51 to 528 tools)
 - 477 new tools across all 12 categories (images 107, developer 149, text 83, utilities 89, design 57, pdf 55, data 46, media 37, business 37, social 32, security 32, files 16; tools listed in several categories count in each). Each batch lives in `packages/tools/src/more/<batch>.ts` with its own tests (790 tool tests in total, all pass).
 - Every new tool runs on the device and has a known-answer test. Tools that need a browser (canvas, audio decode, video) are marked `needsBrowser`; their pure maths is tested in Node, their browser glue is UNVERIFIED (see `docs/catalog/` for the batch briefs).

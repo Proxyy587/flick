@@ -1,9 +1,10 @@
 "use client";
+import { searchPopular } from "@/lib/popular";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { detectFile, searchTools, type Detected, type ToolDefinition } from "@gizmobit/core";
-import { registry } from "@gizmobit/tools";
+import { detectFile, type Detected, type ToolDefinition } from "@gizmobit/core";
+import { liteRegistry as registry } from "@gizmobit/tools/src/lite";
 import { PixelIcon } from "./pixel";
 import { Preview, type PFile } from "./preview";
 import { DropZone } from "./dropzone";
@@ -28,7 +29,7 @@ export function Home() {
   const [q, setQ] = useState("");
   const [dropped, setDropped] = useState<{ files: File[]; det: Detected; matches: ToolDefinition[]; note?: string } | null>(null);
   const recent = recentStore.use(), favs = favoritesStore.use();
-  const found = useMemo(() => searchTools(tools, q, 6), [q]);
+  const found = useMemo(() => searchPopular(tools, q, 6), [q]);
 
   const [detecting, setDetecting] = useState(false), [readP, setReadP] = useState(0);
   const token = useRef(0);

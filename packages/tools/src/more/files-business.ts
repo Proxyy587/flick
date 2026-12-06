@@ -2,6 +2,8 @@ import { unzipSync, zipSync } from "fflate";
 import { ToolError, detectFile, type FileInput, type OptionField, type ToolDefinition, type ToolOutput } from "@gizmobit/core";
 import { defineTool, formatBytes, getText, optN, optS, toHex } from "../util";
 import { uniqueName } from "../files";
+import { createHasher } from "../stream-hash";
+import { readRange, slices } from "../stream-read";
 import { docTool, type DocSpec } from "./files-business-docs";
 
 /* ------------------------------------------------------------------ files */
@@ -120,7 +122,7 @@ export function analyzeSizes(rows: SizeRow[], top: number): string {
 export const fileSizeAnalyzer = defineTool({
   id: "file-size-analyzer", name: "File Size Analyzer", category: "files",
   description: "See which files and file types take the most space in what you drop.", keywords: ["size", "disk usage", "space", "largest files", "storage", "analyzer"],
-  accepts: { mime: ["*/*"], min: 0, max: 5000, text: true }, processing: "local",
+  accepts: { mime: ["*/*"], min: 0, max: 5000, text: true, stream: true }, processing: "local",
   options: [{ kind: "number", key: "top", label: "How many biggest files to list", default: 10, min: 1, max: 200 }],
   async run(input, o) {
     const rows: SizeRow[] = (input.files ?? []).map((f) => ({ name: f.path ?? f.name, size: f.size }));
@@ -147,11 +149,25 @@ export async function findDuplicates(files: { name: string; bytes: Uint8Array }[
 export const duplicateFileFinder = defineTool({
   id: "duplicate-file-finder", name: "Duplicate File Finder", category: "files",
   description: "Find files with identical contents, whatever they are named.", keywords: ["duplicate", "duplicates", "identical", "same files", "dedupe", "hash"],
-  accepts: { mime: ["*/*"], min: 2, max: 2000 }, processing: "local", options: [],
+  accepts: { mime: ["*/*"], min: 2, max: 2000, stream: true }, processing: "local", options: [],
   async run(input, _o, ctx): Promise<ToolOutput> {
     const fs = input.files ?? [];
     if (fs.length < 2) throw new ToolError("Add at least two files to compare.");
-    const groups = await findDuplicates(fs.map((f) => ({ name: f.path ?? f.name, bytes: f.bytes })));
+    // Only files that share a size can be identical, so only those are hashed, slice by slice.
+    const bySize = new Map<number, typeof fs>();
+    for (const f of fs) bySize.set(f.size, [...(bySize.get(f.size) ?? []), f]);
+    const todo = [...bySize.values()].filter((g) => g.length > 1), count = todo.reduce((n, g) => n + g.length, 0); let done = 0;
+    const groups: { hash: string; size: number; names: string[] }[] = [];
+    for (const same of todo) {
+      const byHash = new Map<string, string[]>();
+      for (const f of same) {
+        const h = createHasher("SHA-256");
+        for await (const c of slices(f, undefined, ctx.signal)) h.update(c);
+        const hex = toHex(h.digest()); byHash.set(hex, [...(byHash.get(hex) ?? []), f.path ?? f.name]); ctx.onProgress(++done / count);
+      }
+      for (const [hash, names] of byHash) if (names.length > 1) groups.push({ hash, size: same[0]!.size, names });
+    }
+    groups.sort((a, b) => b.size * (b.names.length - 1) - a.size * (a.names.length - 1));
     ctx.onProgress(1);
     if (!groups.length) return { text: `No duplicates among ${fs.length} files.`, meta: { duplicates: 0 } };
     const wasted = groups.reduce((s, g) => s + g.size * (g.names.length - 1), 0);
@@ -168,28 +184,37 @@ export function compareBytes(a: Uint8Array, b: Uint8Array): { identical: boolean
 export const fileCompare = defineTool({
   id: "file-compare", name: "File Compare", category: "files",
   description: "Check if two files are byte-for-byte identical and where they first differ.", keywords: ["compare", "diff", "identical", "same", "binary", "differ"],
-  accepts: { mime: ["*/*"], min: 2, max: 2 }, processing: "local", options: [],
-  async run(input): Promise<ToolOutput> {
+  accepts: { mime: ["*/*"], min: 2, max: 2, stream: true }, processing: "local", options: [],
+  async run(input, _o, ctx): Promise<ToolOutput> {
     const fs = input.files ?? [];
     if (fs.length !== 2) throw new ToolError("Add exactly two files to compare.");
-    const a = fs[0]!, b = fs[1]!, r = compareBytes(a.bytes, b.bytes);
-    if (r.identical) return { text: `Identical. Both files are ${a.bytes.length} bytes with the same contents.`, meta: { identical: "yes" } };
-    const hex = (x: Uint8Array) => (r.offset < x.length ? x[r.offset]!.toString(16).padStart(2, "0") : "end of file");
-    const why = r.sameLength ? "" : `\nSizes differ: ${a.name} is ${a.bytes.length} bytes, ${b.name} is ${b.bytes.length} bytes.`;
-    return { text: `Different. First difference at byte offset ${r.offset} (0x${r.offset.toString(16)}).\n  ${a.name}: ${hex(a.bytes)}\n  ${b.name}: ${hex(b.bytes)}${why}`, meta: { identical: "no", offset: r.offset } };
+    const a = fs[0]!, b = fs[1]!, step = 4 * 1024 * 1024, n = Math.min(a.size, b.size);
+    let offset = -1;
+    for (let at = 0; at < n && offset < 0; at += step) {
+      if (ctx.signal.aborted) throw new DOMException("Cancelled", "AbortError");
+      const [x, y] = await Promise.all([readRange(a, at, Math.min(n, at + step)), readRange(b, at, Math.min(n, at + step))]);
+      const r = compareBytes(x, y); if (!r.identical) offset = at + r.offset;
+      ctx.onProgress(Math.min(1, (at + step) / Math.max(1, n)));
+    }
+    const sameLength = a.size === b.size;
+    if (offset < 0 && sameLength) return { text: `Identical. Both files are ${a.size} bytes with the same contents.`, meta: { identical: "yes" } };
+    if (offset < 0) offset = n;
+    const at = async (f: typeof a) => { const x = await readRange(f, offset, offset + 1); return x.length ? x[0]!.toString(16).padStart(2, "0") : "end of file"; };
+    const why = sameLength ? "" : `\nSizes differ: ${a.name} is ${a.size} bytes, ${b.name} is ${b.size} bytes.`;
+    return { text: `Different. First difference at byte offset ${offset} (0x${offset.toString(16)}).\n  ${a.name}: ${await at(a)}\n  ${b.name}: ${await at(b)}${why}`, meta: { identical: "no", offset } };
   },
 });
 
 export const folderOverview = defineTool({
   id: "folder-overview", name: "Folder Overview", category: "files",
   description: "Count the files you drop by type, with total sizes.", keywords: ["folder", "overview", "count files", "file types", "summary", "inventory"],
-  accepts: { mime: ["*/*"], min: 1, max: 5000 }, processing: "local", options: [],
+  accepts: { mime: ["*/*"], min: 1, max: 5000, stream: true }, processing: "local", options: [],
   async run(input) {
     const fs = input.files ?? [];
     if (!fs.length) throw new ToolError("Drop some files or a folder first.");
     const kinds = new Map<string, { n: number; size: number; exts: Set<string> }>();
     for (const f of fs) {
-      const k = detectFile(f.name, f.type, f.bytes.subarray(0, 4096)).kind, c = kinds.get(k) ?? { n: 0, size: 0, exts: new Set() };
+      const k = detectFile(f.name, f.type, await readRange(f, 0, 4096)).kind, c = kinds.get(k) ?? { n: 0, size: 0, exts: new Set() };
       c.n++; c.size += f.size; c.exts.add(extOf(f.name)); kinds.set(k, c);
     }
     const lines = [...kinds].sort((a, b) => b[1].n - a[1].n).map(([k, c]) => `  ${k.padEnd(12)} ${String(c.n).padStart(5)}  ${formatBytes(c.size).padStart(10)}   ${[...c.exts].sort().join(", ")}`);
@@ -197,14 +222,14 @@ export const folderOverview = defineTool({
   },
 });
 
-export function hexDump(bytes: Uint8Array, offset: number, length: number, width: number): string {
+export function hexDump(bytes: Uint8Array, offset: number, length: number, width: number, shift = 0): string {
   const lines: string[] = [];
   const end = Math.min(bytes.length, offset + length);
   for (let p = offset; p < end; p += width) {
     const chunk = bytes.subarray(p, Math.min(end, p + width));
     const hex = [...chunk].map((b) => b.toString(16).padStart(2, "0")).join(" ").padEnd(width * 3 - 1);
     const asc = [...chunk].map((b) => (b >= 32 && b < 127 ? String.fromCharCode(b) : ".")).join("");
-    lines.push(`${p.toString(16).padStart(8, "0")}  ${hex}  |${asc}|`);
+    lines.push(`${(p + shift).toString(16).padStart(8, "0")}  ${hex}  |${asc}|`);
   }
   return lines.join("\n");
 }
@@ -227,26 +252,41 @@ export function parseSearch(q: string): Uint8Array {
 export const hexViewer = defineTool({
   id: "hex-viewer", name: "Hex Viewer", category: "files", alsoIn: ["developer"],
   description: "Show the raw bytes of a file or text in hex and ASCII, with search and paging.", keywords: ["hex", "hexdump", "bytes", "binary", "ascii", "xxd"],
-  accepts: { mime: ["*/*"], min: 0, max: 1, text: true }, processing: "local",
+  accepts: { mime: ["*/*"], min: 0, max: 1, text: true, stream: true }, processing: "local",
   options: [
     { kind: "number", key: "offset", label: "Start at byte", default: 0, min: 0 },
     { kind: "number", key: "length", label: "How many bytes to show", default: 512, min: 1, max: 65536 },
     { kind: "select", key: "width", label: "Bytes per line", default: "16", options: [{ value: "8", label: "8" }, { value: "16", label: "16" }, { value: "32", label: "32" }] },
     { kind: "text", key: "search", label: "Search for (text, or hex: 89 50 4e 47)", default: "" },
   ],
-  async run(input, o) {
+  async run(input, o, ctx) {
     const f = input.files?.[0];
-    const bytes = f ? f.bytes : new TextEncoder().encode(getText(input));
-    if (!bytes.length) throw new ToolError("Add a file or some text first.");
+    const text = f ? null : new TextEncoder().encode(getText(input));
+    const total = f ? f.size : text!.length;
+    if (!total) throw new ToolError("Add a file or some text first.");
     const offset = Math.floor(optN(o, "offset")), length = Math.floor(optN(o, "length"));
-    if (offset >= bytes.length) throw new ToolError(`That start is past the end. The data is ${bytes.length} bytes long.`);
-    const head = `Showing ${offset} to ${Math.min(bytes.length, offset + length) - 1} of ${bytes.length} bytes${offset + length < bytes.length ? `. Next page: start at ${offset + length}.` : "."}`;
+    if (offset >= total) throw new ToolError(`That start is past the end. The data is ${total} bytes long.`);
+    // Only the window on screen is read, so the file can be any size.
+    const bytes = f ? await readRange(f, offset, offset + length) : text!;
+    const base = f ? offset : 0;
+    const head = `Showing ${offset} to ${Math.min(total, offset + length) - 1} of ${total} bytes${offset + length < total ? `. Next page: start at ${offset + length}.` : "."}`;
     let search = "";
     if (optS(o, "search")) {
-      const hits = findBytes(bytes, parseSearch(optS(o, "search")));
+      const needle = parseSearch(optS(o, "search")); let hits: number[] = [];
+      if (!f) hits = findBytes(text!, needle);
+      else { // scan in slices, overlapping by the needle length so a match across a seam is not missed
+        let at = 0, tail: Uint8Array = new Uint8Array(0);
+        for await (const c of slices(f, undefined, ctx.signal)) {
+          const hay = new Uint8Array(tail.length + c.length); hay.set(tail); hay.set(c, tail.length);
+          const lead = at - tail.length;
+          for (const h of findBytes(hay, needle, 50)) if (h + needle.length > tail.length && hits.length < 50) hits.push(h + lead);
+          at += c.length; tail = hay.subarray(Math.max(0, hay.length - (needle.length - 1))); ctx.onProgress(at / f.size);
+          if (hits.length >= 50) break;
+        }
+      }
       search = hits.length ? `\n\nFound ${hits.length >= 50 ? "50+" : hits.length} match(es) at offsets: ${hits.map((h) => `${h} (0x${h.toString(16)})`).join(", ")}` : "\n\nNo matches for that search.";
     }
-    return { text: `${head}\n\n${hexDump(bytes, offset, length, Number(optS(o, "width")) || 16)}${search}`, meta: { size: bytes.length } };
+    return { text: `${head}\n\n${hexDump(bytes, f ? 0 : offset, length, Number(optS(o, "width")) || 16, base)}${search}`, meta: { size: total } };
   },
 });
 

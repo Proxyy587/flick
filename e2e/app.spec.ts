@@ -278,12 +278,22 @@ test("generator tool runs with no input", async ({ page }) => {
   await expect(page.locator(".result pre")).toContainText(/[0-9a-f]{8}-[0-9a-f]{4}-4/);
 });
 
-test("category with no tools is honest, and every sidebar count matches its page", async ({ page }) => {
-  await page.goto("/c/business/");
-  await expect(page.getByText("Every tool we list works")).toBeVisible();
+test("every sidebar count matches its category page", async ({ page }) => {
   await page.goto("/c/security/");
   const n = await page.locator(".tool-row").count();
+  expect(n).toBeGreaterThan(5);
   await expect(page.getByRole("link", { name: /^Security\s*\d+$/ })).toContainText(String(n));
+});
+
+test("a new tool loads lazily and runs in the worker", async ({ page }) => {
+  await page.goto("/tools/uuid-generator/");
+  await page.getByRole("button", { name: "Generate" }).click();
+  await expect(page.locator(".result pre")).toContainText(/[0-9a-f]{8}-/);
+});
+
+test("most used tools come first on the tools page", async ({ page }) => {
+  await page.goto("/tools/");
+  await expect(page.getByText("Most used").first()).toBeVisible();
 });
 
 test.describe("phone", () => {

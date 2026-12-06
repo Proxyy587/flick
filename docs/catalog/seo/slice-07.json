@@ -1,0 +1,844 @@
+[
+ {
+  "id": "json-minifier",
+  "name": "JSON Minifier",
+  "category": "data",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Strip whitespace from JSON and show how many bytes were saved.",
+  "keywords": [
+   "json",
+   "minify",
+   "compress",
+   "compact",
+   "whitespace",
+   "size"
+  ],
+  "takes": [
+   "text",
+   "application/json",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "json-sort-keys",
+  "name": "JSON Sort Keys",
+  "category": "data",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Sort the keys of a JSON object alphabetically, at every level or just the top.",
+  "keywords": [
+   "json",
+   "sort",
+   "keys",
+   "alphabetical",
+   "order",
+   "normalize"
+  ],
+  "takes": [
+   "text",
+   "application/json",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Sort nested objects too",
+   "Z to A instead of A to Z",
+   "Indentation"
+  ]
+ },
+ {
+  "id": "json-flatten",
+  "name": "JSON Flatten",
+  "category": "data",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Turn nested JSON into one flat object with dot-path keys.",
+  "keywords": [
+   "json",
+   "flatten",
+   "dot notation",
+   "paths",
+   "nested",
+   "keys"
+  ],
+  "takes": [
+   "text",
+   "application/json",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Join keys with",
+   "Array positions look like",
+   "Indentation"
+  ]
+ },
+ {
+  "id": "json-unflatten",
+  "name": "JSON Unflatten",
+  "category": "data",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Rebuild nested JSON from an object with dot-path keys.",
+  "keywords": [
+   "json",
+   "unflatten",
+   "dot notation",
+   "nested",
+   "expand",
+   "paths"
+  ],
+  "takes": [
+   "text",
+   "application/json",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Keys are joined with",
+   "Indentation"
+  ]
+ },
+ {
+  "id": "json-escape",
+  "name": "JSON Escape",
+  "category": "data",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Escape any text so it can sit inside a JSON string.",
+  "keywords": [
+   "json",
+   "escape",
+   "string",
+   "quotes",
+   "newline",
+   "backslash",
+   "stringify"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Wrap the result in double quotes",
+   "Escape non-English letters as \\uXXXX"
+  ]
+ },
+ {
+  "id": "json-unescape",
+  "name": "JSON Unescape",
+  "category": "data",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Turn an escaped JSON string back into plain text.",
+  "keywords": [
+   "json",
+   "unescape",
+   "string",
+   "decode",
+   "backslash",
+   "newline"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "jsonpath-tester",
+  "name": "JSONPath Tester",
+  "category": "data",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Run a JSONPath query against JSON: filters, slices and recursive search.",
+  "keywords": [
+   "jsonpath",
+   "query",
+   "json",
+   "filter",
+   "select",
+   "$..",
+   "xpath for json"
+  ],
+  "takes": [
+   "text",
+   "application/json",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "JSONPath",
+   "Show"
+  ]
+ },
+ {
+  "id": "json-to-typescript",
+  "name": "JSON to TypeScript",
+  "category": "data",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Generate TypeScript interfaces from a sample JSON document.",
+  "keywords": [
+   "json",
+   "typescript",
+   "interface",
+   "types",
+   "generate",
+   "ts"
+  ],
+  "takes": [
+   "text",
+   "application/json",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Name of the main type"
+  ]
+ },
+ {
+  "id": "csv-to-sql-insert",
+  "name": "CSV to SQL INSERT",
+  "category": "data",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Generate CREATE TABLE and INSERT statements from a CSV.",
+  "keywords": [
+   "csv",
+   "sql",
+   "insert",
+   "create table",
+   "import",
+   "mysql",
+   "postgres",
+   "sqlite"
+  ],
+  "takes": [
+   "text",
+   "text/csv",
+   "text/tab-separated-values",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Delimiter in your data",
+   "Table name",
+   "Database",
+   "Include CREATE TABLE",
+   "Rows per INSERT statement",
+   "Write empty text as NULL"
+  ]
+ },
+ {
+  "id": "json-to-sql-insert",
+  "name": "JSON to SQL INSERT",
+  "category": "data",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Generate CREATE TABLE and INSERT statements from a JSON array of objects.",
+  "keywords": [
+   "json",
+   "sql",
+   "insert",
+   "create table",
+   "import",
+   "mysql",
+   "postgres",
+   "sqlite"
+  ],
+  "takes": [
+   "text",
+   "application/json",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Table name",
+   "Database",
+   "Include CREATE TABLE",
+   "Rows per INSERT statement",
+   "Write empty text as NULL"
+  ]
+ },
+ {
+  "id": "mock-data-generator",
+  "name": "Mock Data Generator",
+  "category": "data",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Make realistic fake users, orders and more as JSON, CSV, SQL or TypeScript.",
+  "keywords": [
+   "mock",
+   "fake data",
+   "sample data",
+   "test data",
+   "generator",
+   "seed",
+   "faker"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "What kind of data",
+   "How many records",
+   "Output format",
+   "Seed (same seed gives the same data)"
+  ]
+ },
+ {
+  "id": "mock-json-generator",
+  "name": "Mock JSON Generator",
+  "category": "data",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Generate JSON records from a simple name:type schema, with a seed.",
+  "keywords": [
+   "mock",
+   "json",
+   "fake data",
+   "schema",
+   "generator",
+   "test data",
+   "seed"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Fields, one per line as name:type",
+   "How many records",
+   "Seed (same seed gives the same data)"
+  ]
+ },
+ {
+  "id": "mock-csv-generator",
+  "name": "Mock CSV Generator",
+  "category": "data",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Generate CSV rows from a simple name:type schema, with a seed.",
+  "keywords": [
+   "mock",
+   "csv",
+   "fake data",
+   "schema",
+   "generator",
+   "test data",
+   "seed"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Fields, one per line as name:type",
+   "How many records",
+   "Seed (same seed gives the same data)",
+   "Delimiter to write"
+  ]
+ },
+ {
+  "id": "markdown-editor",
+  "name": "Markdown Editor",
+  "category": "text",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Convert Markdown to sanitized HTML with a plain-text outline.",
+  "keywords": [
+   "markdown",
+   "editor",
+   "html",
+   "outline",
+   "headings",
+   "convert"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Put the heading outline in a comment at the top"
+  ]
+ },
+ {
+  "id": "markdown-preview",
+  "name": "Markdown Preview",
+  "category": "text",
+  "alsoIn": [],
+  "description": "Turn Markdown into a styled, safe .html page you can download.",
+  "keywords": [
+   "markdown",
+   "preview",
+   "html",
+   "page",
+   "export"
+  ],
+  "takes": [
+   "text",
+   "text/markdown",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "text-cleaner",
+  "name": "Text Cleaner",
+  "category": "text",
+  "alsoIn": [
+   "data"
+  ],
+  "description": "Trim, dedupe, sort and tidy blank lines in one pass.",
+  "keywords": [
+   "clean",
+   "trim",
+   "dedupe",
+   "sort",
+   "blank lines",
+   "tidy"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Trim spaces around each line",
+   "Squeeze repeated spaces inside lines",
+   "Blank lines",
+   "Remove duplicate lines (keep first)",
+   "Ignore case when comparing",
+   "Sort lines"
+  ]
+ },
+ {
+  "id": "text-analyzer",
+  "name": "Text Analyzer",
+  "category": "text",
+  "alsoIn": [],
+  "description": "Words, sentences, paragraphs, reading time and a readability score.",
+  "keywords": [
+   "analyze",
+   "readability",
+   "flesch",
+   "statistics",
+   "words"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "character-counter",
+  "name": "Character Counter",
+  "category": "text",
+  "alsoIn": [],
+  "description": "Count characters with and without spaces, plus UTF-8 bytes.",
+  "keywords": [
+   "characters",
+   "count",
+   "bytes",
+   "length",
+   "letters"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "reading-time-calculator",
+  "name": "Reading Time",
+  "category": "text",
+  "alsoIn": [],
+  "description": "Estimate how long text takes to read silently and to speak aloud.",
+  "keywords": [
+   "reading time",
+   "speaking time",
+   "minutes",
+   "wpm"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Reading speed (words per minute)",
+   "Speaking speed (words per minute)"
+  ]
+ },
+ {
+  "id": "extract-hashtags",
+  "name": "Extract Hashtags",
+  "category": "text",
+  "alsoIn": [
+   "social"
+  ],
+  "description": "Pull every hashtag out of messy text.",
+  "keywords": [
+   "hashtag",
+   "tags",
+   "social",
+   "twitter"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Unique only",
+   "Sort the results"
+  ]
+ },
+ {
+  "id": "extract-mentions",
+  "name": "Extract Mentions",
+  "category": "text",
+  "alsoIn": [
+   "social"
+  ],
+  "description": "Pull every @mention out of messy text.",
+  "keywords": [
+   "mention",
+   "handle",
+   "username",
+   "social"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Unique only",
+   "Sort the results"
+  ]
+ },
+ {
+  "id": "camelcase-converter",
+  "name": "camelCase",
+  "category": "text",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Convert text to camelCase, one result per line.",
+  "keywords": [
+   "camelcase",
+   "camel case",
+   "variable",
+   "identifier"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "pascalcase-converter",
+  "name": "PascalCase",
+  "category": "text",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Convert text to PascalCase, one result per line.",
+  "keywords": [
+   "pascalcase",
+   "pascal case",
+   "class name",
+   "identifier"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "snakecase-converter",
+  "name": "snake_case",
+  "category": "text",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Convert text to snake_case, one result per line.",
+  "keywords": [
+   "snake_case",
+   "snake case",
+   "underscore",
+   "identifier"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "kebabcase-converter",
+  "name": "kebab-case",
+  "category": "text",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Convert text to kebab-case, one result per line.",
+  "keywords": [
+   "kebab-case",
+   "kebab case",
+   "hyphen",
+   "dash"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "constant-case-converter",
+  "name": "CONSTANT_CASE",
+  "category": "text",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Convert text to CONSTANT_CASE, one result per line.",
+  "keywords": [
+   "constant case",
+   "screaming snake",
+   "env var",
+   "uppercase underscore"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "dotcase-converter",
+  "name": "dot.case",
+  "category": "text",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Convert text to dot.case, one result per line.",
+  "keywords": [
+   "dot case",
+   "dot.case",
+   "config key",
+   "namespace"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "pathcase-converter",
+  "name": "path/case",
+  "category": "text",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Convert text to path/case, one result per line.",
+  "keywords": [
+   "path case",
+   "path/case",
+   "slash",
+   "route"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "lowercase-converter",
+  "name": "lowercase",
+  "category": "text",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Turn all text into lowercase.",
+  "keywords": [
+   "lowercase",
+   "lower case",
+   "small letters",
+   "convert"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "uppercase-converter",
+  "name": "UPPERCASE",
+  "category": "text",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Turn all text into UPPERCASE.",
+  "keywords": [
+   "uppercase",
+   "upper case",
+   "capital letters",
+   "caps"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "title-case-converter",
+  "name": "Title Case",
+  "category": "text",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Capitalise the first letter of every word.",
+  "keywords": [
+   "title case",
+   "capitalize",
+   "headline",
+   "words"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "sentence-case-converter",
+  "name": "Sentence case",
+  "category": "text",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Capitalise only the start of each sentence.",
+  "keywords": [
+   "sentence case",
+   "capitalize",
+   "sentences",
+   "lowercase"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "lorem-ipsum-generator",
+  "name": "Lorem Ipsum",
+  "category": "text",
+  "alsoIn": [
+   "design"
+  ],
+  "description": "Generate placeholder paragraphs, sentences or words.",
+  "keywords": [
+   "lorem",
+   "ipsum",
+   "placeholder",
+   "dummy text",
+   "filler"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Generate",
+   "How many",
+   "Start with \"Lorem ipsum dolor sit amet\"",
+   "Seed (same seed gives the same text; leave empty for random)"
+  ]
+ },
+ {
+  "id": "line-numbers",
+  "name": "Line Numbers",
+  "category": "text",
+  "alsoIn": [],
+  "description": "Add line numbers to text, or strip them off again.",
+  "keywords": [
+   "line numbers",
+   "number lines",
+   "add",
+   "remove"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Action",
+   "Start at",
+   "Style",
+   "Align the numbers"
+  ]
+ },
+ {
+  "id": "whitespace-visualizer",
+  "name": "Whitespace Visualizer",
+  "category": "text",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Reveal tabs, non-breaking spaces and zero-width characters.",
+  "keywords": [
+   "whitespace",
+   "invisible",
+   "tabs",
+   "nbsp",
+   "zero width",
+   "hidden characters"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ }
+]

@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FileInput, ToolOutput } from "@gizmobit/core";
-import { searchTools } from "@gizmobit/core";
+import { searchPopular } from "@/lib/popular";
 import { TEMPLATES, canFollow, exportWorkflow, fromShareToken, importWorkflow, newStep, runWorkflow, takesFiles, takesText, toShareToken, validate, type StepState, type Workflow } from "@gizmobit/workflows";
 import { PixelIcon, Progress, Sprite } from "./pixel";
 import { DropZone } from "./dropzone";
@@ -178,7 +178,7 @@ function Builder({ initial, isSaved, onBack, onSave, onDuplicate }: { initial: W
 function StepPicker({ last, onClose, onPick }: { last?: Workflow["steps"][number]; onClose: () => void; onPick: (id: string) => void }) {
   const [q, setQ] = useState("");
   const pool = useMemo(() => tools.filter((t) => (last ? canFollow(last, t) : takesText(t) || takesFiles(t))), [last]);
-  const list = q.trim() ? searchTools(pool, q, 40) : pool;
+  const list = q.trim() ? searchPopular(pool, q, 40) : pool;
   useEffect(() => { const h = (e: KeyboardEvent) => e.key === "Escape" && onClose(); window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); }, [onClose]);
   return (
     <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>

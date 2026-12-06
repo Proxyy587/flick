@@ -29,5 +29,17 @@ export const appLd = (name: string, description: string, path: string, category:
 });
 
 export const websiteLd = (): Json => ({
-  "@context": "https://schema.org", "@type": "WebSite", name: BRAND.name, url: abs("/"), description: BRAND.tagline,
+  "@context": "https://schema.org", "@type": "WebSite", name: BRAND.name, url: abs("/"), description: BRAND.tagline, inLanguage: "en",
+  publisher: { "@id": abs("/#org") },
+  potentialAction: { "@type": "SearchAction", target: { "@type": "EntryPoint", urlTemplate: `${abs("/tools/")}?q={search_term_string}` }, "query-input": "required name=search_term_string" },
+});
+
+export const organizationLd = (): Json => ({
+  "@context": "https://schema.org", "@type": "Organization", "@id": abs("/#org"), name: BRAND.name, url: abs("/"), logo: abs("/icon-512.png"), sameAs: [BRAND.repo],
+});
+
+/** A crawlable list of the tools on a hub page. */
+export const itemListLd = (name: string, items: { name: string; path: string }[]): Json => ({
+  "@context": "https://schema.org", "@type": "ItemList", name, numberOfItems: items.length,
+  itemListElement: items.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.name, url: abs(t.path) })),
 });

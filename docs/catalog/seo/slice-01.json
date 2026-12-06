@@ -1,0 +1,1022 @@
+[
+ {
+  "id": "photo-editor",
+  "name": "Photo Editor",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Crop, adjust light and colour, add a film look and a text caption in one pass.",
+  "keywords": [
+   "photo editor",
+   "adjust",
+   "brightness",
+   "contrast",
+   "saturation",
+   "exposure",
+   "crop",
+   "filter",
+   "caption"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Crop to",
+   "Brightness (-100 to 100)",
+   "Contrast (-100 to 100)",
+   "Saturation (-100 to 100)",
+   "Exposure (stops, -3 to 3)",
+   "Film look",
+   "Text on the photo (optional)",
+   "Text position",
+   "Text size (% of photo height)",
+   "Text colour",
+   "Save as"
+  ]
+ },
+ {
+  "id": "screenshot-studio",
+  "name": "Screenshot Studio",
+  "category": "images",
+  "alsoIn": [
+   "design"
+  ],
+  "description": "Frame a screenshot on a colour or gradient with padding, rounded corners and a shadow.",
+  "keywords": [
+   "screenshot",
+   "mockup",
+   "frame",
+   "backdrop",
+   "gradient",
+   "window",
+   "shadow",
+   "rounded"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Background",
+   "Own colour (HEX)",
+   "Padding (px)",
+   "Corner roundness (px)",
+   "Shadow size (px)",
+   "Add a window title bar with dots",
+   "Shape",
+   "Output scale (1 = original size)"
+  ]
+ },
+ {
+  "id": "remove-image-metadata",
+  "name": "Remove Metadata",
+  "category": "images",
+  "alsoIn": [
+   "security"
+  ],
+  "description": "Strip EXIF, GPS and text notes from JPEG, PNG and WebP without re-encoding the picture.",
+  "keywords": [
+   "exif",
+   "gps",
+   "metadata",
+   "privacy",
+   "strip",
+   "remove",
+   "location",
+   "anonymize"
+  ],
+  "takes": [
+   "image/jpeg",
+   "image/png",
+   "image/webp"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "image-optimizer",
+  "name": "Image Optimizer",
+  "category": "images",
+  "alsoIn": [],
+  "description": "One click to smaller WebP images for the web, with a sensible width cap.",
+  "keywords": [
+   "optimize",
+   "webp",
+   "web",
+   "compress",
+   "performance",
+   "smaller",
+   "pagespeed"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Quality (1–100)",
+   "Largest width (px, 0 = keep)"
+  ]
+ },
+ {
+  "id": "batch-image-resize",
+  "name": "Batch Resize",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Resize many images at once to the same width, height or percent, delivered as a ZIP.",
+  "keywords": [
+   "batch",
+   "resize",
+   "bulk",
+   "many images",
+   "scale",
+   "zip"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Resize by",
+   "Width (px)",
+   "Height (px, 0 = automatic)",
+   "Percent",
+   "Never enlarge",
+   "Save as"
+  ]
+ },
+ {
+  "id": "batch-image-converter",
+  "name": "Batch Converter",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Convert many images to PNG, JPEG or WebP in one go, delivered as a ZIP.",
+  "keywords": [
+   "batch",
+   "convert",
+   "bulk",
+   "png",
+   "jpeg",
+   "webp",
+   "format",
+   "zip"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Convert to",
+   "Quality for JPEG/WebP (1–100)",
+   "Background for transparent areas (JPEG)"
+  ]
+ },
+ {
+  "id": "batch-image-compressor",
+  "name": "Batch Compressor",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Compress a whole set of images with one quality setting, delivered as a ZIP.",
+  "keywords": [
+   "batch",
+   "compress",
+   "bulk",
+   "reduce size",
+   "optimize",
+   "zip",
+   "many"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Quality (1–100)",
+   "Output format",
+   "Largest width (px, 0 = keep)"
+  ]
+ },
+ {
+  "id": "blur-redact-image",
+  "name": "Blur & Redact",
+  "category": "images",
+  "alsoIn": [
+   "security"
+  ],
+  "description": "Cover rectangles with a solid box or a blur, given as pixels or percentages.",
+  "keywords": [
+   "blur",
+   "redact",
+   "censor",
+   "hide",
+   "black box",
+   "privacy",
+   "face",
+   "sensitive"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Areas to hide, one per line: left, top, width, height (px or %)",
+   "Hide with",
+   "Box colour",
+   "Blur strength (1–100)",
+   "Save as"
+  ]
+ },
+ {
+  "id": "pixelate-region",
+  "name": "Pixelate",
+  "category": "images",
+  "alsoIn": [
+   "security"
+  ],
+  "description": "Pixelate chosen rectangles (or the whole image if you leave the areas empty).",
+  "keywords": [
+   "pixelate",
+   "mosaic",
+   "censor",
+   "hide",
+   "region",
+   "blur",
+   "privacy"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Areas, one per line: left, top, width, height (px or %). Empty = whole image",
+   "Block size (px)",
+   "Save as"
+  ]
+ },
+ {
+  "id": "image-splitter",
+  "name": "Image Splitter",
+  "category": "images",
+  "alsoIn": [
+   "social"
+  ],
+  "description": "Cut an image into a grid of equal tiles, delivered as a ZIP.",
+  "keywords": [
+   "split",
+   "grid",
+   "tiles",
+   "slice",
+   "carousel",
+   "puzzle",
+   "cut"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Columns",
+   "Rows",
+   "Save as"
+  ]
+ },
+ {
+  "id": "image-combiner",
+  "name": "Image Combiner",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Join images side by side or stacked into one picture.",
+  "keywords": [
+   "combine",
+   "join",
+   "merge",
+   "stitch",
+   "side by side",
+   "stack",
+   "collage",
+   "before after"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Arrange",
+   "Gap between images (px)",
+   "Border around (px)",
+   "Background colour",
+   "Save as"
+  ]
+ },
+ {
+  "id": "contact-sheet",
+  "name": "Contact Sheet",
+  "category": "images",
+  "alsoIn": [
+   "files"
+  ],
+  "description": "Lay many images out in a grid of thumbnails, with file names underneath.",
+  "keywords": [
+   "contact sheet",
+   "thumbnails",
+   "grid",
+   "overview",
+   "index",
+   "proof",
+   "catalog"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Columns",
+   "Thumbnail size (px)",
+   "Gap (px)",
+   "Show file names",
+   "Background colour"
+  ]
+ },
+ {
+  "id": "image-color-extractor",
+  "name": "Color Extractor",
+  "category": "images",
+  "alsoIn": [
+   "design"
+  ],
+  "description": "List the dominant colours of one or more images as HEX codes.",
+  "keywords": [
+   "dominant colors",
+   "extract colors",
+   "hex",
+   "swatches",
+   "eyedropper",
+   "image colors"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Colours per image",
+   "Show how much of the image each covers"
+  ]
+ },
+ {
+  "id": "palette-from-image",
+  "name": "Palette from Image",
+  "category": "images",
+  "alsoIn": [
+   "design"
+  ],
+  "description": "Turn a photo into ready-to-paste CSS custom properties, SCSS variables or JSON.",
+  "keywords": [
+   "palette",
+   "css variables",
+   "custom properties",
+   "scss",
+   "design tokens",
+   "theme",
+   "colors from photo"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Colours",
+   "Output as",
+   "Name prefix"
+  ]
+ },
+ {
+  "id": "image-dimensions",
+  "name": "Image Dimensions",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Width, height, aspect ratio and megapixels read straight from the file header.",
+  "keywords": [
+   "dimensions",
+   "size",
+   "width",
+   "height",
+   "aspect ratio",
+   "megapixels",
+   "resolution"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "image-compare",
+  "name": "Image Compare",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Show what changed between two images as a red-marked difference picture.",
+  "keywords": [
+   "compare",
+   "diff",
+   "difference",
+   "changed",
+   "visual regression",
+   "before after",
+   "screenshot diff"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Ignore small differences (0–255)"
+  ]
+ },
+ {
+  "id": "image-watermark",
+  "name": "Image Watermark",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Stamp text across one or many images, tiled, centred or in a corner.",
+  "keywords": [
+   "watermark",
+   "stamp",
+   "copyright",
+   "text overlay",
+   "protect",
+   "brand",
+   "batch"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Watermark text",
+   "Placement",
+   "Text size (% of image width)",
+   "Opacity (%)",
+   "Tilt (degrees)",
+   "Text colour",
+   "Save as"
+  ]
+ },
+ {
+  "id": "image-film-filters",
+  "name": "Image Filters",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Film looks for photos: Noir, Warm, Matte, Fade and Cool.",
+  "keywords": [
+   "filter",
+   "film",
+   "noir",
+   "warm",
+   "matte",
+   "fade",
+   "cool",
+   "instagram",
+   "preset"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Look",
+   "Strength (%)",
+   "Save as"
+  ]
+ },
+ {
+  "id": "image-effects",
+  "name": "Image Effects",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Many effects in one tool: duotone, halftone, sketch, emboss, edges, posterize and more.",
+  "keywords": [
+   "effects",
+   "duotone",
+   "halftone",
+   "sketch",
+   "emboss",
+   "edges",
+   "posterize",
+   "pixelate",
+   "artistic"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Effect",
+   "Amount (1–100, used by effects that have a strength)",
+   "Colour 1 (shadows, or the tint)",
+   "Colour 2 (highlights, duotone only)",
+   "Save as"
+  ]
+ },
+ {
+  "id": "grayscale-image",
+  "name": "Grayscale Image",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Turn a colour image into black and white.",
+  "keywords": [
+   "grayscale",
+   "greyscale",
+   "black and white",
+   "monochrome",
+   "desaturate"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Save as"
+  ]
+ },
+ {
+  "id": "sepia-filter",
+  "name": "Sepia Filter",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Give an image warm, old-photo brown tones.",
+  "keywords": [
+   "sepia",
+   "vintage",
+   "old photo",
+   "retro",
+   "brown",
+   "antique"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Save as"
+  ]
+ },
+ {
+  "id": "invert-colors",
+  "name": "Invert Colors",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Flip every colour to make a photographic negative.",
+  "keywords": [
+   "invert",
+   "negative",
+   "reverse colors",
+   "inverse",
+   "dark mode"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Save as"
+  ]
+ },
+ {
+  "id": "duotone-effect",
+  "name": "Duotone Effect",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Map the shadows and highlights of an image to two colours.",
+  "keywords": [
+   "duotone",
+   "two color",
+   "gradient map",
+   "spotify",
+   "tint",
+   "two tone"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Shadow colour",
+   "Highlight colour",
+   "Save as"
+  ]
+ },
+ {
+  "id": "posterize-image",
+  "name": "Posterize Image",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Reduce an image to a few flat tone levels per colour.",
+  "keywords": [
+   "posterize",
+   "levels",
+   "flat colors",
+   "reduce colors",
+   "poster",
+   "banding"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Levels per colour (2–16)",
+   "Save as"
+  ]
+ },
+ {
+  "id": "image-threshold-bw",
+  "name": "Black & White Threshold",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Make every pixel pure black or white at a cutoff you choose.",
+  "keywords": [
+   "threshold",
+   "black and white",
+   "binarize",
+   "monochrome",
+   "scan",
+   "1-bit",
+   "cutoff"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Cutoff (0–255, higher = more black)",
+   "Save as"
+  ]
+ },
+ {
+  "id": "emboss-effect",
+  "name": "Emboss Effect",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Turn an image into a raised grey relief.",
+  "keywords": [
+   "emboss",
+   "relief",
+   "3d",
+   "raised",
+   "stone",
+   "engrave"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Save as"
+  ]
+ },
+ {
+  "id": "edge-detection",
+  "name": "Edge Detection",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Trace outlines with a Sobel filter, bright lines on black.",
+  "keywords": [
+   "edge detection",
+   "sobel",
+   "outline",
+   "contour",
+   "lines",
+   "trace"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Sensitivity (0.1–10)",
+   "Save as"
+  ]
+ },
+ {
+  "id": "photo-to-pencil-sketch",
+  "name": "Photo to Pencil Sketch",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Make a photo look like a graphite pencil drawing.",
+  "keywords": [
+   "pencil",
+   "sketch",
+   "drawing",
+   "pencil sketch",
+   "cartoon",
+   "line art"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Line softness (1–30)",
+   "Save as"
+  ]
+ },
+ {
+  "id": "halftone-generator",
+  "name": "Halftone Generator",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Comic-book dot screen from any image, in black ink or colour.",
+  "keywords": [
+   "halftone",
+   "dots",
+   "comic",
+   "pop art",
+   "newspaper",
+   "screen print"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Dot grid size (px)",
+   "Coloured dots",
+   "Save as"
+  ]
+ },
+ {
+  "id": "pixelate-image",
+  "name": "Pixelate Image",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Blocky pixel-art look for the whole image.",
+  "keywords": [
+   "pixelate",
+   "pixel art",
+   "8-bit",
+   "retro",
+   "mosaic",
+   "blocky"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Block size (px)",
+   "Save as"
+  ]
+ },
+ {
+  "id": "colorize-image",
+  "name": "Colorize Image",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Tint an image with one colour, keeping its light and dark.",
+  "keywords": [
+   "colorize",
+   "tint",
+   "color overlay",
+   "monochrome color",
+   "wash",
+   "recolor"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Tint colour",
+   "Strength (%)",
+   "Save as"
+  ]
+ },
+ {
+  "id": "image-vignette",
+  "name": "Vignette",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Darken the edges of a photo to pull the eye to the centre.",
+  "keywords": [
+   "vignette",
+   "dark edges",
+   "corners",
+   "focus",
+   "photo effect"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Strength (%)",
+   "Save as"
+  ]
+ },
+ {
+  "id": "film-grain",
+  "name": "Film Grain",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Add analog film noise to an image.",
+  "keywords": [
+   "grain",
+   "film",
+   "noise",
+   "analog",
+   "texture",
+   "vintage"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Amount (1–100)",
+   "Pattern number",
+   "Save as"
+  ]
+ },
+ {
+  "id": "blur-image",
+  "name": "Blur Image",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Blur the whole image by a radius you pick.",
+  "keywords": [
+   "blur",
+   "gaussian",
+   "soften",
+   "smooth",
+   "defocus",
+   "background"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Radius (px)",
+   "Save as"
+  ]
+ },
+ {
+  "id": "sharpen-image",
+  "name": "Sharpen Image",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Crisp up fine detail in a soft image.",
+  "keywords": [
+   "sharpen",
+   "crisp",
+   "detail",
+   "unblur",
+   "clarity",
+   "focus"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Amount (0.1–5)",
+   "Save as"
+  ]
+ }
+]

@@ -1,0 +1,841 @@
+[
+ {
+  "id": "markdown-to-html",
+  "name": "Markdown to HTML",
+  "category": "text",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Convert Markdown into clean, sanitized HTML.",
+  "keywords": [
+   "markdown",
+   "html",
+   "convert",
+   "md",
+   "sanitize"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Add id attributes to headings"
+  ]
+ },
+ {
+  "id": "html-to-markdown",
+  "name": "HTML to Markdown",
+  "category": "text",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Convert HTML into Markdown; scripts and unsafe links are dropped.",
+  "keywords": [
+   "html",
+   "markdown",
+   "convert",
+   "turndown",
+   "md"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "markdown-toc-generator",
+  "name": "Markdown TOC Generator",
+  "category": "text",
+  "alsoIn": [],
+  "description": "Build a table of contents with GitHub-style heading anchors.",
+  "keywords": [
+   "toc",
+   "table of contents",
+   "markdown",
+   "anchors",
+   "headings",
+   "github"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Shallowest heading level",
+   "Deepest heading level",
+   "Bullet"
+  ]
+ },
+ {
+  "id": "markdown-link-extractor",
+  "name": "Markdown Link Extractor",
+  "category": "text",
+  "alsoIn": [],
+  "description": "List the links, images and reference definitions in Markdown.",
+  "keywords": [
+   "markdown",
+   "links",
+   "images",
+   "urls",
+   "references",
+   "extract"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Only list the URLs",
+   "Include images",
+   "Include reference definitions"
+  ]
+ },
+ {
+  "id": "markdown-formatter",
+  "name": "Markdown Formatter",
+  "category": "text",
+  "alsoIn": [],
+  "description": "Tidy headings, bullets and blank lines for consistent Markdown.",
+  "keywords": [
+   "markdown",
+   "format",
+   "prettify",
+   "lint",
+   "headings",
+   "bullets"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "duplicate-word-finder",
+  "name": "Duplicate Word Finder",
+  "category": "text",
+  "alsoIn": [],
+  "description": "Find overused words and accidental doubles like \"the the\".",
+  "keywords": [
+   "duplicate words",
+   "repeated words",
+   "overused",
+   "proofread",
+   "the the"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Report words used at least",
+   "Ignore common words (the, and, of)"
+  ]
+ },
+ {
+  "id": "repeated-phrase-finder",
+  "name": "Repeated Phrase Finder",
+  "category": "text",
+  "alsoIn": [],
+  "description": "List phrases of several words that appear more than once.",
+  "keywords": [
+   "repeated phrases",
+   "n-gram",
+   "repetition",
+   "phrases",
+   "duplicate"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Words per phrase",
+   "Appears at least"
+  ]
+ },
+ {
+  "id": "shuffle-lines",
+  "name": "Shuffle Lines",
+  "category": "text",
+  "alsoIn": [],
+  "description": "Put the lines in a random order, repeatable with a seed.",
+  "keywords": [
+   "shuffle",
+   "randomize",
+   "random order",
+   "lines"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Seed (same seed gives the same order; leave empty for random)",
+   "Ignore blank lines"
+  ]
+ },
+ {
+  "id": "trim-whitespace",
+  "name": "Trim Whitespace",
+  "category": "text",
+  "alsoIn": [],
+  "description": "Remove spaces and tabs from the start and end of every line.",
+  "keywords": [
+   "trim",
+   "whitespace",
+   "strip",
+   "spaces",
+   "lines"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Trim"
+  ]
+ },
+ {
+  "id": "remove-extra-spaces",
+  "name": "Remove Extra Spaces",
+  "category": "text",
+  "alsoIn": [],
+  "description": "Collapse runs of spaces and tabs into a single space.",
+  "keywords": [
+   "spaces",
+   "collapse",
+   "whitespace",
+   "double space"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Also trim line ends",
+   "Keep indentation at line start"
+  ]
+ },
+ {
+  "id": "strip-html-tags",
+  "name": "Strip HTML Tags",
+  "category": "text",
+  "alsoIn": [],
+  "description": "Remove HTML tags, scripts and styles and keep the readable text.",
+  "keywords": [
+   "html",
+   "strip",
+   "tags",
+   "remove",
+   "plain text"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Keep line breaks for paragraphs and lists"
+  ]
+ },
+ {
+  "id": "smart-quotes-to-straight",
+  "name": "Smart Quotes to Straight",
+  "category": "text",
+  "alsoIn": [],
+  "description": "Turn curly quotes into plain straight quotes.",
+  "keywords": [
+   "smart quotes",
+   "curly",
+   "straight",
+   "quotes",
+   "apostrophe"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Also convert dashes and ellipsis (-, --, ...)"
+  ]
+ },
+ {
+  "id": "extract-numbers",
+  "name": "Extract Numbers",
+  "category": "text",
+  "alsoIn": [],
+  "description": "Pull every number out of messy text.",
+  "keywords": [
+   "numbers",
+   "digits",
+   "extract",
+   "figures"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Unique only",
+   "Sort the results"
+  ]
+ },
+ {
+  "id": "extract-phone-numbers",
+  "name": "Extract Phone Numbers",
+  "category": "text",
+  "alsoIn": [],
+  "description": "Pull every phone number out of messy text.",
+  "keywords": [
+   "phone",
+   "telephone",
+   "mobile",
+   "numbers"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Unique only",
+   "Sort the results"
+  ]
+ },
+ {
+  "id": "sentence-counter",
+  "name": "Sentence Counter",
+  "category": "text",
+  "alsoIn": [],
+  "description": "Count sentences and see average length with a readability score.",
+  "keywords": [
+   "sentences",
+   "count",
+   "readability",
+   "flesch"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "paragraph-counter",
+  "name": "Paragraph Counter",
+  "category": "text",
+  "alsoIn": [],
+  "description": "Count paragraphs (blocks separated by blank lines).",
+  "keywords": [
+   "paragraphs",
+   "count",
+   "blocks"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "line-counter",
+  "name": "Line Counter",
+  "category": "text",
+  "alsoIn": [],
+  "description": "Count lines, blank lines and find the longest line.",
+  "keywords": [
+   "lines",
+   "count",
+   "blank",
+   "longest"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "markdown-diff",
+  "name": "Markdown Diff",
+  "category": "text",
+  "alsoIn": [],
+  "description": "Compare two Markdown documents line by line.",
+  "keywords": [
+   "markdown",
+   "diff",
+   "compare",
+   "changes",
+   "versions"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Show only changes with 2 lines of context"
+  ]
+ },
+ {
+  "id": "fancy-text-generator",
+  "name": "Fancy Text Generator",
+  "category": "text",
+  "alsoIn": [],
+  "description": "Turn text into 30 Unicode styles you can paste anywhere.",
+  "keywords": [
+   "fancy text",
+   "unicode",
+   "fonts",
+   "cool text",
+   "stylish",
+   "generator"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "bold-text-generator",
+  "name": "Bold Text Generator",
+  "category": "text",
+  "alsoIn": [],
+  "description": "Make Unicode bold text that works in bios and posts.",
+  "keywords": [
+   "bold text",
+   "unicode bold",
+   "fancy",
+   "bio"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "italic-text-generator",
+  "name": "Italic Text Generator",
+  "category": "text",
+  "alsoIn": [],
+  "description": "Make Unicode italic text that works in bios and posts.",
+  "keywords": [
+   "italic text",
+   "unicode italic",
+   "slanted",
+   "fancy"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "cursive-text-generator",
+  "name": "Cursive Text Generator",
+  "category": "text",
+  "alsoIn": [],
+  "description": "Make Unicode script (cursive) lettering.",
+  "keywords": [
+   "cursive text",
+   "script",
+   "handwriting",
+   "fancy"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "strikethrough-text",
+  "name": "Strikethrough Text",
+  "category": "text",
+  "alsoIn": [],
+  "description": "Cross out text using Unicode combining marks.",
+  "keywords": [
+   "strikethrough",
+   "cross out",
+   "strike",
+   "line through"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "upside-down-text",
+  "name": "Upside Down Text",
+  "category": "text",
+  "alsoIn": [],
+  "description": "Flip text upside down with look-alike Unicode letters.",
+  "keywords": [
+   "upside down",
+   "flip text",
+   "reverse",
+   "inverted"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "small-caps-text",
+  "name": "Small Caps Text",
+  "category": "text",
+  "alsoIn": [],
+  "description": "Turn letters into Unicode small capitals.",
+  "keywords": [
+   "small caps",
+   "smallcaps",
+   "tiny capitals",
+   "fancy"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "bubble-text",
+  "name": "Bubble Text",
+  "category": "text",
+  "alsoIn": [],
+  "description": "Put letters in circles or squares, filled or outlined.",
+  "keywords": [
+   "bubble text",
+   "circled letters",
+   "squared letters",
+   "enclosed",
+   "fancy"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Shape"
+  ]
+ },
+ {
+  "id": "fancy-text-to-plain-text",
+  "name": "Fancy Text to Plain Text",
+  "category": "text",
+  "alsoIn": [],
+  "description": "Turn Unicode fancy lettering back into ordinary text.",
+  "keywords": [
+   "plain text",
+   "normalize",
+   "unicode",
+   "remove fancy",
+   "reverse"
+  ],
+  "takes": [
+   "text",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "The text is upside down"
+  ]
+ },
+ {
+  "id": "browser-mockup",
+  "name": "Browser Mockup",
+  "category": "design",
+  "alsoIn": [
+   "images"
+  ],
+  "description": "Put a screenshot inside a browser window with an address bar.",
+  "keywords": [
+   "browser",
+   "mockup",
+   "screenshot",
+   "window",
+   "chrome",
+   "address bar",
+   "frame"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp",
+   "image/avif"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Style",
+   "Address bar text",
+   "Space around the window (px)",
+   "Background colour (transparent or a hex colour)",
+   "Soft shadow",
+   "Put several results in one ZIP"
+  ]
+ },
+ {
+  "id": "macos-window-frame",
+  "name": "macOS Window Frame",
+  "category": "design",
+  "alsoIn": [
+   "images"
+  ],
+  "description": "Put a screenshot in a macOS-style window with traffic lights.",
+  "keywords": [
+   "macos",
+   "mac",
+   "window",
+   "frame",
+   "mockup",
+   "screenshot",
+   "traffic lights"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp",
+   "image/avif"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Style",
+   "Window title (optional)",
+   "Space around the window (px)",
+   "Background colour (transparent or a hex colour)",
+   "Soft shadow",
+   "Put several results in one ZIP"
+  ]
+ },
+ {
+  "id": "windows-window-frame",
+  "name": "Windows Window Frame",
+  "category": "design",
+  "alsoIn": [
+   "images"
+  ],
+  "description": "Put a screenshot in a Windows-style window with a title bar.",
+  "keywords": [
+   "windows",
+   "window",
+   "frame",
+   "mockup",
+   "screenshot",
+   "title bar"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp",
+   "image/avif"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Style",
+   "Window title (optional)",
+   "Space around the window (px)",
+   "Background colour (transparent or a hex colour)",
+   "Soft shadow",
+   "Put several results in one ZIP"
+  ]
+ },
+ {
+  "id": "phone-mockup",
+  "name": "Phone Mockup",
+  "category": "design",
+  "alsoIn": [
+   "images"
+  ],
+  "description": "Put a screenshot inside a generic smartphone frame.",
+  "keywords": [
+   "phone",
+   "mockup",
+   "smartphone",
+   "mobile",
+   "device",
+   "screenshot",
+   "app"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp",
+   "image/avif"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Phone colour",
+   "Space around the window (px)",
+   "Background colour (transparent or a hex colour)",
+   "Soft shadow",
+   "Put several results in one ZIP"
+  ]
+ },
+ {
+  "id": "laptop-mockup",
+  "name": "Laptop Mockup",
+  "category": "design",
+  "alsoIn": [
+   "images"
+  ],
+  "description": "Show a screenshot on a generic laptop screen.",
+  "keywords": [
+   "laptop",
+   "mockup",
+   "macbook",
+   "device",
+   "screenshot",
+   "website",
+   "computer"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp",
+   "image/avif"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Laptop colour",
+   "Space around the window (px)",
+   "Background colour (transparent or a hex colour)",
+   "Soft shadow",
+   "Put several results in one ZIP"
+  ]
+ },
+ {
+  "id": "letter-emoji-favicon",
+  "name": "Letter / Emoji Favicon",
+  "category": "design",
+  "alsoIn": [
+   "images"
+  ],
+  "description": "Make a favicon from a letter, initials or an emoji on a coloured shape.",
+  "keywords": [
+   "favicon",
+   "letter",
+   "emoji",
+   "initials",
+   "icon",
+   "svg favicon",
+   "avatar"
+  ],
+  "takes": [],
+  "needsBrowser": true,
+  "options": [
+   "Letter, initials (up to 3) or emoji",
+   "Shape",
+   "Background colour",
+   "Letter colour",
+   "Font",
+   "Site or app name",
+   "Theme colour"
+  ]
+ },
+ {
+  "id": "background-generator",
+  "name": "Background Generator",
+  "category": "design",
+  "alsoIn": [
+   "images"
+  ],
+  "description": "Wallpapers at any size: mesh, gradients, noise and patterns.",
+  "keywords": [
+   "background",
+   "wallpaper",
+   "gradient",
+   "mesh",
+   "pattern",
+   "noise",
+   "desktop",
+   "phone wallpaper"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Style",
+   "Colours",
+   "Or your own hex colours, separated by commas",
+   "Width (px)",
+   "Height (px)",
+   "Variation (change the number for a new look)",
+   "Gradient / stripe angle (degrees)",
+   "Pattern cell size (px)",
+   "Added grain (0–100)",
+   "File type",
+   "Quality for JPG and WebP (1–100)"
+  ]
+ },
+ {
+  "id": "mesh-gradient-generator",
+  "name": "Mesh Gradient Generator",
+  "category": "design",
+  "alsoIn": [
+   "images"
+  ],
+  "description": "Soft multi-colour gradient images from your own colours or presets.",
+  "keywords": [
+   "mesh gradient",
+   "gradient",
+   "wallpaper",
+   "background",
+   "blurry",
+   "aurora",
+   "colors"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Colours",
+   "Or your own hex colours, separated by commas",
+   "Width (px)",
+   "Height (px)",
+   "Variation (change the number for a new look)",
+   "Colour blobs (0 = one per colour)",
+   "Grain (0–100)",
+   "File type",
+   "Quality for JPG and WebP (1–100)"
+  ]
+ }
+]
