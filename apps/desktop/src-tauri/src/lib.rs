@@ -319,7 +319,25 @@ pub fn run() {
                 .build(),
         )
         .invoke_handler(tauri::generate_handler![hide_launcher, open_route, debug_report, files::take_pending, files::open_files, files::read_file, editor_layout, hide_editor, files::save_next_to, dock_expand, set_dock_enabled, install_context_actions, get_shortcut, set_shortcut, get_background, set_hide_dock, set_start_hidden, open_permission_settings, haptics::haptic])
+        .on_menu_event(|app, event| match event.id.as_ref() {
+            "close-main" => { if let Some(w) = app.get_webview_window("main") { let _ = w.hide(); } }
+            "quit-all" => app.exit(0),
+            _ => {}
+        })
         .setup(move |app| {
+            // macOS: the default Cmd+Q ends the whole process (and the wheel with it). Replace it: Cmd+Q closes only the Flick window,
+            // and a separate item quits everything.
+            #[cfg(target_os = "macos")]
+            {
+                use tauri::menu::{PredefinedMenuItem, Submenu};
+                let close = MenuItem::with_id(app, "close-main", "Close Flick Window", true, Some("CmdOrCtrl+Q"))?;
+                let quit_all = MenuItem::with_id(app, "quit-all", "Quit Flick and the Wheel", true, Some("CmdOrCtrl+Alt+Q"))?;
+                let sep = || PredefinedMenuItem::separator(app);
+                let app_menu = Submenu::with_items(app, "Flick", true, &[&PredefinedMenuItem::about(app, None, None)?, &sep()?, &PredefinedMenuItem::hide(app, None)?, &PredefinedMenuItem::hide_others(app, None)?, &sep()?, &close, &quit_all])?;
+                let edit = Submenu::with_items(app, "Edit", true, &[&PredefinedMenuItem::undo(app, None)?, &PredefinedMenuItem::redo(app, None)?, &sep()?, &PredefinedMenuItem::cut(app, None)?, &PredefinedMenuItem::copy(app, None)?, &PredefinedMenuItem::paste(app, None)?, &PredefinedMenuItem::select_all(app, None)?])?;
+                let window = Submenu::with_items(app, "Window", true, &[&PredefinedMenuItem::minimize(app, None)?, &PredefinedMenuItem::close_window(app, None)?])?;
+                app.set_menu(Menu::with_items(app, &[&app_menu, &edit, &window])?)?;
+            }
             // The main window comes from tauri.conf.json (plus per-OS overrides) so the host script can run before first paint.
             if let Some(cfg) = app.config().app.windows.iter().find(|w| w.label == "main") {
                 // Started at login (--background) or "start hidden" is on: stay in the tray, the shortcut and wheel are ready.
@@ -425,11 +443,10 @@ pub fn run() {
         .on_window_event(|window, event| {
             // Closing the Flick window never stops the wheel and the shortcut: the window just hides.
             // Only "Quit" in the tray menu ends the background part.
-            if window.label() == "main" {
-                if let WindowEvent::CloseRequested { api, .. } = event {
-                    api.prevent_close();
-                    let _ = window.hide();
-                }
+            // The launcher, wheel and dock are never destroyed either: they are hidden so the shortcut can show them again.
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                let _ = window.hide();
             }
         })
         .build(tauri::generate_context!())
