@@ -1,7 +1,7 @@
 # Changelog
 ## [Unreleased]
 ### Added (analytics)
-- Umami Cloud page-view stats on the website. Cookie-free, no file data, never loaded in the desktop app or on localhost, and disclosed in the footer. The CSP in `public/_headers` allows only cloud.umami.is (script) and gateway.umami.is (beacon). `BRAND.umami`; set `NEXT_PUBLIC_UMAMI_ID=""` to disable.
+- Umami Cloud page-view stats on the website. Cookie-free, honours Do Not Track, no file data, never loaded in the desktop app or on localhost, and disclosed in the footer. The CSP in `public/_headers` allows only cloud.umami.is (script) and gateway.umami.is (beacon). `BRAND.umami`; set `NEXT_PUBLIC_UMAMI_ID=""` to disable.
 ### Added (support link)
 - A "buy me a coffee" link where people can see it: a button in the website nav (an icon on phones), a coffee button in the app sidebar, and the website footer. The URL lives in `BRAND.support`.
 - A quiet "Enjoying Flick?" card, shown rarely after real use: the first time after 4-7 successful runs, then every 12-25 runs, at most 3 times, never twice within 10 minutes, and never again once someone clicks the coffee button. Dismiss or ignore it and it goes away. Schedule is unit tested (`lib/support.ts`).
