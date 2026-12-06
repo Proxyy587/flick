@@ -53,7 +53,7 @@ const color = (o: Options, k: string, fb: RGBA = [255, 255, 255, 255]) => parseC
 const clampN = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Number.isFinite(v) ? v : lo));
 const dim = (o: Options, k: string, fb: number) => Math.round(clampN(optN(o, k) || fb, 1, 10000));
 const formatOpt = (def = "image/png"): OptionField => ({ kind: "select", key: "format", label: "File type", default: def, options: FORMATS });
-const qualityOpt: OptionField = { kind: "number", key: "quality", label: "Quality for JPG and WebP (1–100)", default: 90, min: 1, max: 100 };
+const qualityOpt: OptionField = { kind: "number", key: "quality", label: "Quality (1–100, higher is sharper)", default: 90, min: 1, max: 100 };
 
 /* ------------------------------ rotate / flip / crop ------------------------------ */
 
@@ -155,7 +155,7 @@ export const stitchHorizontal = stitchTool("stitch-images-side-by-side", "Stitch
 /* ------------------------------ mockups ------------------------------ */
 
 const frameCommon: OptionField[] = [
-  { kind: "number", key: "padding", label: "Space around the window (px)", default: 60, min: 0, max: 600 }, { kind: "text", key: "bg", label: "Background colour (transparent or a hex colour)", default: "transparent" },
+  { kind: "number", key: "padding", label: "Space around the device (px)", default: 60, min: 0, max: 600 }, { kind: "text", key: "bg", label: "Background colour (transparent or a hex colour)", default: "transparent" },
   { kind: "boolean", key: "shadow", label: "Soft shadow", default: true }, ZIP,
 ];
 const themeOpt: OptionField = { kind: "select", key: "theme", label: "Style", default: "light", options: [{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }] };

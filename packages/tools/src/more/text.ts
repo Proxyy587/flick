@@ -239,7 +239,11 @@ export const convertCaseEx = (line: string, style: string): string => {
     if (style === "kebab") return w.map((x) => x.toLowerCase()).join("-");
     return w.map((x) => x.toUpperCase()).join("_");
   }
-  return convertCase(line, style);
+  const out = convertCase(line, style);
+  if (style !== "title" && style !== "sentence") return out;
+  // Keep acronyms (NASA, API) the way they were typed instead of turning them into "Nasa" and "api".
+  const acr = new Set(line.match(/\b[A-Z]{2,4}\b/g) ?? []);
+  return acr.size ? out.replace(/\b[A-Za-z]{2,}\b/g, (w) => (acr.has(w.toUpperCase()) ? w.toUpperCase() : w)) : out;
 };
 const caseTool = (id: string, name: string, style: string, desc: string, kw: string[], dev = true) =>
   textTool({ id, name, description: desc, keywords: kw, alsoIn: dev ? ["developer"] : undefined, run: (t) => ({ text: t.split(/\r?\n/).map((l) => convertCaseEx(l, style)).join("\n") }) });

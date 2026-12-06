@@ -429,7 +429,7 @@ const unitPrice = mk("unit-price-comparison", "Unit Price Comparison", "Which pa
     return `Best value: ${ranked[0]!.name}\n\n` + table(["Item", "Price", "Size", label, "vs best"], ranked.map((r, i) => [r.name, money(r.price), r.qtyS, fmt(r.per, 4), i === 0 ? "best" : `+${fixed((r.per / ranked[0]!.per - 1) * 100, 1)}%`])) + (worst === ranked[0]!.per ? "\n\nAll items cost the same per unit." : "");
   }, { accepts: { text: true } });
 const vat = mk("vat-gst-sales-tax-calculator", "VAT / GST / Sales Tax", "Add tax to a price or take it out of one. Tax is rounded to the cent.", ["vat", "gst", "sales tax", "tax", "net", "gross"],
-  [N("amount", "Amount", 100, 0), N("rate", "Tax rate (%)", 18, 0, 100, 0.01), SEL("mode", "What is the amount?", "add", [["add", "Price without tax (add tax)"], ["remove", "Price with tax (take tax out)"]])],
+  [N("amount", "Amount", 100, 0), N("rate", "Tax rate (%)", 20, 0, 100, 0.01), SEL("mode", "What is the amount?", "add", [["add", "Price without tax (add tax)"], ["remove", "Price with tax (take tax out)"]])],
   (o) => {
     const a = nonneg(o, "amount", "Amount"), rate = nonneg(o, "rate", "Rate");
     let net: number, gross: number;
