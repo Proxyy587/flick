@@ -1,5 +1,7 @@
 # Changelog
 ## [Unreleased]
+### Changed (downloads)
+- The Download buttons now start the installer straight away: `.dmg` on macOS (Apple silicon, with an Intel link), `.exe` on Windows, AppImage on Linux. No GitHub account or terminal needed. Links are read from the latest GitHub release (`lib/releases.ts`), falling back to the releases page. The download page explains the unsigned-installer warning; build-from-source is now labelled for developers.
 ### Fixed (home overflow)
 - The drop card's dither halo is clipped inside the dashed outline instead of spilling past it. The drop card now reacts to hover: darker outline, a faint tint, the icon lifts and the halo grows (mouse only, not on touch).
 - Dropping a file on Home no longer stretches the "Open with" list past its card when a tool description is long (File Checksum). The result grid now has a `minmax(0, 1fr)` column, so descriptions truncate instead of widening the layout.

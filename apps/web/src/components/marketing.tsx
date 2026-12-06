@@ -8,6 +8,7 @@ import { LogoMark } from "./logo";
 import { BRAND } from "@/lib/brand";
 import { applyTheme, themeStore } from "@/lib/store";
 import { CATEGORY_META } from "@/lib/catalog";
+import { pick, useInstallers } from "@/lib/releases";
 
 export const repo = BRAND.repo;
 export const OS = [["macos", "macOS"], ["windows", "Windows"], ["linux", "Linux"]] as const;
@@ -19,14 +20,15 @@ export function useOs(): Os {
   return os;
 }
 
-/** Primary download button with a platform menu. Installers are not published yet, so it leads to the download page, which says exactly what exists. */
+/** Primary download button: starts the .dmg / .exe download straight away. The menu picks another platform. */
 export function DownloadSplit({ os }: { os: Os }) {
-  const [menu, setMenu] = useState(false), name = OS.find(([k]) => k === os)![1];
+  const [menu, setMenu] = useState(false), name = OS.find(([k]) => k === os)![1], links = useInstallers();
+  const ext = os === "macos" ? ".dmg" : os === "windows" ? ".exe" : "";
   return (
     <div className="l-split">
-      <Link className="l-btn l-btn-white" href="/download/"><PixelIcon name="download" size={16} />Get {name} app</Link>
+      <a className="l-btn l-btn-white" href={pick(links, os)} rel="noopener"><PixelIcon name="download" size={16} />Download for {name}{ext && ` (${ext})`}</a>
       <button className="l-btn l-btn-white l-caret" aria-label="Other platforms" aria-expanded={menu} onClick={() => setMenu(!menu)}><PixelIcon name="arrowDown" size={16} /></button>
-      {menu && <div className="l-menu" role="menu">{OS.map(([k, n]) => <Link key={k} role="menuitem" href={`/download/#${k}`} onClick={() => setMenu(false)}>{n}</Link>)}</div>}
+      {menu && <div className="l-menu" role="menu">{OS.map(([k, n]) => <a key={k} role="menuitem" href={pick(links, k)} rel="noopener" onClick={() => setMenu(false)}>{n}</a>)}<Link role="menuitem" href="/download/" onClick={() => setMenu(false)}>All downloads</Link></div>}
     </div>
   );
 }

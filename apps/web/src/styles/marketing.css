@@ -323,3 +323,6 @@ body > .seo-block { box-sizing: border-box; }
 @media (hover: hover) { .tx-more:hover { background: var(--hover); } }
 
 .more-opts { margin-top: var(--s-3); } .more-opts summary { cursor: pointer; font-size: var(--t-sm); color: var(--ink-2); padding: 6px 0; } .more-opts[open] summary { margin-bottom: var(--s-3); }
+
+.dl-get { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 16px; }
+.l-btn-dark { background: var(--l-ink); color: var(--l-page); } @media (hover: hover) { .l-btn-dark:hover { opacity: 0.85; } }

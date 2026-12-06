@@ -6,35 +6,36 @@ import { FinalCta, OS, SiteFooter, SiteNav, repo, useOs, type Os } from "./marke
 import { PixelIcon } from "./pixel";
 import { applyTheme } from "@/lib/store";
 import { desktop } from "@/lib/platform";
+import { RELEASES_URL, pick, useInstallers } from "@/lib/releases";
 import { BRAND } from "@/lib/brand";
 
 /** Honest status per platform. Installers are not published yet; what exists is stated plainly. */
 const CARDS: Record<Os, { name: string; state: "tested" | "untested"; label: string; blurb: string; points: string[] }> = {
-  macos: { name: "macOS", state: "tested", label: "tested on Apple silicon", blurb: "Builds and runs from source. The release workflow produces a .dmg.", points: ["native file dialogs and a menu-bar tray", "global shortcut opens the ring on your selection", "right-click and edge-dock entries (beta)"] },
-  windows: { name: "Windows", state: "untested", label: "built in CI, untested", blurb: "Built by the CI workflow. It has not been run on a real Windows machine yet, so treat it as untested.", points: ["same tools and the same window", "context-menu entries come with the installer", "report what breaks and it gets fixed"] },
-  linux: { name: "Linux", state: "untested", label: "built in CI, untested", blurb: "Built by the CI workflow as an AppImage and a .deb. Not yet run on a real Linux machine.", points: ["same tools and the same window", "file-manager actions are planned", "report what breaks and it gets fixed"] },
+  macos: { name: "macOS", state: "tested", label: "tested on Apple silicon", blurb: "Download the .dmg, open it, and drag Flick into Applications.", points: ["native file dialogs and a menu-bar tray", "global shortcut opens the ring on your selection", "right-click and edge-dock entries (beta)"] },
+  windows: { name: "Windows", state: "untested", label: "built in CI, untested", blurb: "Download the .exe and double-click it. The installer does the rest.", points: ["same tools and the same window", "context-menu entries come with the installer", "report what breaks and it gets fixed"] },
+  linux: { name: "Linux", state: "untested", label: "built in CI, untested", blurb: "Download the AppImage, make it executable, and run it. A .deb is on the releases page.", points: ["same tools and the same window", "file-manager actions are planned", "report what breaks and it gets fixed"] },
 };
 const BUILD = [`git clone ${repo}.git`, "cd flick", "pnpm install", "pnpm --filter @gizmobit/desktop tauri build"];
 const FAQ = [
   ["Is it free?", `Yes. ${BRAND.name} is MIT licensed, with no account and no trial timer.`],
   ["Does it upload my files?", "No. Every tool runs on your device, in the app or in your browser. The app makes no network calls for tools."],
-  ["Why is there no installer link?", "Signed installers are not published yet. Until they are, you can build it yourself in a few minutes, or use the web version now."],
+  ["Windows or macOS says it is unrecognised.", "The installers are not code-signed yet. On Windows choose More info, then Run anyway. On a Mac, right-click the app, choose Open, then Open again. You only do this once."],
   ["What does the desktop app add?", "A global shortcut and a ring of moves on your selection, native file dialogs, right-click entries and batch jobs. The tools themselves are the same."],
 ] as const;
 
 export function DownloadPage() {
-  const os = useOs(), [copied, setCopied] = useState(false);
+  const os = useOs(), links = useInstallers(), [copied, setCopied] = useState(false);
   useEffect(() => { if (desktop()) { location.replace("/home/"); return; } applyTheme(); document.documentElement.dataset.ready = "1"; }, []);
   const copy = async () => { try { await navigator.clipboard.writeText(BUILD.join("\n")); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch { /* clipboard blocked */ } };
   return (
     <div className="landing" id="main">
       <SiteNav current="download" />
       <section className="dl-hero">
-        <p className="l-badge">beta · macOS tested · windows and linux built in CI</p>
+        <p className="l-badge">{links.version ? `version ${links.version} · ` : ""}beta · free · no account</p>
         <h1>download {BRAND.lower}.</h1>
         <p className="l-sub">the same tools in a native window, plus a shortcut that opens the ring on whatever file you have selected.</p>
-        <div className="l-cta"><a className="l-btn l-btn-white" href="#build"><PixelIcon name="download" size={16} />Build for {CARDS[os].name}</a><Link className="l-btn l-btn-soft" href="/home/">use it on the web</Link></div>
-        <p className="l-note">installers are not published yet. building takes a few minutes.</p>
+        <div className="l-cta"><a className="l-btn l-btn-white" href={pick(links, os)} rel="noopener"><PixelIcon name="download" size={16} />Download for {CARDS[os].name}{os === "macos" ? " (.dmg)" : os === "windows" ? " (.exe)" : ""}</a><Link className="l-btn l-btn-soft" href="/home/">use it on the web</Link></div>
+        <p className="l-note">{os === "macos" ? "for Apple silicon. " : ""}no terminal, no GitHub account needed.</p>
       </section>
 
       <Reveal className="dl-os">
@@ -42,13 +43,14 @@ export function DownloadPage() {
           <article key={k} id={k} className="dl-card" data-you={k === os}>
             <header><h2>{c.name}</h2><span className="dl-state" data-s={c.state}><i />{c.label}</span></header>
             <p>{c.blurb}</p>
+            <div className="dl-get">{k === "macos" && <><a className="l-btn l-btn-dark" href={pick(links, k)} rel="noopener"><PixelIcon name="download" size={16} />Apple silicon (.dmg)</a><a className="l-btn l-btn-soft" href={links.macIntel ?? RELEASES_URL} rel="noopener">Intel (.dmg)</a></>}{k === "windows" && <><a className="l-btn l-btn-dark" href={pick(links, k)} rel="noopener"><PixelIcon name="download" size={16} />Installer (.exe)</a></>}{k === "linux" && <a className="l-btn l-btn-dark" href={pick(links, k)} rel="noopener"><PixelIcon name="download" size={16} />AppImage</a>}</div>
             <ul>{c.points.map((p) => <li key={p}>{p}</li>)}</ul>
           </article>); })}
       </Reveal>
 
       <Reveal as="section" className="dl-build" id="build">
         <div className="dl-build-in">
-          <div><h2>build it yourself.</h2><p>you need Node, pnpm and Rust. the command below builds the desktop app for the machine you run it on.</p>{repo && <p><Link className="ul" href={repo}>source on github</Link></p>}</div>
+          <div><h2>for developers: build it yourself.</h2><p>you need Node, pnpm and Rust. the command below builds the desktop app for the machine you run it on.</p>{repo && <p><Link className="ul" href={repo}>source on github</Link></p>}</div>
           <div className="dl-term"><button type="button" onClick={copy}>{copied ? "copied" : "copy"}</button>{BUILD.map((l) => <div key={l}><b>$ </b>{l}</div>)}</div>
         </div>
       </Reveal>
