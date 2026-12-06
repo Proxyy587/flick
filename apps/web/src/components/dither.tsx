@@ -146,7 +146,7 @@ export function DitherReveal({ source, progress, seed = "", className, label, on
 }
 
 /** Radial dither halo behind the drop icon. Grows while `active`. */
-export function DitherBurst({ active, className = "dz-burst" }: { active: boolean; className?: string }) {
+export function DitherBurst({ active, hover = false, className = "dz-burst" }: { active: boolean; hover?: boolean; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const st = useRef({ r: 0.12, target: 0.12, raf: 0 });
   const redraw = useRef<() => void>(() => {});
@@ -178,7 +178,7 @@ export function DitherBurst({ active, className = "dz-burst" }: { active: boolea
     const mo = new MutationObserver(draw); mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     return () => { ro.disconnect(); mo.disconnect(); if (s.raf) cancelAnimationFrame(s.raf); s.raf = 0; };
   }, []);
-  useEffect(() => { st.current.target = active ? 1 : 0.12; (redraw as unknown as { kick?: () => void }).kick?.(); }, [active]);
+  useEffect(() => { st.current.target = active ? 1 : hover ? 0.45 : 0.12; (redraw as unknown as { kick?: () => void }).kick?.(); }, [active, hover]);
   return <canvas ref={ref} className={className} aria-hidden="true" />;
 }
 

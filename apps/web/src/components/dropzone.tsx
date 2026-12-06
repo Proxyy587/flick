@@ -5,17 +5,18 @@ import { DitherBurst } from "./dither";
 
 /** Drop card: warm paper, dotted halftone, dashed outline, a dither burst that grows while a file is dragged over it. */
 export function DropZone({ onFiles, compact, title = "Drop to upload", overTitle = "Release to upload", passthrough, hint, multiple = true, accept, children }: { onFiles: (f: File[]) => void; compact?: boolean; title?: string; overTitle?: string; passthrough?: boolean; hint?: string; multiple?: boolean; accept?: string; children?: ReactNode }) {
-  const [over, setOver] = useState(false), [done, setDone] = useState(false);
+  const [over, setOver] = useState(false), [hover, setHover] = useState(false), [done, setDone] = useState(false);
   const depth = useRef(0), input = useRef<HTMLInputElement>(null);
   const take = (f: File[]) => { if (!f.length) return; setDone(true); setTimeout(() => setDone(false), 700); onFiles(multiple ? f : f.slice(0, 1)); };
   return (
     <div className={`dropzone ${compact ? "compact" : ""}`} data-over={over} data-done={done}
+      onPointerEnter={(e) => { if (e.pointerType === "mouse") setHover(true); }} onPointerLeave={() => setHover(false)}
       onDragEnter={(e) => { e.preventDefault(); depth.current++; setOver(true); }}
       onDragOver={(e) => { e.preventDefault(); setOver(true); }}
       onDragLeave={() => { depth.current = Math.max(0, depth.current - 1); if (!depth.current) setOver(false); }}
       onDrop={(e) => { e.preventDefault(); depth.current = 0; setOver(false); if (passthrough) { setDone(true); setTimeout(() => setDone(false), 700); } else take([...e.dataTransfer.files]); }}
       onPaste={(e) => take([...e.clipboardData.files])}>
-      <DitherBurst active={over} />
+      <DitherBurst active={over} hover={hover} />
       <span className="dz-ico"><PixelIcon name="upload" size={compact ? 20 : 26} /></span>
       <h3 aria-live="polite">{over ? overTitle : title}</h3>
       <p className="dz-sub">

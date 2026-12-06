@@ -1,6 +1,7 @@
 # Changelog
 ## [Unreleased]
 ### Fixed (home overflow)
+- The drop card's dither halo is clipped inside the dashed outline instead of spilling past it. The drop card now reacts to hover: darker outline, a faint tint, the icon lifts and the halo grows (mouse only, not on touch).
 - Dropping a file on Home no longer stretches the "Open with" list past its card when a tool description is long (File Checksum). The result grid now has a `minmax(0, 1fr)` column, so descriptions truncate instead of widening the layout.
 ### Changed (domain)
 - The site's real origin is `https://useflick.site` (default in `BRAND.site`). Canonicals, sitemap, robots, `llms.txt`, Open Graph and JSON-LD now use it instead of the `flick.example` placeholder; `security.txt` gets a `Canonical` line. `NEXT_PUBLIC_SITE_URL` still overrides it (preview deploys). The "not set" build warning is gone. SEO checklist updated.
