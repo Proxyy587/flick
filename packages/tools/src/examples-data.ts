@@ -235,7 +235,7 @@ function kindFor(t: ToolDefinition): ExampleFileKind | undefined {
   const has = (s: string) => m.some((x) => x.startsWith(s));
   if (has("application/pdf")) return "pdf";
   if (m.length === 1 && m[0] === "image/gif") return "gif";
-  if (m.length === 1 && m[0] === "image/jpeg") return "jpeg";
+  if (m.length === 1 && m[0] === "image/jpeg") return t.needsBrowser ? "jpeg-photo" : "jpeg";
   if (has("image/")) return "png";
   if (has("audio/")) return "wav";
   if (has("video/")) return undefined;
@@ -253,6 +253,7 @@ const OPTIONS_ONLY = new Set(["box-shadow-generator", "border-radius-generator",
 export function withExamples(tools: ToolDefinition[]): ToolDefinition[] {
   return tools.map((t0) => {
     const t = OPTIONS_ONLY.has(t0.id) ? { ...t0, accepts: { ...t0.accepts, text: false }, example: t0.example ?? {} } : t0;
+    if (t.id === "font-preview") return t; // needs a real font file; there is no sample font
     if (t.example) return t;
     const own = EXAMPLES[t.id];
     if (own) return { ...t, example: own };
@@ -278,4 +279,12 @@ Object.assign(EXAMPLES, {
   "gif-frame-extractor": { file: "gif" },
   "encrypt-file": { file: "text", options: { password: "demo-password-123" } },
   "decrypt-file": { file: "enc", options: { password: "demo-password-123" } },
+} satisfies Record<string, ToolExample>);
+
+Object.assign(EXAMPLES, {
+  "meme-generator": { file: "png", options: { top: "WHEN THE TOOL", bottom: "JUST WORKS" } },
+  "add-caption-to-image": { file: "png", options: { text: "A sample caption" } },
+  "add-text-to-image": { file: "png", options: { text: "Hello, Gizmobit" } },
+  "pdf-redact": { file: "pdf", options: { terms: "Sample" } },
+  "app-icon-generator": { file: "png-large" },
 } satisfies Record<string, ToolExample>);

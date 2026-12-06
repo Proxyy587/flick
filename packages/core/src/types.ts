@@ -61,7 +61,7 @@ export interface Accepts {
 }
 
 /** Sample files the app and the tests can build without any asset. */
-export type ExampleFileKind = "png" | "pdf" | "wav" | "zip" | "csv" | "json" | "text" | "jpeg" | "gif" | "enc" | "pdf-form";
+export type ExampleFileKind = "png" | "pdf" | "wav" | "zip" | "csv" | "json" | "text" | "jpeg" | "gif" | "enc" | "pdf-form" | "png-large" | "jpeg-photo";
 /** What "Try an example" fills in. Every tool should have one: it is also run by the test suite. */
 export interface ToolExample {
   text?: string;

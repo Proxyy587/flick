@@ -15,3 +15,6 @@ export async function loadTool(id: string): Promise<ToolDefinition | undefined> 
   let p = cache.get(m); if (!p) { p = MODULES[m]!(); cache.set(m, p); }
   return (await p).find((t) => t.id === id);
 }
+
+/** Tools that draw SVG or read the page itself need the DOM (Image, window, screen), which a Worker does not have. They run on the main thread. */
+export const MAIN_THREAD_IDS: ReadonlySet<string> = new Set(MANIFEST.filter((t) => t.id === "browser-info" || (t.accepts.mime ?? []).some((m) => m.includes("svg"))).map((t) => t.id));

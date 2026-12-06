@@ -1,5 +1,10 @@
 # Changelog
 ## [Unreleased]
+### Fixed (release pass)
+- "Try an example" never showed on the website or the app: the generated tool list had no examples. It now does (514 tools), and a browser test runs the example of every canvas/audio tool.
+- SVG to PNG and every tool that reads an SVG, plus Browser Info, failed on the web because they ran in a worker that has no DOM. They now run on the main thread.
+- Desktop: closing the Flick window or quitting it (Cmd+Q, Dock > Quit) no longer stops the wheel and the Cmd+Shift+Space shortcut. Only "Quit Flick and the wheel" in the tray menu does. Clicking the Dock icon brings the window back. Linux closes to the tray too.
+- Sample JPEG was not decodable by the browser; examples for JPG tools use a real photo. Meme, caption, text, redact and app icon examples have the inputs they need.
 ### Added (examples)
 - "Try an example" now works on 514 of 528 tools: realistic sample text per tool, and sample files (PNG, JPEG with EXIF, GIF, PDF, PDF form, WAV, ZIP, encrypted file, CSV, JSON). 387 run in the test suite. Not covered: 12 video tools and Word/PowerPoint to PDF (no sample file builder).
 ### Fixed

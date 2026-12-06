@@ -404,7 +404,7 @@ pub fn run() {
             let show = MenuItem::with_id(app, "show", "Show Flick", true, None::<&str>)?;
             let quick = MenuItem::with_id(app, "launcher", "Quick launcher", true, None::<&str>)?;
             let wheelm = MenuItem::with_id(app, "wheel", "Wheel for selected files", true, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "Quit Flick and the wheel", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show, &wheelm, &quick, &quit])?;
             let mut tray = TrayIconBuilder::new()
                 .tooltip("Flick")
@@ -423,22 +423,32 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            // Keep running in the tray when the main window is closed (macOS / Windows).
-            // Linux tray support varies by desktop, so there closing the window quits.
-            #[cfg(any(target_os = "macos", target_os = "windows"))]
+            // Closing the Flick window never stops the wheel and the shortcut: the window just hides.
+            // Only "Quit" in the tray menu ends the background part.
             if window.label() == "main" {
                 if let WindowEvent::CloseRequested { api, .. } = event {
                     api.prevent_close();
                     let _ = window.hide();
                 }
             }
-            #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-            let _ = (window, event);
         })
         .build(tauri::generate_context!())
         .expect("error while building Flick");
 
     app.run(|handle, event| {
+        // Cmd+Q / Quit from the Dock / the last window closing only close the Flick window. The wheel and the
+        // shortcut keep running until you choose Quit in the tray menu (which exits with an explicit code).
+        if let tauri::RunEvent::ExitRequested { code, api, .. } = &event {
+            if code.is_none() {
+                api.prevent_exit();
+                if let Some(w) = handle.get_webview_window("main") { let _ = w.hide(); }
+            }
+        }
+        // Clicking the Dock icon brings the Flick window back.
+        #[cfg(target_os = "macos")]
+        if let tauri::RunEvent::Reopen { has_visible_windows, .. } = &event {
+            if !*has_visible_windows { show_main(handle); }
+        }
         // macOS "Open with Flick" / drop on the Dock icon
         #[cfg(target_os = "macos")]
         if let tauri::RunEvent::Opened { urls } = &event {
