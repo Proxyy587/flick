@@ -69,7 +69,7 @@ export function SiteFooter() {
         <div className="lf-brand"><span className="l-logo"><LogoMark size={24} /><span>{BRAND.lower}</span></span><p>{BRAND.tagline} Free, local and open source.</p></div>
         <div className="lf-col"><h4>product</h4><Link href="/download/">download</Link><Link href="/home/">open on the web</Link><Link href="/tools/">all tools</Link><Link href="/workflows/">workflows</Link></div>
         <div className="lf-col"><h4>tools</h4>{cats.map((c) => <Link key={c} href={`/c/${c}/`}>{CATEGORY_META[c].name.toLowerCase()}</Link>)}</div>
-        <div className="lf-col"><h4>project</h4><Link href={repo} target="_blank" rel="noopener noreferrer">star on github</Link><span>MIT licensed</span><Link href="/#privacy">privacy</Link><Link href="/settings/">settings</Link></div>
+        <div className="lf-col"><h4>project</h4><Link href={repo} target="_blank" rel="noopener noreferrer">star on github</Link><Link href={BRAND.support} target="_blank" rel="noopener noreferrer">buy me a coffee</Link><span>MIT licensed</span><Link href="/#privacy">privacy</Link><Link href="/settings/">settings</Link></div>
       </div>
       <p className="lf-fine">MIT licensed. Files you open are processed on your device and never uploaded.</p>
     </footer>

@@ -1,5 +1,7 @@
 # Changelog
 ## [Unreleased]
+### Added (support link)
+- A "buy me a coffee" link in the website footer (project column). The URL lives in `BRAND.support`.
 ### Added (auto-update)
 - The desktop app updates itself from GitHub releases: major versions ask first, minor and patch install silently while the window is hidden. `scripts/bump-version.mjs` bumps the version; pushing it to main publishes signed releases for mac, Windows and Linux. See docs/DESKTOP.md.
 ### Fixed (release pass)
