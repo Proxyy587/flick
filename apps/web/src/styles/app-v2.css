@@ -32,7 +32,8 @@ html[data-os="windows"] .app-ui, html[data-os="linux"] .app-ui { --ctl-r: 8px; -
 .app-ui .cat-card .ico { width: 40px; height: 40px; border-radius: 12px; } .app-ui .cat-card h3 { font-size: 15px; } .app-ui .cat-card .count { font-size: 12px; }
 .app-ui .trust { padding: 28px; border-radius: 28px; background: var(--control); }
 .app-ui .trust b { font-size: 15px; }
-.app-ui .drop-result { display: grid; gap: 16px; }
+.app-ui .drop-result { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
+.app-ui .drop-result > *, .app-ui .matches, .app-ui .tool-row { min-width: 0; }
 .app-ui .matches { gap: 4px; }
 
 /* tool pages and lists */
