@@ -1,0 +1,612 @@
+[
+ {
+  "id": "stereo-mono-converter",
+  "name": "Stereo ↔ Mono",
+  "category": "media",
+  "alsoIn": [],
+  "description": "Mix to mono, copy mono to stereo, swap left and right, or take one channel.",
+  "keywords": [
+   "stereo",
+   "mono",
+   "channels",
+   "left",
+   "right",
+   "swap",
+   "downmix",
+   "mix down"
+  ],
+  "takes": [
+   "audio/",
+   "video/",
+   "application/ogg"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "What to do",
+   "WAV quality"
+  ]
+ },
+ {
+  "id": "audio-to-wav",
+  "name": "Audio to WAV Converter",
+  "category": "media",
+  "alsoIn": [],
+  "description": "Turn MP3, M4A, Ogg, FLAC or the sound of a video into a WAV file.",
+  "keywords": [
+   "wav",
+   "convert",
+   "mp3 to wav",
+   "m4a to wav",
+   "flac to wav",
+   "ogg to wav",
+   "decode"
+  ],
+  "takes": [
+   "audio/",
+   "video/",
+   "application/ogg"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "WAV quality"
+  ]
+ },
+ {
+  "id": "audio-joiner",
+  "name": "Audio Joiner",
+  "category": "media",
+  "alsoIn": [],
+  "description": "Join several audio files into one WAV, with a gap or a crossfade between them.",
+  "keywords": [
+   "join",
+   "merge",
+   "combine",
+   "concatenate",
+   "audio merger",
+   "crossfade",
+   "append"
+  ],
+  "takes": [
+   "audio/",
+   "video/",
+   "application/ogg"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Silence between clips (seconds)",
+   "Crossfade (seconds, replaces the gap)",
+   "WAV quality"
+  ]
+ },
+ {
+  "id": "audio-tone-generator",
+  "name": "Tone Generator",
+  "category": "media",
+  "alsoIn": [
+   "utilities"
+  ],
+  "description": "Make a sine, square, sawtooth or triangle tone at any pitch as a WAV.",
+  "keywords": [
+   "tone",
+   "sine wave",
+   "square wave",
+   "frequency generator",
+   "beep",
+   "test tone",
+   "oscillator"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Wave shape",
+   "Frequency (Hz, 440 is concert A)",
+   "Length (seconds)",
+   "Volume (0.01 quiet, 1 full)",
+   "Sample rate",
+   "WAV quality"
+  ]
+ },
+ {
+  "id": "white-pink-brown-noise",
+  "name": "White / Pink / Brown Noise",
+  "category": "media",
+  "alsoIn": [
+   "utilities"
+  ],
+  "description": "Make white, pink or brown noise as a WAV, for focus, sleep or testing.",
+  "keywords": [
+   "noise",
+   "white noise",
+   "pink noise",
+   "brown noise",
+   "sleep",
+   "focus",
+   "masking"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Type of noise",
+   "Length (seconds)",
+   "Volume (0.01 quiet, 1 full)",
+   "Stereo (different noise in each ear)",
+   "Sample rate",
+   "WAV quality"
+  ]
+ },
+ {
+  "id": "audio-frequency-sweep",
+  "name": "Frequency Sweep",
+  "category": "media",
+  "alsoIn": [],
+  "description": "Make a tone that glides from a low frequency to a high one, as a WAV.",
+  "keywords": [
+   "sweep",
+   "chirp",
+   "glide",
+   "frequency response",
+   "speaker test",
+   "sine sweep"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Start frequency (Hz)",
+   "End frequency (Hz)",
+   "Glide",
+   "Length (seconds)",
+   "Volume (0.01 quiet, 1 full)",
+   "Sample rate",
+   "WAV quality"
+  ]
+ },
+ {
+  "id": "binaural-beats-generator",
+  "name": "Binaural Beats",
+  "category": "media",
+  "alsoIn": [],
+  "description": "Make a stereo WAV with a slightly different tone in each ear. Use headphones.",
+  "keywords": [
+   "binaural",
+   "binaural beats",
+   "brainwave",
+   "alpha",
+   "theta",
+   "meditation",
+   "focus"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Tone in the left ear (Hz)",
+   "Beat (Hz): 4 sleepy, 10 calm, 20 alert",
+   "Length (seconds)",
+   "Volume (0.01 quiet, 1 full)",
+   "Sample rate",
+   "WAV quality"
+  ]
+ },
+ {
+  "id": "dtmf-tone-generator",
+  "name": "DTMF Tone Generator",
+  "category": "media",
+  "alsoIn": [],
+  "description": "Turn a phone number or keys into touch-tone dialing sounds as a WAV.",
+  "keywords": [
+   "dtmf",
+   "touch tone",
+   "phone dial",
+   "keypad tones",
+   "dial tones",
+   "telephone"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Tone length (milliseconds)",
+   "Pause between keys (milliseconds)",
+   "Volume (0.01 quiet, 1 full)",
+   "Sample rate",
+   "WAV quality"
+  ]
+ },
+ {
+  "id": "metronome-click-track",
+  "name": "Metronome",
+  "category": "media",
+  "alsoIn": [
+   "utilities"
+  ],
+  "description": "Make a click track at 30 to 260 BPM with an accented first beat, as a WAV.",
+  "keywords": [
+   "metronome",
+   "click track",
+   "bpm",
+   "tempo",
+   "beat",
+   "practice",
+   "rhythm"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Tempo (beats per minute)",
+   "Beats per bar",
+   "Number of bars",
+   "Higher click on the first beat of each bar",
+   "Sample rate",
+   "WAV quality"
+  ]
+ },
+ {
+  "id": "video-metadata",
+  "name": "Video Metadata",
+  "category": "media",
+  "alsoIn": [],
+  "description": "See a video's length, size, shape and bitrate, with a preview frame.",
+  "keywords": [
+   "video",
+   "duration",
+   "resolution",
+   "info",
+   "metadata",
+   "mp4",
+   "dimensions"
+  ],
+  "takes": [
+   "video/"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Preview frame at (seconds or m:ss, blank = 10% in)"
+  ]
+ },
+ {
+  "id": "video-frame-extractor",
+  "name": "Video Frame Extractor",
+  "category": "media",
+  "alsoIn": [],
+  "description": "Save still frames from a video, every few seconds or a set number, as a ZIP of images.",
+  "keywords": [
+   "video",
+   "frames",
+   "extract",
+   "screenshot",
+   "stills",
+   "snapshot",
+   "zip"
+  ],
+  "takes": [
+   "video/"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Pick frames by",
+   "Seconds between frames",
+   "Number of frames",
+   "Range start (seconds or m:ss)",
+   "Range end (blank = to the end)",
+   "Image format"
+  ]
+ },
+ {
+  "id": "video-thumbnails",
+  "name": "Video Thumbnails",
+  "category": "media",
+  "alsoIn": [],
+  "description": "Make one contact-sheet image of evenly spaced thumbnails from a video.",
+  "keywords": [
+   "video",
+   "thumbnails",
+   "contact sheet",
+   "grid",
+   "storyboard",
+   "preview",
+   "sprite"
+  ],
+  "takes": [
+   "video/"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Number of thumbnails",
+   "Thumbnails per row",
+   "Thumbnail width (px)",
+   "Print the time on each thumbnail",
+   "Image format"
+  ]
+ },
+ {
+  "id": "video-to-gif",
+  "name": "Video to GIF",
+  "category": "media",
+  "alsoIn": [],
+  "description": "Turn a short part of a video into an animated GIF (no sound, up to 20 seconds).",
+  "keywords": [
+   "gif",
+   "video to gif",
+   "animated",
+   "clip",
+   "meme",
+   "convert",
+   "loop"
+  ],
+  "takes": [
+   "video/"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Start (seconds or m:ss)",
+   "Length (seconds, max 20)",
+   "Frames per second",
+   "Width (px, never enlarged)",
+   "Loop forever"
+  ]
+ },
+ {
+  "id": "trim-video",
+  "name": "Trim Video",
+  "category": "media",
+  "alsoIn": [],
+  "description": "Cut a video to a start and end time. Re-encoded in real time, so it takes as long as the clip. Keep this tab in front.",
+  "keywords": [
+   "trim",
+   "cut",
+   "clip",
+   "video",
+   "shorten",
+   "crop time",
+   "split"
+  ],
+  "takes": [
+   "video/"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Keep from start (seconds or m:ss)",
+   "Keep from end (blank = to the end)",
+   "Keep the sound",
+   "Output format",
+   "Frames per second of the result",
+   "Quality"
+  ]
+ },
+ {
+  "id": "crop-video",
+  "name": "Crop Video",
+  "category": "media",
+  "alsoIn": [],
+  "description": "Crop a video to 1:1, 9:16, 4:5 or 16:9. Re-encoded in real time, so it takes as long as the clip. Keep this tab in front.",
+  "keywords": [
+   "crop",
+   "video",
+   "square",
+   "vertical",
+   "reels",
+   "tiktok",
+   "aspect ratio",
+   "9:16"
+  ],
+  "takes": [
+   "video/"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Shape",
+   "Position of the crop (0 = left/top, 100 = right/bottom)",
+   "Keep the sound",
+   "Output format",
+   "Frames per second of the result",
+   "Quality"
+  ]
+ },
+ {
+  "id": "compress-video",
+  "name": "Compress Video",
+  "category": "media",
+  "alsoIn": [],
+  "description": "Shrink a video with a lower resolution and bitrate. Re-encoded in real time, so it takes as long as the clip. Keep this tab in front.",
+  "keywords": [
+   "compress",
+   "video",
+   "reduce size",
+   "smaller",
+   "bitrate",
+   "shrink",
+   "optimize"
+  ],
+  "takes": [
+   "video/"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Largest side",
+   "Quality",
+   "Keep the sound",
+   "Output format",
+   "Frames per second of the result"
+  ]
+ },
+ {
+  "id": "resize-video",
+  "name": "Resize Video",
+  "category": "media",
+  "alsoIn": [],
+  "description": "Change a video's width and height. Re-encoded in real time, so it takes as long as the clip. Keep this tab in front.",
+  "keywords": [
+   "resize",
+   "video",
+   "scale",
+   "dimensions",
+   "resolution",
+   "width",
+   "height"
+  ],
+  "takes": [
+   "video/"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Width (px, 0 = automatic)",
+   "Height (px, 0 = automatic)",
+   "Keep the original shape",
+   "Keep the sound",
+   "Output format",
+   "Frames per second of the result",
+   "Quality"
+  ]
+ },
+ {
+  "id": "remove-audio-from-video",
+  "name": "Remove Audio from Video",
+  "category": "media",
+  "alsoIn": [],
+  "description": "Make a silent copy of a video. Re-encoded in real time, so it takes as long as the clip. Keep this tab in front.",
+  "keywords": [
+   "remove audio",
+   "mute",
+   "silent",
+   "video",
+   "strip sound",
+   "no sound"
+  ],
+  "takes": [
+   "video/"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Output format",
+   "Frames per second of the result",
+   "Quality"
+  ]
+ },
+ {
+  "id": "image-sequence-to-gif",
+  "name": "Images to GIF",
+  "category": "media",
+  "alsoIn": [
+   "images"
+  ],
+  "description": "Turn several images into one animated GIF, in name order or the order you add them.",
+  "keywords": [
+   "gif",
+   "images to gif",
+   "animation",
+   "slideshow",
+   "frames",
+   "animated",
+   "sequence"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Time per image (milliseconds)",
+   "Width (px, first image sets the shape)",
+   "Sort by file name (1, 2, 10 in order)",
+   "Loop forever"
+  ]
+ },
+ {
+  "id": "rotate-flip-video",
+  "name": "Rotate / Flip Video",
+  "category": "media",
+  "alsoIn": [],
+  "description": "Rotate a video by 90 degrees steps or mirror it. Re-encoded in real time, so it takes as long as the clip. Keep this tab in front.",
+  "keywords": [
+   "rotate",
+   "flip",
+   "mirror",
+   "video",
+   "turn",
+   "sideways",
+   "orientation"
+  ],
+  "takes": [
+   "video/"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Rotate clockwise",
+   "Mirror left to right",
+   "Flip top to bottom",
+   "Keep the sound",
+   "Output format",
+   "Frames per second of the result",
+   "Quality"
+  ]
+ },
+ {
+  "id": "change-video-speed",
+  "name": "Change Video Speed",
+  "category": "media",
+  "alsoIn": [],
+  "description": "Speed a video up or slow it down. Pitch is kept where the browser allows. Re-encoded in real time, so it takes as long as the clip. Keep this tab in front.",
+  "keywords": [
+   "speed",
+   "slow motion",
+   "fast forward",
+   "timelapse",
+   "video",
+   "playback rate",
+   "slowmo"
+  ],
+  "takes": [
+   "video/"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Speed (0.25 = quarter speed, 2 = double)",
+   "Range start (seconds or m:ss)",
+   "Range end (blank = to the end)",
+   "Keep the sound",
+   "Output format",
+   "Frames per second of the result",
+   "Quality"
+  ]
+ },
+ {
+  "id": "video-converter",
+  "name": "Video Converter (WebM / MP4)",
+  "category": "media",
+  "alsoIn": [],
+  "description": "Re-encode a video to WebM or MP4, whichever this browser can write. Re-encoded in real time, so it takes as long as the clip. Keep this tab in front.",
+  "keywords": [
+   "convert",
+   "video",
+   "webm",
+   "mp4",
+   "mov",
+   "format",
+   "transcode",
+   "re-encode"
+  ],
+  "takes": [
+   "video/"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Output format",
+   "Keep the sound",
+   "Frames per second of the result",
+   "Quality"
+  ]
+ }
+]

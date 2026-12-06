@@ -319,3 +319,5 @@ body > .seo-block { box-sizing: border-box; }
 .tx-grid > div { display: contents; }
 .tx-more { margin-top: var(--s-3); display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border: 0; border-radius: 9999px; background: var(--card); color: var(--ink); font: inherit; font-size: var(--t-sm); cursor: pointer; box-shadow: var(--shadow-card); }
 @media (hover: hover) { .tx-more:hover { background: var(--hover); } }
+
+.more-opts { margin-top: var(--s-3); } .more-opts summary { cursor: pointer; font-size: var(--t-sm); color: var(--ink-2); padding: 6px 0; } .more-opts[open] summary { margin-bottom: var(--s-3); }

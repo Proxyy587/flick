@@ -1,0 +1,756 @@
+[
+ {
+  "id": "speed-converter",
+  "name": "Speed Converter",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "km/h, mph, m/s, knots, Mach and more, one value per line.",
+  "keywords": [
+   "speed",
+   "velocity",
+   "mph",
+   "km/h",
+   "knots"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Convert from",
+   "Convert to"
+  ]
+ },
+ {
+  "id": "area-converter",
+  "name": "Area Converter",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Square metres, feet, acres, hectares and more, one value per line.",
+  "keywords": [
+   "area",
+   "acres",
+   "hectares",
+   "square feet",
+   "square metres"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Convert from",
+   "Convert to"
+  ]
+ },
+ {
+  "id": "volume-converter",
+  "name": "Volume Converter",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Litres, gallons (US and UK), cups, spoons and more, one value per line.",
+  "keywords": [
+   "volume",
+   "litres",
+   "gallons",
+   "cups",
+   "ml",
+   "capacity"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Convert from",
+   "Convert to"
+  ]
+ },
+ {
+  "id": "bytes-converter",
+  "name": "Bytes Converter",
+  "category": "utilities",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Bits, bytes, KB/MB/GB (1,000s) and KiB/MiB/GiB (1,024s), one value per line.",
+  "keywords": [
+   "bytes",
+   "kilobytes",
+   "megabytes",
+   "gigabytes",
+   "kibibytes",
+   "storage"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Convert from",
+   "Convert to"
+  ]
+ },
+ {
+  "id": "percentage-calculator",
+  "name": "Percentage Calculator",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Percent of, what percent, increase, decrease, change and difference.",
+  "keywords": [
+   "percentage",
+   "percent",
+   "percent of",
+   "increase",
+   "decrease",
+   "difference"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Calculate",
+   "A",
+   "B"
+  ]
+ },
+ {
+  "id": "percentage-change-calculator",
+  "name": "Percentage Change",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Percent increase or decrease from an old value to a new one, and the way back.",
+  "keywords": [
+   "percentage change",
+   "percent increase",
+   "percent decrease",
+   "growth",
+   "change"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Old value",
+   "New value"
+  ]
+ },
+ {
+  "id": "ratio-calculator",
+  "name": "Ratio Calculator",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Simplify a ratio like 8:12, or solve a:b = c:x for the missing number.",
+  "keywords": [
+   "ratio",
+   "simplify",
+   "proportion",
+   "a:b"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "What to do",
+   "A (for solving)",
+   "B (for solving)",
+   "C (for solving)"
+  ]
+ },
+ {
+  "id": "compound-interest-calculator",
+  "name": "Compound Interest",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Growth with optional regular deposits and a year-by-year table. Shown to the cent.",
+  "keywords": [
+   "compound",
+   "interest",
+   "investment",
+   "savings",
+   "growth"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Starting amount",
+   "Yearly interest rate (%)",
+   "Years",
+   "Interest is added",
+   "Deposit added each period",
+   "Deposit at the start of each period"
+  ]
+ },
+ {
+  "id": "cagr-calculator",
+  "name": "CAGR Calculator",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Compound annual growth rate from a start value, an end value and the years between.",
+  "keywords": [
+   "cagr",
+   "growth rate",
+   "annual",
+   "investment return"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Start value",
+   "End value",
+   "Years"
+  ]
+ },
+ {
+  "id": "loan-calculator",
+  "name": "Loan Calculator",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Monthly payment, total interest and a payment table. Rounded to the cent.",
+  "keywords": [
+   "loan",
+   "payment",
+   "amortisation",
+   "amortization",
+   "interest"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Loan amount",
+   "Yearly interest rate (%)",
+   "Loan length",
+   "Length is in",
+   "Payment table"
+  ]
+ },
+ {
+  "id": "emi-calculator",
+  "name": "EMI Calculator",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Equated monthly instalment for a loan, with total interest. Rounded to the cent.",
+  "keywords": [
+   "emi",
+   "instalment",
+   "installment",
+   "loan",
+   "monthly payment"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Loan amount",
+   "Yearly interest rate (%)",
+   "Loan length",
+   "Length is in",
+   "Payment table"
+  ]
+ },
+ {
+  "id": "discount-calculator",
+  "name": "Discount Calculator",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Sale price and savings, with stacked discounts like 20 and 10. Rounded to the cent.",
+  "keywords": [
+   "discount",
+   "sale",
+   "percent off",
+   "price",
+   "savings"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Original price",
+   "Discount % (use commas to stack)"
+  ]
+ },
+ {
+  "id": "tip-calculator",
+  "name": "Tip Calculator",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Tip, total and each person's share. Rounded to the cent.",
+  "keywords": [
+   "tip",
+   "gratuity",
+   "restaurant",
+   "bill",
+   "split"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Bill amount",
+   "Tip (%)",
+   "People sharing",
+   "Round each share up to a whole number"
+  ]
+ },
+ {
+  "id": "resolution-calculator",
+  "name": "Resolution Calculator",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Megapixels, aspect ratio and pixel density (PPI) from a width, height and optional screen size.",
+  "keywords": [
+   "resolution",
+   "megapixels",
+   "ppi",
+   "aspect ratio",
+   "pixel density",
+   "screen"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Width (pixels)",
+   "Height (pixels)",
+   "Screen diagonal (inches, 0 to skip)"
+  ]
+ },
+ {
+  "id": "simple-interest-calculator",
+  "name": "Simple Interest",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Interest = principal x rate x time. Rounded to the cent.",
+  "keywords": [
+   "simple interest",
+   "interest",
+   "principal",
+   "rate",
+   "loan"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Amount",
+   "Yearly interest rate (%)",
+   "Years"
+  ]
+ },
+ {
+  "id": "sip-calculator",
+  "name": "SIP Calculator",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Value of a monthly investment plan, with each deposit made at the start of the month.",
+  "keywords": [
+   "sip",
+   "mutual fund",
+   "monthly investment",
+   "returns",
+   "systematic investment"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Monthly investment",
+   "Expected yearly return (%)",
+   "Years"
+  ]
+ },
+ {
+  "id": "inflation-calculator",
+  "name": "Inflation Calculator",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Future price, or what money will be worth, at a steady yearly inflation rate.",
+  "keywords": [
+   "inflation",
+   "purchasing power",
+   "cost of living",
+   "future value"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Amount today",
+   "Inflation per year (%)",
+   "Years",
+   "Show"
+  ]
+ },
+ {
+  "id": "savings-goal-calculator",
+  "name": "Savings Goal Calculator",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Monthly deposit needed to reach a goal, deposits made at month end.",
+  "keywords": [
+   "savings goal",
+   "save",
+   "monthly deposit",
+   "target",
+   "goal"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Savings goal",
+   "Already saved",
+   "Yearly interest rate (%)",
+   "Years to reach it"
+  ]
+ },
+ {
+  "id": "rule-of-72-calculator",
+  "name": "Rule of 72",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Years to double your money at a rate, or the rate you need to double in some years.",
+  "keywords": [
+   "rule of 72",
+   "doubling time",
+   "investment",
+   "compound"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Find",
+   "Rate (%) or years"
+  ]
+ },
+ {
+  "id": "unit-price-comparison",
+  "name": "Unit Price Comparison",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Which pack is better value? One item per line: name, price, size (500g, 1 l, 6).",
+  "keywords": [
+   "unit price",
+   "best value",
+   "compare prices",
+   "per gram",
+   "grocery"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "vat-gst-sales-tax-calculator",
+  "name": "VAT / GST / Sales Tax",
+  "category": "utilities",
+  "alsoIn": [
+   "business"
+  ],
+  "description": "Add tax to a price or take it out of one. Tax is rounded to the cent.",
+  "keywords": [
+   "vat",
+   "gst",
+   "sales tax",
+   "tax",
+   "net",
+   "gross"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Amount",
+   "Tax rate (%)",
+   "What is the amount?"
+  ]
+ },
+ {
+  "id": "average-calculator",
+  "name": "Average Calculator",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Mean, median, mode, range and standard deviation of a list of numbers.",
+  "keywords": [
+   "average",
+   "mean",
+   "median",
+   "mode",
+   "standard deviation",
+   "statistics"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "weighted-average-calculator",
+  "name": "Weighted Average",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Weighted mean from lines of value, weight (grades, scores, prices).",
+  "keywords": [
+   "weighted average",
+   "grade",
+   "gpa",
+   "weights",
+   "mean"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "prime-number-checker",
+  "name": "Prime Number Checker",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Test any size whole number, factorise it, and find the next and previous prime.",
+  "keywords": [
+   "prime",
+   "factor",
+   "factorisation",
+   "next prime",
+   "composite"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "gcd-lcm-calculator",
+  "name": "GCD & LCM Calculator",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Greatest common divisor and least common multiple of two or more whole numbers.",
+  "keywords": [
+   "gcd",
+   "lcm",
+   "hcf",
+   "greatest common divisor",
+   "least common multiple"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "factorial-calculator",
+  "name": "Factorial Calculator",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Exact n! (or n!!) for any n up to 5,000, using big integers.",
+  "keywords": [
+   "factorial",
+   "n!",
+   "permutations",
+   "big number"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Kind"
+  ]
+ },
+ {
+  "id": "exponent-root-calculator",
+  "name": "Exponent & Root Calculator",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Raise a number to a power or take its nth root (exact for whole-number powers).",
+  "keywords": [
+   "exponent",
+   "power",
+   "root",
+   "square root",
+   "cube root",
+   "nth root"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Calculate",
+   "A",
+   "B"
+  ]
+ },
+ {
+  "id": "logarithm-calculator",
+  "name": "Logarithm Calculator",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Logarithm of a number in any base, plus ln, log10 and log2.",
+  "keywords": [
+   "logarithm",
+   "log",
+   "ln",
+   "natural log",
+   "log base"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Number",
+   "Base (a number, or e)"
+  ]
+ },
+ {
+  "id": "modulo-calculator",
+  "name": "Modulo Calculator",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Remainder of a division, for whole numbers of any size or decimals.",
+  "keywords": [
+   "modulo",
+   "mod",
+   "remainder",
+   "division",
+   "%"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Dividend (a)",
+   "Divisor (n)"
+  ]
+ },
+ {
+  "id": "quadratic-equation-solver",
+  "name": "Quadratic Equation Solver",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Solve a x² + b x + c = 0 with real or complex roots, discriminant and vertex.",
+  "keywords": [
+   "quadratic",
+   "equation",
+   "roots",
+   "discriminant",
+   "algebra",
+   "parabola"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "a",
+   "b",
+   "c"
+  ]
+ },
+ {
+  "id": "fraction-calculator",
+  "name": "Fraction Calculator",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Add, subtract, multiply or divide fractions and mixed numbers, simplified exactly.",
+  "keywords": [
+   "fraction",
+   "mixed number",
+   "simplify",
+   "numerator",
+   "denominator"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "First fraction",
+   "Operation",
+   "Second fraction"
+  ]
+ },
+ {
+  "id": "split-bill-calculator",
+  "name": "Split Bill Calculator",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Share a bill with tax and tip so the shares add up to the cent.",
+  "keywords": [
+   "split bill",
+   "share",
+   "dinner",
+   "friends",
+   "tax",
+   "tip"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Bill before tax and tip",
+   "Tax (%)",
+   "Tip (%)",
+   "Work out the tip before tax",
+   "People"
+  ]
+ },
+ {
+  "id": "proportion-calculator",
+  "name": "Proportion Calculator",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Solve A / B = C / D for the one box you leave empty (or write x).",
+  "keywords": [
+   "proportion",
+   "cross multiply",
+   "rule of three",
+   "solve for x"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "A",
+   "B",
+   "C",
+   "D"
+  ]
+ },
+ {
+  "id": "mortgage-calculator",
+  "name": "Mortgage Calculator",
+  "category": "utilities",
+  "alsoIn": [
+   "business"
+  ],
+  "description": "Monthly mortgage payment with tax, insurance and fees. Rounded to the cent.",
+  "keywords": [
+   "mortgage",
+   "home loan",
+   "house",
+   "down payment",
+   "property tax"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Home price",
+   "Down payment",
+   "Yearly interest rate (%)",
+   "Loan length (years)",
+   "Property tax per year",
+   "Home insurance per year",
+   "Association fees per month",
+   "Payment table"
+  ]
+ },
+ {
+  "id": "roman-numeral-converter",
+  "name": "Roman Numeral Converter",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Convert numbers 1 to 3999 to Roman numerals and back, one per line.",
+  "keywords": [
+   "roman",
+   "numerals",
+   "convert",
+   "mcmxciv",
+   "number"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Direction"
+  ]
+ }
+]

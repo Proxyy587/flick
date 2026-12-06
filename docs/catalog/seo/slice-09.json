@@ -1,0 +1,909 @@
+[
+ {
+  "id": "pattern-generator",
+  "name": "Pattern Generator",
+  "category": "design",
+  "alsoIn": [
+   "images"
+  ],
+  "description": "Dots, grids, stripes, waves, checks and more as seamless-looking images.",
+  "keywords": [
+   "pattern",
+   "dots",
+   "stripes",
+   "grid",
+   "waves",
+   "checkerboard",
+   "geometric",
+   "texture",
+   "background"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Pattern",
+   "Cell size (px)",
+   "Thickness (% of the cell)",
+   "Angle for stripes (degrees)",
+   "Pattern colour",
+   "Background colour",
+   "Width (px)",
+   "Height (px)",
+   "File type",
+   "Quality for JPG and WebP (1–100)"
+  ]
+ },
+ {
+  "id": "noise-texture-generator",
+  "name": "Noise Texture Generator",
+  "category": "design",
+  "alsoIn": [
+   "images"
+  ],
+  "description": "Grainy noise textures as PNG, with adjustable grain size and colour.",
+  "keywords": [
+   "noise",
+   "grain",
+   "texture",
+   "film grain",
+   "grainy",
+   "static",
+   "overlay"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Width (px)",
+   "Height (px)",
+   "Variation (change the number for a new look)",
+   "Strength (0–100)",
+   "Grain size (px)",
+   "Base colour",
+   "Coloured noise",
+   "File type",
+   "Quality for JPG and WebP (1–100)"
+  ]
+ },
+ {
+  "id": "color-picker",
+  "name": "Color Picker",
+  "category": "design",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Type one colour, get HEX, RGB, HSL, HSV and OKLCH.",
+  "keywords": [
+   "color",
+   "colour",
+   "hex",
+   "rgb",
+   "hsl",
+   "oklch",
+   "hsv"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Colour (used if the box above is empty)"
+  ]
+ },
+ {
+  "id": "palette-generator",
+  "name": "Palette Generator",
+  "category": "design",
+  "alsoIn": [],
+  "description": "Build a colour scale or harmony from one colour, as CSS variables.",
+  "keywords": [
+   "palette",
+   "scale",
+   "shades",
+   "tints",
+   "harmony",
+   "css variables"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Base colour (used if the box above is empty)",
+   "Palette type",
+   "Variable name prefix"
+  ]
+ },
+ {
+  "id": "css-gradient-generator",
+  "name": "Gradient Generator",
+  "category": "design",
+  "alsoIn": [],
+  "description": "Make linear, radial or conic CSS gradients.",
+  "keywords": [
+   "gradient",
+   "linear",
+   "radial",
+   "conic",
+   "css background"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Type",
+   "Colours (comma separated, optional % positions)",
+   "Angle (degrees)",
+   "Radial shape",
+   "Centre"
+  ]
+ },
+ {
+  "id": "box-shadow-generator",
+  "name": "Shadow Generator",
+  "category": "design",
+  "alsoIn": [],
+  "description": "Make smooth, layered box-shadow CSS.",
+  "keywords": [
+   "box-shadow",
+   "shadow",
+   "layered",
+   "elevation",
+   "css"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Horizontal offset (px)",
+   "Vertical offset (px)",
+   "Blur (px)",
+   "Spread (px)",
+   "Shadow colour",
+   "Opacity (0 to 1)",
+   "Layers (more is smoother)",
+   "Inner shadow"
+  ]
+ },
+ {
+  "id": "border-radius-generator",
+  "name": "Border Radius",
+  "category": "design",
+  "alsoIn": [],
+  "description": "Set each corner's radius and get the CSS.",
+  "keywords": [
+   "border-radius",
+   "rounded",
+   "corners",
+   "css"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Top left",
+   "Top right",
+   "Bottom right",
+   "Bottom left",
+   "Unit"
+  ]
+ },
+ {
+  "id": "contrast-checker",
+  "name": "Contrast Checker",
+  "category": "design",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "WCAG 2 contrast ratio with AA and AAA results.",
+  "keywords": [
+   "contrast",
+   "wcag",
+   "accessibility",
+   "a11y",
+   "aa",
+   "aaa"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Text colour",
+   "Background colour"
+  ]
+ },
+ {
+  "id": "type-scale-generator",
+  "name": "Type Scale",
+  "category": "design",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Modular type scale as CSS variables.",
+  "keywords": [
+   "type scale",
+   "modular scale",
+   "font size",
+   "typography",
+   "rem"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Base size (px)",
+   "Ratio",
+   "Custom ratio (0 to use the list)",
+   "Steps below base",
+   "Steps above base",
+   "Root font size (px)",
+   "Output unit"
+  ]
+ },
+ {
+  "id": "font-pairing",
+  "name": "Font Pairing",
+  "category": "design",
+  "alsoIn": [],
+  "description": "Suggested heading and body font pairs, with CSS.",
+  "keywords": [
+   "font",
+   "pairing",
+   "typography",
+   "google fonts",
+   "heading",
+   "body"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Style"
+  ]
+ },
+ {
+  "id": "font-preview",
+  "name": "Font Preview",
+  "category": "design",
+  "alsoIn": [],
+  "description": "Turn a font file into a specimen PNG.",
+  "keywords": [
+   "font",
+   "specimen",
+   "ttf",
+   "otf",
+   "woff",
+   "preview"
+  ],
+  "takes": [
+   "*/*"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Sample sentence",
+   "Image width (px)"
+  ]
+ },
+ {
+  "id": "svg-viewer",
+  "name": "SVG Viewer",
+  "category": "design",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Strip scripts and handlers from an SVG, then get a safe copy and facts.",
+  "keywords": [
+   "svg",
+   "sanitize",
+   "viewer",
+   "xss",
+   "clean",
+   "safe"
+  ],
+  "takes": [
+   "text",
+   "image/svg+xml",
+   "text/xml",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "svg-optimizer",
+  "name": "SVG Optimizer",
+  "category": "design",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Minify an SVG and strip editor metadata.",
+  "keywords": [
+   "svg",
+   "minify",
+   "optimize",
+   "compress",
+   "inkscape",
+   "metadata"
+  ],
+  "takes": [
+   "text",
+   "image/svg+xml",
+   "text/xml",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Decimal places in paths",
+   "Keep title and description (good for accessibility)",
+   "Remove ids nothing refers to"
+  ]
+ },
+ {
+  "id": "svg-inspector",
+  "name": "SVG Inspector",
+  "category": "design",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Read an SVG's size, viewBox, element counts and safety.",
+  "keywords": [
+   "svg",
+   "inspect",
+   "viewbox",
+   "dimensions",
+   "elements",
+   "audit"
+  ],
+  "takes": [
+   "text",
+   "image/svg+xml",
+   "text/xml",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "spacing-scale-generator",
+  "name": "Spacing Calculator",
+  "category": "design",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Spacing scale as CSS tokens in rem or px.",
+  "keywords": [
+   "spacing",
+   "scale",
+   "tokens",
+   "rem",
+   "padding",
+   "margin"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Base unit (px)",
+   "Scale",
+   "Number of steps",
+   "Root font size (px)",
+   "Output unit"
+  ]
+ },
+ {
+  "id": "text-shadow-generator",
+  "name": "Text Shadow Generator",
+  "category": "design",
+  "alsoIn": [],
+  "description": "Soft, glow, 3D, retro and neo-brutal text shadows.",
+  "keywords": [
+   "text-shadow",
+   "glow",
+   "3d text",
+   "neo brutalism",
+   "css"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Style",
+   "Shadow colour",
+   "Size (px)"
+  ]
+ },
+ {
+  "id": "glassmorphism-generator",
+  "name": "Glassmorphism Generator",
+  "category": "design",
+  "alsoIn": [],
+  "description": "Frosted-glass CSS with backdrop blur.",
+  "keywords": [
+   "glassmorphism",
+   "glass",
+   "backdrop-filter",
+   "blur",
+   "frosted",
+   "css"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Glass tint",
+   "Tint opacity (0 to 1)",
+   "Blur (px)",
+   "Saturation (%)",
+   "Border opacity (0 to 1)",
+   "Corner radius (px)"
+  ]
+ },
+ {
+  "id": "neumorphism-generator",
+  "name": "Neumorphism Generator",
+  "category": "design",
+  "alsoIn": [],
+  "description": "Soft-UI raised or pressed CSS from a base colour.",
+  "keywords": [
+   "neumorphism",
+   "soft ui",
+   "box-shadow",
+   "css",
+   "emboss"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Base colour",
+   "Distance (px)",
+   "Blur (px)",
+   "Intensity (0.05 to 0.4)",
+   "Shape",
+   "Corner radius (px)"
+  ]
+ },
+ {
+  "id": "neo-brutalism-generator",
+  "name": "Neo-Brutalism Generator",
+  "category": "design",
+  "alsoIn": [],
+  "description": "Chunky borders and hard shadows as CSS, with hover.",
+  "keywords": [
+   "neo brutalism",
+   "brutalist",
+   "hard shadow",
+   "css",
+   "card"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Fill colour",
+   "Border colour",
+   "Border width (px)",
+   "Shadow offset (px)",
+   "Corner radius (px)"
+  ]
+ },
+ {
+  "id": "css-button-generator",
+  "name": "CSS Button Generator",
+  "category": "design",
+  "alsoIn": [],
+  "description": "Button CSS in solid, outline, soft or neo-brutal styles with hover.",
+  "keywords": [
+   "button",
+   "css",
+   "hover",
+   "outline",
+   "neo brutalism",
+   "ui"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Style",
+   "Colour",
+   "Corner radius (px)",
+   "Vertical padding (px)",
+   "Horizontal padding (px)"
+  ]
+ },
+ {
+  "id": "css-blob-generator",
+  "name": "CSS Blob Generator",
+  "category": "design",
+  "alsoIn": [],
+  "description": "Organic blob shapes from border-radius. Same seed, same blob.",
+  "keywords": [
+   "blob",
+   "shape",
+   "border-radius",
+   "organic",
+   "css",
+   "seed"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Seed (any whole number)",
+   "Size (px)",
+   "Fill (colour or gradient)"
+  ]
+ },
+ {
+  "id": "css-noise-generator",
+  "name": "CSS Noise Generator",
+  "category": "design",
+  "alsoIn": [],
+  "description": "Film-grain background as an inline SVG data URI.",
+  "keywords": [
+   "noise",
+   "grain",
+   "texture",
+   "svg",
+   "data uri",
+   "css"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Grain size (0.2 coarse to 2 fine)",
+   "Detail layers",
+   "Strength (0 to 1)",
+   "Seed",
+   "Look",
+   "Tile size (px)"
+  ]
+ },
+ {
+  "id": "css-clamp-generator",
+  "name": "CSS clamp() Generator",
+  "category": "design",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Fluid sizes that scale between two screen widths.",
+  "keywords": [
+   "clamp",
+   "fluid",
+   "responsive",
+   "vw",
+   "typography",
+   "css"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Smallest size (px)",
+   "Largest size (px)",
+   "Smallest screen width (px)",
+   "Largest screen width (px)",
+   "Root font size (px)",
+   "CSS property"
+  ]
+ },
+ {
+  "id": "responsive-font-calculator",
+  "name": "Responsive Font Calculator",
+  "category": "design",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Fluid font-size from min and max, with a size table.",
+  "keywords": [
+   "responsive",
+   "font size",
+   "fluid typography",
+   "clamp",
+   "viewport"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Smallest size (px)",
+   "Largest size (px)",
+   "Smallest screen width (px)",
+   "Largest screen width (px)",
+   "Root font size (px)",
+   "Line height"
+  ]
+ },
+ {
+  "id": "px-rem-em-converter",
+  "name": "px / rem / em Converter",
+  "category": "design",
+  "alsoIn": [
+   "developer",
+   "utilities"
+  ],
+  "description": "Convert between px, rem, em and pt.",
+  "keywords": [
+   "px to rem",
+   "rem to px",
+   "em",
+   "pt",
+   "css units",
+   "convert"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Root font size (px)",
+   "Parent font size for em (px)",
+   "Unit for plain numbers"
+  ]
+ },
+ {
+  "id": "viewport-unit-calculator",
+  "name": "Viewport Unit Calculator",
+  "category": "design",
+  "alsoIn": [
+   "developer",
+   "utilities"
+  ],
+  "description": "Turn vw, vh, vmin and vmax into pixels, and back.",
+  "keywords": [
+   "vw",
+   "vh",
+   "vmin",
+   "vmax",
+   "viewport",
+   "css units"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Viewport width (px)",
+   "Viewport height (px)"
+  ]
+ },
+ {
+  "id": "pixel-grid-calculator",
+  "name": "8px Grid Calculator",
+  "category": "design",
+  "alsoIn": [
+   "developer",
+   "utilities"
+  ],
+  "description": "Snap sizes to an 8px (or any) grid.",
+  "keywords": [
+   "8px grid",
+   "snap",
+   "spacing",
+   "design system",
+   "round",
+   "grid"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Grid size (px)",
+   "Round"
+  ]
+ },
+ {
+  "id": "golden-ratio-calculator",
+  "name": "Golden Ratio Calculator",
+  "category": "design",
+  "alsoIn": [
+   "developer",
+   "utilities"
+  ],
+  "description": "Split a length by the golden ratio and build a scale.",
+  "keywords": [
+   "golden ratio",
+   "phi",
+   "1.618",
+   "proportion",
+   "layout",
+   "type scale"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "The number is the",
+   "Also list a golden type scale"
+  ]
+ },
+ {
+  "id": "css-pattern-generator",
+  "name": "CSS Pattern Generator",
+  "category": "design",
+  "alsoIn": [
+   "images"
+  ],
+  "description": "Dots, grids, stripes, checks and zigzags in pure CSS.",
+  "keywords": [
+   "pattern",
+   "background",
+   "dots",
+   "stripes",
+   "checkerboard",
+   "zigzag",
+   "css"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Pattern",
+   "Tile size (px)",
+   "Thickness (px)",
+   "Pattern colour",
+   "Background colour"
+  ]
+ },
+ {
+  "id": "dpi-print-size",
+  "name": "DPI & Print Size",
+  "category": "design",
+  "alsoIn": [
+   "utilities"
+  ],
+  "description": "Work out print size from pixels, or pixels from print size.",
+  "keywords": [
+   "dpi",
+   "ppi",
+   "print size",
+   "resolution",
+   "pixels",
+   "inches"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "The numbers are in",
+   "DPI"
+  ]
+ },
+ {
+  "id": "scientific-calculator-pro",
+  "name": "Scientific Calculator Pro",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Trig, logs, powers, roots, factorials, nCr/nPr and variables; one calculation per line.",
+  "keywords": [
+   "calculator",
+   "scientific",
+   "trigonometry",
+   "logarithm",
+   "factorial",
+   "expression",
+   "math"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Angles are in",
+   "Significant digits",
+   "Show each calculation with its answer"
+  ]
+ },
+ {
+  "id": "scientific-calculator",
+  "name": "Scientific Calculator",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Type a calculation with trig, logs, powers, roots and factorials. Never uses eval.",
+  "keywords": [
+   "calculator",
+   "scientific",
+   "calc",
+   "math",
+   "sin",
+   "cos",
+   "sqrt"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Angles are in"
+  ]
+ },
+ {
+  "id": "length-converter",
+  "name": "Length Converter",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Metres, kilometres, miles, feet, inches and more, one value per line.",
+  "keywords": [
+   "length",
+   "distance",
+   "metres",
+   "miles",
+   "feet",
+   "inches"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Convert from",
+   "Convert to"
+  ]
+ },
+ {
+  "id": "weight-converter",
+  "name": "Weight Converter",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Kilograms, pounds, ounces, stone, tonnes and more, one value per line.",
+  "keywords": [
+   "weight",
+   "mass",
+   "kilograms",
+   "pounds",
+   "ounces",
+   "stone"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Convert from",
+   "Convert to"
+  ]
+ },
+ {
+  "id": "temperature-converter",
+  "name": "Temperature Converter",
+  "category": "utilities",
+  "alsoIn": [],
+  "description": "Celsius, Fahrenheit, Kelvin and Rankine, one value per line.",
+  "keywords": [
+   "temperature",
+   "celsius",
+   "fahrenheit",
+   "kelvin",
+   "degrees"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Convert from",
+   "Convert to"
+  ]
+ }
+]

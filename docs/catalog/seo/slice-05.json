@@ -1,0 +1,843 @@
+[
+ {
+  "id": "hex-encoder",
+  "name": "Hex Encoder",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Turn text into hexadecimal bytes (UTF-8).",
+  "keywords": [
+   "hex",
+   "hexadecimal",
+   "encode",
+   "bytes"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Between bytes",
+   "Capital letters (A-F)"
+  ]
+ },
+ {
+  "id": "hex-decoder",
+  "name": "Hex Decoder",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Turn hexadecimal bytes back into text (UTF-8).",
+  "keywords": [
+   "hex",
+   "hexadecimal",
+   "decode",
+   "bytes"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "text-binary-converter",
+  "name": "Text to Binary Converter",
+  "category": "developer",
+  "alsoIn": [
+   "text"
+  ],
+  "description": "Convert text to 8-bit binary and binary back to text.",
+  "keywords": [
+   "binary",
+   "bits",
+   "ones and zeros",
+   "text"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Direction"
+  ]
+ },
+ {
+  "id": "text-ascii-codes",
+  "name": "Text to ASCII Codes",
+  "category": "developer",
+  "alsoIn": [
+   "text"
+  ],
+  "description": "Convert characters to their ASCII/Unicode numbers and back.",
+  "keywords": [
+   "ascii",
+   "char code",
+   "charcode",
+   "ord",
+   "chr"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Direction",
+   "Number style"
+  ]
+ },
+ {
+  "id": "text-octal-converter",
+  "name": "Text to Octal Converter",
+  "category": "developer",
+  "alsoIn": [
+   "text"
+  ],
+  "description": "Convert text to octal bytes and back.",
+  "keywords": [
+   "octal",
+   "base 8",
+   "text",
+   "bytes"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Direction"
+  ]
+ },
+ {
+  "id": "unicode-escape-converter",
+  "name": "Unicode Escape Converter",
+  "category": "developer",
+  "alsoIn": [
+   "text"
+  ],
+  "description": "Turn non-ASCII text into \\uXXXX escapes, or escapes back into text.",
+  "keywords": [
+   "unicode",
+   "escape",
+   "\\u",
+   "unescape",
+   "javascript"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Direction",
+   "Escape style",
+   "Escape plain English letters too"
+  ]
+ },
+ {
+  "id": "text-unicode-code-points",
+  "name": "Text to Unicode Code Points",
+  "category": "developer",
+  "alsoIn": [
+   "text"
+  ],
+  "description": "Convert text to U+0041 style code points and back.",
+  "keywords": [
+   "unicode",
+   "code point",
+   "U+",
+   "codepoint"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Direction"
+  ]
+ },
+ {
+  "id": "base32-encode-decode",
+  "name": "Base32 Encode / Decode",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Encode text to Base32 (RFC 4648) or decode it back.",
+  "keywords": [
+   "base32",
+   "rfc4648",
+   "encode",
+   "decode",
+   "totp"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Direction",
+   "Add = padding when encoding"
+  ]
+ },
+ {
+  "id": "rot13",
+  "name": "ROT13",
+  "category": "developer",
+  "alsoIn": [
+   "text"
+  ],
+  "description": "Swap each letter 13 places along the alphabet; run again to undo.",
+  "keywords": [
+   "rot13",
+   "caesar",
+   "cipher",
+   "rotate",
+   "spoiler"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Shift (13 is classic ROT13)"
+  ]
+ },
+ {
+  "id": "morse-code-translator",
+  "name": "Morse Code Translator",
+  "category": "developer",
+  "alsoIn": [
+   "text"
+  ],
+  "description": "Translate text to Morse code (dots and dashes) and back.",
+  "keywords": [
+   "morse",
+   "code",
+   "dots",
+   "dashes",
+   "telegraph"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Direction"
+  ]
+ },
+ {
+  "id": "unicode-character-inspector",
+  "name": "Unicode Character Inspector",
+  "category": "developer",
+  "alsoIn": [
+   "text"
+  ],
+  "description": "Show code point, category and UTF-8/UTF-16 bytes for each character.",
+  "keywords": [
+   "unicode",
+   "character",
+   "code point",
+   "utf-8",
+   "utf-16",
+   "inspect"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "url-parser",
+  "name": "URL Parser",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Split a URL into protocol, host, port, path, query parameters and fragment.",
+  "keywords": [
+   "url",
+   "parse",
+   "host",
+   "path",
+   "query",
+   "fragment",
+   "protocol",
+   "hostname"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "url-cleaner",
+  "name": "URL Cleaner",
+  "category": "developer",
+  "alsoIn": [
+   "security",
+   "social"
+  ],
+  "description": "Strip tracking parameters (utm_, fbclid, gclid and more) from links.",
+  "keywords": [
+   "url",
+   "clean",
+   "tracking",
+   "utm",
+   "fbclid",
+   "gclid",
+   "privacy",
+   "strip"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Also remove the #fragment",
+   "Extra parameters to remove (comma separated)"
+  ]
+ },
+ {
+  "id": "utm-cleaner",
+  "name": "UTM Cleaner",
+  "category": "developer",
+  "alsoIn": [
+   "social",
+   "business"
+  ],
+  "description": "Remove utm_source, utm_medium and other utm_ parameters from links.",
+  "keywords": [
+   "utm",
+   "clean",
+   "remove",
+   "campaign",
+   "tracking",
+   "links"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "query-string-builder",
+  "name": "Query String Builder",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Turn name=value lines into a correctly encoded ?query=string.",
+  "keywords": [
+   "query string",
+   "build",
+   "params",
+   "encode",
+   "url",
+   "?key=value",
+   "get"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Web address to put it on (optional)",
+   "Write spaces as + instead of %20"
+  ]
+ },
+ {
+  "id": "query-string-parser",
+  "name": "Query String Parser",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Split a ?query=string or full URL into decoded name and value pairs.",
+  "keywords": [
+   "query string",
+   "parse",
+   "params",
+   "decode",
+   "url",
+   "get parameters"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Show as"
+  ]
+ },
+ {
+  "id": "utm-link-builder",
+  "name": "UTM Link Builder",
+  "category": "developer",
+  "alsoIn": [
+   "business",
+   "social"
+  ],
+  "description": "Add utm_source, medium and campaign tags to a link for campaign tracking.",
+  "keywords": [
+   "utm",
+   "campaign",
+   "link",
+   "analytics",
+   "tracking",
+   "marketing",
+   "builder"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Source (where it is posted, e.g. newsletter)",
+   "Medium (e.g. email, social, cpc)",
+   "Campaign name",
+   "Term (paid keyword, optional)",
+   "Content (to tell links apart, optional)",
+   "Make everything lowercase"
+  ]
+ },
+ {
+  "id": "curl-converter",
+  "name": "cURL Converter",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Turn a cURL command into fetch, Axios, Python, Go, PHP or HTTPie code.",
+  "keywords": [
+   "curl",
+   "convert",
+   "fetch",
+   "axios",
+   "python requests",
+   "go",
+   "php",
+   "httpie",
+   "api"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Convert to"
+  ]
+ },
+ {
+  "id": "curl-generator",
+  "name": "cURL Generator",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Build a cURL command from a request. Write METHOD URL on the first line, then headers (Name: value), a blank line and the body.",
+  "keywords": [
+   "curl",
+   "generate",
+   "request",
+   "command",
+   "http",
+   "api"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "One option per line",
+   "Always include -X, even for GET"
+  ]
+ },
+ {
+  "id": "fetch-code-generator",
+  "name": "fetch() Code Generator",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Build JavaScript fetch() code from a request. Write METHOD URL on the first line, then headers (Name: value), a blank line and the body.",
+  "keywords": [
+   "fetch",
+   "javascript",
+   "request",
+   "code",
+   "http",
+   "api"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Style"
+  ]
+ },
+ {
+  "id": "axios-code-generator",
+  "name": "Axios Code Generator",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Build Axios code from a request. Write METHOD URL on the first line, then headers (Name: value), a blank line and the body.",
+  "keywords": [
+   "axios",
+   "javascript",
+   "request",
+   "code",
+   "http",
+   "api"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "httpie-command-generator",
+  "name": "HTTPie Command Generator",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Build an HTTPie command from a request. Write METHOD URL on the first line, then headers (Name: value), a blank line and the body.",
+  "keywords": [
+   "httpie",
+   "http",
+   "command",
+   "request",
+   "cli",
+   "api"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "http-headers-reference",
+  "name": "HTTP Headers Reference",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Look up what common HTTP request and response headers do.",
+  "keywords": [
+   "http",
+   "headers",
+   "reference",
+   "cors",
+   "cache",
+   "cookie",
+   "security",
+   "lookup"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Show"
+  ]
+ },
+ {
+  "id": "git-command-reference",
+  "name": "Git Command Reference",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Everyday git commands with a recipe for undoing each one.",
+  "keywords": [
+   "git",
+   "commands",
+   "reference",
+   "undo",
+   "reset",
+   "revert",
+   "cheatsheet",
+   "lookup"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "ascii-table",
+  "name": "ASCII Table",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "All 128 ASCII characters in decimal, hex, octal and binary, or look up your own text.",
+  "keywords": [
+   "ascii",
+   "table",
+   "character",
+   "codes",
+   "hex",
+   "binary",
+   "octal",
+   "chart"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Format"
+  ]
+ },
+ {
+  "id": "gitignore-generator",
+  "name": "Gitignore Generator",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Combine .gitignore rules for languages, editors and operating systems.",
+  "keywords": [
+   "gitignore",
+   "git",
+   "ignore",
+   "node",
+   "python",
+   "rust",
+   "nextjs",
+   "template"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Node",
+   "Python",
+   "Go",
+   "Rust",
+   "Next.js",
+   "Java",
+   "VS Code",
+   "JetBrains IDEs",
+   "Vim",
+   "macOS",
+   "Windows",
+   "Linux"
+  ]
+ },
+ {
+  "id": "conventional-commit-builder",
+  "name": "Conventional Commit Builder",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Write a well-formed Conventional Commits message.",
+  "keywords": [
+   "commit",
+   "conventional",
+   "git",
+   "message",
+   "feat",
+   "fix",
+   "changelog"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Type",
+   "Scope (optional)",
+   "Breaking change",
+   "What breaks (for breaking changes)",
+   "Footer (optional)"
+  ]
+ },
+ {
+  "id": "git-branch-name-generator",
+  "name": "Git Branch Name Generator",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Make a clean branch name from a ticket and a description.",
+  "keywords": [
+   "git",
+   "branch",
+   "name",
+   "ticket",
+   "jira",
+   "slug"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Ticket (optional)",
+   "Prefix",
+   "Longest name (0 = no limit)"
+  ]
+ },
+ {
+  "id": "semver-calculator",
+  "name": "SemVer Calculator",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Compare, sort and bump semantic versions, or check them against a range.",
+  "keywords": [
+   "semver",
+   "version",
+   "compare",
+   "bump",
+   "range",
+   "caret",
+   "tilde",
+   "npm"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "What to do",
+   "Bump type (for Bump)",
+   "Pre-release name (for pre bumps)"
+  ]
+ },
+ {
+  "id": "semver-parser",
+  "name": "SemVer Parser",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Split a semantic version into major, minor, patch, pre-release and build.",
+  "keywords": [
+   "semver",
+   "version",
+   "parse",
+   "major",
+   "minor",
+   "patch",
+   "prerelease"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "github-url-parser",
+  "name": "GitHub URL Parser",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Split a GitHub link into owner, repo, branch and path, and build raw, clone and zip links.",
+  "keywords": [
+   "github",
+   "url",
+   "parse",
+   "owner",
+   "repo",
+   "branch",
+   "raw",
+   "clone",
+   "zip"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "sql-insert-generator",
+  "name": "SQL INSERT Generator",
+  "category": "developer",
+  "alsoIn": [
+   "data"
+  ],
+  "description": "Turn pasted rows (CSV or tab-separated, with a header) into INSERT statements.",
+  "keywords": [
+   "sql",
+   "insert",
+   "csv",
+   "postgres",
+   "mysql",
+   "sqlite",
+   "sql server",
+   "batch"
+  ],
+  "takes": [
+   "text",
+   "text/csv",
+   "text/tab-separated-values"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Database",
+   "Table name",
+   "Rows per INSERT",
+   "Columns are separated by",
+   "Write empty cells as NULL"
+  ]
+ },
+ {
+  "id": "sql-in-clause-generator",
+  "name": "SQL IN Clause Generator",
+  "category": "developer",
+  "alsoIn": [
+   "data"
+  ],
+  "description": "Turn a list of values into a SQL IN (...) clause.",
+  "keywords": [
+   "sql",
+   "in",
+   "clause",
+   "list",
+   "where",
+   "quote",
+   "ids"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Quotes",
+   "Values are separated by",
+   "Column name (optional)",
+   "Use NOT IN",
+   "Remove duplicates",
+   "Keep on one line"
+  ]
+ },
+ {
+  "id": "regex-escape",
+  "name": "Regex Escape",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Escape special characters so text matches literally inside a regex.",
+  "keywords": [
+   "regex",
+   "escape",
+   "quote",
+   "literal",
+   "special characters"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Regex flavor",
+   "Also escape / (for /.../ literals)"
+  ]
+ },
+ {
+  "id": "regex-splitter",
+  "name": "Regex Splitter",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Split text into pieces wherever a regular expression matches.",
+  "keywords": [
+   "regex",
+   "split",
+   "separator",
+   "delimiter",
+   "tokens",
+   "pattern"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Split where this pattern matches",
+   "Flags (i, m, s, u)",
+   "Keep captured groups as pieces",
+   "Trim each piece",
+   "Drop empty pieces",
+   "Output"
+  ]
+ }
+]

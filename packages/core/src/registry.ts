@@ -38,7 +38,7 @@ function acceptsMime(a: Accepts, mime: string): boolean {
 }
 
 /** Small weighted search: name > keyword > description. No fuzzy deps. */
-export function searchTools(tools: ToolDefinition[], query: string, limit = 20): ToolDefinition[] {
+export function searchTools(tools: ToolDefinition[], query: string, limit = 20, boost?: (t: ToolDefinition) => number): ToolDefinition[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
   const terms = q.split(/\s+/);
@@ -57,7 +57,7 @@ export function searchTools(tools: ToolDefinition[], query: string, limit = 20):
       if (s === 0) { score = 0; break; }
       score += s;
     }
-    if (score > 0) scored.push([score, t]);
+    if (score > 0) scored.push([score + (boost?.(t) ?? 0), t]);
   }
   return scored.sort((a, b) => b[0] - a[0] || a[1].name.localeCompare(b[1].name)).slice(0, limit).map(([, t]) => t);
 }

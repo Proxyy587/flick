@@ -13,6 +13,7 @@ export const metadata: Metadata = {
   title: { default: STATIC_PAGES["/"]!.title, template: `%s | ${BRAND.name}` },
   description: STATIC_PAGES["/"]!.desc,
   applicationName: BRAND.name,
+  verification: { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION, other: process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION ? { "msvalidate.01": process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION } : undefined },
   icons: { icon: [{ url: "/logo.svg", type: "image/svg+xml" }, { url: "/icon-512.png", sizes: "512x512", type: "image/png" }], apple: "/favicon.png" },
   openGraph: { type: "website", siteName: BRAND.name, images: [{ url: "/og.png", width: 1200, height: 630 }] },
   twitter: { card: "summary_large_image", images: ["/og.png"] },

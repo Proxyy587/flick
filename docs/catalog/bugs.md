@@ -1,0 +1,33 @@
+# Tool issues found while writing SEO copy (to fix or confirm in the QA pass)
+Format: tool id: issue. Confirm in code, fix if real, add a test.
+
+- extract-mentions: may match the part after @ in email addresses.
+- camelcase/snakecase/kebabcase/pascalcase/constant/dot/path converters: confirm camelCase input is split on capitals (fooBar -> foo_bar).
+- sentence-case-converter / title-case-converter: lowercase the rest, losing acronyms (state in UI, keep an option to preserve acronyms if cheap).
+- json-unflatten: confirm numeric path parts become arrays.
+- vat-gst-sales-tax-calculator: default rate 18 is India-specific; use a neutral default (20) and label.
+- commission-calculator: label "Rate above target (%)" misleading; code adds bonus on top of base. Fix label or behaviour (clear wording).
+- roas-calculator: result line "Every 1 spent returned 2.00" unclear; reword with ratio and optional currency.
+- instagram-story-maker, x-header-maker, youtube-banner-maker: guides are described as preview-only but are drawn onto the saved PNG when on. Fix label ("drawn on the image").
+- png-to-jpg, jpg-to-webp, png-to-webp, webp-to-jpg: shared option label "Quality for JPG and WebP"; make it specific per tool.
+- color-blindness-simulator: description says images "or" HEX list; behaves as both. Fix wording.
+- image-to-ico: always zips with multiple files and ignores a zip option; fine but be consistent.
+- phone-mockup, laptop-mockup: option label "Space around the window (px)" -> "Space around the device".
+- markdown-diff: split at first "---" breaks docs with a rule; use a rarer separator or two inputs; also accepts only text.
+- fancy-text-generator: only styles the first line; style every line.
+- csv-studio: dedupe and empty-row removal ON by default silently drops rows; default them OFF and show what was removed.
+- csv-to-tsv: no delimiter auto-detect (add "auto").
+- csv-validator: header counted as record 1; say "row 1 (header)".
+- duplicate-row-finder: add "compare by columns" option.
+- subnet-cidr-calculator: IPv4 only; say so in the description.
+- ip-range-to-cidr / ip-address-converter: describe IPv6 / mapped input.
+- image-sequence-to-gif: mismatched sizes fit on white; say so in description.
+- stitch-screenshots-vertical: no overlap detection; say so in description.
+- tip-calculator: rounding shares up changes the total; say so in output.
+- code-to-image: highlighting only for js/ts/python/json/css/html/shell; list in description.
+- unicode-escape-converter: only handles \u and \u{}, not \x or \U; says nothing about it. git-branch-name-generator: uses only the first line, length limit applies before the prefix. url-parser: path not decoded. semver-calculator compare mode: a range containing a space fails. curl-converter: unknown flags ignored silently (warn). hex-encoder/hex-decoder: add "text to hex" / "hex to text" wording to names.
+- svg-viewer: really a sanitizer; rename or rename keyword/description ("SVG Viewer & Sanitizer"). pixel-grid-calculator: accepts only a trailing "px"; accept rem/em too or say so. css-noise-generator: grain-size label range vs min 0.1.
+- scientific-calculator-pro: confirm variables (x = 5) work; palette-generator: confirm Monochromatic option exists.
+- pdf-delete-pages vs pdf-remove-page-range are the same job: keep both but make one accept ranges and the other a page list, or merge with a redirect. pdf-add-page-numbers/pdf-bates-numbering: no page range option; add "pages" option. pdf-structure-inspector / pdf-version-checker: dead code leftovers. Units: pdf-screenshot measures from top-left, annotator/sign/editor from bottom-left: make consistent ("from top-left" everywhere). batch-image-processor always ZIPs (fine). sprite-sheet-generator silently shrinks to 256px: warn in output.
+- dice-roller-coin-flip description says d4-d100 but code allows 2-1000 sides. date-difference: no holiday option (fine). contact-qr-code default EC Low (set Medium).
+- Option labels in British spelling ("Colour", "centre") in several tools: switch UI labels to US spelling for consistency.

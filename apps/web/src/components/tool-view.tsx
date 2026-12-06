@@ -30,7 +30,7 @@ export function ToolView({ id, preset, heading, blurb }: { id: string; preset?: 
   const live = isLive(tool);
   const shown = useProgress(running && !live, prog);
   const one = files.length === 1 ? files[0]! : null;
-  const srcBlob = useMemo(() => (one && /^image\/(png|jpeg|gif|webp|bmp|svg\+xml|avif)$/.test(one.type) ? new Blob([one.bytes as BlobPart], { type: one.type }) : null), [one]);
+  const srcBlob = useMemo(() => (one && one.bytes.length > 0 && /^image\/(png|jpeg|gif|webp|bmp|svg\+xml|avif)$/.test(one.type) ? new Blob([one.bytes as BlobPart], { type: one.type }) : null), [one]);
   const showCard = !!one && !live && (running || (!!out && !err));
 
   const execute = useCallback(async (t: string, f: FileInput[], o: Options) => {
@@ -44,16 +44,16 @@ export function ToolView({ id, preset, heading, blurb }: { id: string; preset?: 
   }, [tool.id, takesText, takesFiles]);
 
   const addFiles = useCallback(async (list: File[], replace = false) => {
-    const { files: fs, rejected } = await readFiles(list);
+    const { files: fs, rejected } = await readFiles(list, tool);
     if (rejected.length) setErr(rejected.join(". ") + ".");
     if (!fs.length) return;
     const first = list[0]!;
     if (takesText && !takesFiles || (takesText && textual(first.name, first.type) && !(tool.accepts.mime ?? []).some((m) => m !== "application/json" && m !== "text/csv" && m !== "text/plain"))) {
-      setText(new TextDecoder().decode(fs[0]!.bytes.slice(0, 5_000_000))); return;
+      setText(fs[0]!.blob ? await fs[0]!.blob.slice(0, 5_000_000).text() : new TextDecoder().decode(fs[0]!.bytes.slice(0, 5_000_000))); return;
     }
     setFiles((cur) => (replace || tool.accepts.max === 1 ? fs.slice(0, 1) : [...cur, ...fs].slice(0, tool.accepts.max ?? 50)));
     setOut(null);
-  }, [takesText, takesFiles, tool.accepts.max, tool.accepts.mime]);
+  }, [takesText, takesFiles, tool, tool.accepts.max, tool.accepts.mime]);
 
   useEffect(() => { pushRecent(tool.id); }, [tool.id]);
   useEffect(() => {
@@ -81,6 +81,14 @@ export function ToolView({ id, preset, heading, blurb }: { id: string; preset?: 
   });
 
   const setOpt = (k: string, v: string | number | boolean) => setOpts((o) => ({ ...o, [k]: v }));
+  const example = tool.example;
+  const tryExample = async () => {
+    if (!example) return;
+    setErr(null); setOut(null);
+    if (example.options) setOpts((o) => ({ ...o, ...example.options }));
+    if (example.text !== undefined && takesText) setText(example.text);
+    if (example.file && takesFiles) { const { exampleFile } = await import("@gizmobit/tools/src/example-files"); setFiles((await Promise.all([example.file].flat().map(exampleFile))).slice(0, tool.accepts.max ?? 50)); }
+  };
   const isFav = favs.includes(tool.id);
   const related = useMemo(() => toolsIn(tool.category).filter((t) => t.id !== tool.id).slice(0, 5), [tool]);
   const mimes = (tool.accepts.mime ?? []).map((m) => m.split("/")[1]?.toUpperCase()).filter(Boolean).join(", ");
@@ -119,7 +127,7 @@ export function ToolView({ id, preset, heading, blurb }: { id: string; preset?: 
         <section className="stack gap-3" aria-label="Files">
           {(files.length === 0 || (tool.accepts.max ?? 1) > 1) && !takesText && <DropZone compact multiple={(tool.accepts.max ?? 1) > 1} title={files.length ? "Add more." : "Drop a file."} hint={mimes ? `${mimes}${(tool.accepts.max ?? 1) > 1 ? ` · up to ${tool.accepts.max} files` : ""}` : "Any file"} onFiles={(f) => addFiles(f)} />}
           {one && showCard && <UploadCard name={one.name} size={one.size} source={srcBlob} progress={shown} done={!running} verb={progMsg || "Processing"} doneLabel="Done" resultSize={out?.files?.[0]?.bytes.length ?? (out?.text ? out.text.length : undefined)} />}
-          {one && !showCard && <Preview file={one} />}
+          {one && !showCard && one.bytes.length > 0 && <Preview file={one} />}
           {files.length > 0 && (
             <div className="stack gap-2 chips">
               {files.map((f, i) => (
@@ -135,7 +143,8 @@ export function ToolView({ id, preset, heading, blurb }: { id: string; preset?: 
       )}
 
       {tool.options.length > 0 && (
-        <section className="card" aria-label="Options"><div className="options">{tool.options.map((f) => <Field key={f.key} f={f} v={opts[f.key]!} set={(v) => setOpt(f.key, v)} />)}</div></section>
+        <section className="card" aria-label="Options"><div className="options">{tool.options.slice(0, 6).map((f) => <Field key={f.key} f={f} v={opts[f.key]!} set={(v) => setOpt(f.key, v)} />)}</div>
+          {tool.options.length > 6 && <details className="more-opts"><summary>More options ({tool.options.length - 6})</summary><div className="options">{tool.options.slice(6).map((f) => <Field key={f.key} f={f} v={opts[f.key]!} set={(v) => setOpt(f.key, v)} />)}</div></details>}</section>
       )}
 
       <div className="row-flex gap-3 wrap">
@@ -143,6 +152,7 @@ export function ToolView({ id, preset, heading, blurb }: { id: string; preset?: 
           ? <button className="btn btn-secondary" onClick={() => run.current?.cancel()}><PixelIcon name="x" size={18} />Cancel</button>
           : <button className="btn btn-primary" disabled={!canRun} title={!canRun ? (takesFiles && !takesText ? "Add a file first" : "Add some input first") : undefined} onClick={trigger}><PixelIcon name={needsInput ? "bolt" : "play"} size={18} />{needsInput ? (live && out ? "Run again" : "Run") : "Generate"}</button>}
         <span className="faint" style={{ fontSize: "var(--t-xs)" }}><kbd className="kbd">Ctrl</kbd> <kbd className="kbd">↵</kbd> {live && text.trim() ? "· updates as you type" : ""}</span>
+        {example && !running && <button className="btn btn-ghost btn-sm" onClick={tryExample}><PixelIcon name="bolt" size={16} />Try an example</button>}
         <span className="grow" />
         <Link className="btn btn-ghost btn-sm" href={`/workflows/?add=${tool.id}`}><PixelIcon name="flow" size={16} />Add to workflow</Link>
       </div>

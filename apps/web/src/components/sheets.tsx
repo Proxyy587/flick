@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FileInput, Options, OutputFile, ToolOutput } from "@gizmobit/core";
-import { BACKDROPS } from "@gizmobit/tools";
+import { BACKDROPS } from "@gizmobit/tools/src/image";
 import { PixelIcon } from "./pixel";
 import { ProgressDisc } from "./wheel";
 import { Field } from "./tool-view";

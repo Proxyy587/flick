@@ -1,0 +1,952 @@
+[
+ {
+  "id": "packing-slip-generator",
+  "name": "Packing Slip",
+  "category": "business",
+  "alsoIn": [],
+  "description": "Make a PDF packing slip listing contents without prices.",
+  "keywords": [
+   "packing slip",
+   "shipping",
+   "delivery note",
+   "contents",
+   "order",
+   "pdf"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Details (edit the example, or paste your own in the text box)",
+   "Currency symbol"
+  ]
+ },
+ {
+  "id": "timesheet-to-invoice",
+  "name": "Timesheet to Invoice",
+  "category": "business",
+  "alsoIn": [],
+  "description": "Turn hours and an hourly rate into a PDF invoice.",
+  "keywords": [
+   "timesheet",
+   "hours",
+   "invoice",
+   "hourly",
+   "freelance",
+   "billable"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Details (edit the example, or paste your own in the text box)",
+   "Currency symbol",
+   "Tax rate (%)",
+   "Discount (10% or a fixed amount)"
+  ]
+ },
+ {
+  "id": "purchase-order-generator",
+  "name": "Purchase Order Generator",
+  "category": "business",
+  "alsoIn": [],
+  "description": "Make a PDF purchase order to send to a supplier.",
+  "keywords": [
+   "purchase order",
+   "po",
+   "supplier",
+   "vendor",
+   "procurement",
+   "pdf"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Details (edit the example, or paste your own in the text box)",
+   "Currency symbol",
+   "Tax rate (%)",
+   "Discount (10% or a fixed amount)"
+  ]
+ },
+ {
+  "id": "proforma-invoice-generator",
+  "name": "Proforma Invoice",
+  "category": "business",
+  "alsoIn": [],
+  "description": "Make a PDF proforma invoice for a sale not yet completed.",
+  "keywords": [
+   "proforma",
+   "pro forma",
+   "invoice",
+   "customs",
+   "advance payment",
+   "pdf"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Details (edit the example, or paste your own in the text box)",
+   "Currency symbol",
+   "Tax rate (%)",
+   "Discount (10% or a fixed amount)"
+  ]
+ },
+ {
+  "id": "credit-note-generator",
+  "name": "Credit Note",
+  "category": "business",
+  "alsoIn": [],
+  "description": "Make a PDF credit note that reduces an earlier invoice.",
+  "keywords": [
+   "credit note",
+   "refund",
+   "credit memo",
+   "invoice correction",
+   "pdf"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Details (edit the example, or paste your own in the text box)",
+   "Currency symbol",
+   "Tax rate (%)",
+   "Discount (10% or a fixed amount)"
+  ]
+ },
+ {
+  "id": "profit-margin-calculator",
+  "name": "Profit Margin Calculator",
+  "category": "business",
+  "alsoIn": [],
+  "description": "Work out profit, margin and markup from cost and selling price.",
+  "keywords": [
+   "profit",
+   "margin",
+   "gross margin",
+   "markup",
+   "pricing"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Cost",
+   "Selling price (revenue)"
+  ]
+ },
+ {
+  "id": "markup-calculator",
+  "name": "Markup Calculator",
+  "category": "business",
+  "alsoIn": [],
+  "description": "Find the selling price for a cost and markup percentage.",
+  "keywords": [
+   "markup",
+   "price",
+   "margin",
+   "retail",
+   "pricing"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Cost",
+   "Markup (%)"
+  ]
+ },
+ {
+  "id": "break-even-calculator",
+  "name": "Break-even Calculator",
+  "category": "business",
+  "alsoIn": [],
+  "description": "Find how many units you must sell to cover your fixed costs.",
+  "keywords": [
+   "break even",
+   "breakeven",
+   "fixed costs",
+   "units",
+   "contribution margin"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Fixed costs",
+   "Price per unit",
+   "Variable cost per unit"
+  ]
+ },
+ {
+  "id": "revenue-calculator",
+  "name": "Revenue Calculator",
+  "category": "business",
+  "alsoIn": [],
+  "description": "Project revenue month by month with steady monthly growth.",
+  "keywords": [
+   "revenue",
+   "projection",
+   "growth",
+   "forecast",
+   "monthly"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Revenue this month",
+   "Monthly growth (%)",
+   "Months to project"
+  ]
+ },
+ {
+  "id": "commission-calculator",
+  "name": "Commission Calculator",
+  "category": "business",
+  "alsoIn": [],
+  "description": "Calculate sales commission, with an optional bonus above a target.",
+  "keywords": [
+   "commission",
+   "sales",
+   "bonus",
+   "earnings",
+   "rate"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Sales made",
+   "Commission rate (%)",
+   "Base pay (optional)",
+   "Bonus above sales of (0 for none)",
+   "Rate above target (%)"
+  ]
+ },
+ {
+  "id": "hourly-annual-salary",
+  "name": "Hourly to Annual Salary",
+  "category": "business",
+  "alsoIn": [
+   "utilities"
+  ],
+  "description": "Convert an hourly wage to a yearly salary, or the other way round.",
+  "keywords": [
+   "hourly",
+   "annual",
+   "salary",
+   "wage",
+   "convert",
+   "yearly pay"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "I have a",
+   "Amount",
+   "Hours per week",
+   "Weeks per year"
+  ]
+ },
+ {
+  "id": "roi-calculator",
+  "name": "ROI Calculator",
+  "category": "business",
+  "alsoIn": [
+   "utilities"
+  ],
+  "description": "Work out return on investment and the annualised return.",
+  "keywords": [
+   "roi",
+   "return on investment",
+   "annualised",
+   "investment",
+   "cagr",
+   "gain"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Amount invested",
+   "Final value",
+   "Years held"
+  ]
+ },
+ {
+  "id": "roas-calculator",
+  "name": "ROAS Calculator",
+  "category": "business",
+  "alsoIn": [],
+  "description": "Find return on ad spend from revenue and what you spent.",
+  "keywords": [
+   "roas",
+   "ad spend",
+   "advertising",
+   "return",
+   "marketing"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Ad spend",
+   "Revenue from ads"
+  ]
+ },
+ {
+  "id": "conversion-rate-calculator",
+  "name": "Conversion Rate Calculator",
+  "category": "business",
+  "alsoIn": [],
+  "description": "Find the share of visitors who convert.",
+  "keywords": [
+   "conversion rate",
+   "visitors",
+   "conversions",
+   "funnel",
+   "cro"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Visitors",
+   "Conversions"
+  ]
+ },
+ {
+  "id": "ctr-calculator",
+  "name": "CTR Calculator",
+  "category": "business",
+  "alsoIn": [],
+  "description": "Find click-through rate from clicks and impressions.",
+  "keywords": [
+   "ctr",
+   "click through rate",
+   "clicks",
+   "impressions",
+   "ads"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Clicks",
+   "Impressions"
+  ]
+ },
+ {
+  "id": "cpm-calculator",
+  "name": "CPM Calculator",
+  "category": "business",
+  "alsoIn": [],
+  "description": "Find the cost per thousand impressions.",
+  "keywords": [
+   "cpm",
+   "cost per mille",
+   "impressions",
+   "advertising",
+   "ads"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Ad spend",
+   "Impressions"
+  ]
+ },
+ {
+  "id": "cpc-calculator",
+  "name": "CPC Calculator",
+  "category": "business",
+  "alsoIn": [],
+  "description": "Find the cost per click.",
+  "keywords": [
+   "cpc",
+   "cost per click",
+   "clicks",
+   "advertising",
+   "ppc"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Ad spend",
+   "Clicks"
+  ]
+ },
+ {
+  "id": "freelance-rate-calculator",
+  "name": "Freelance Rate Calculator",
+  "category": "business",
+  "alsoIn": [
+   "utilities"
+  ],
+  "description": "Find the hourly rate you need to hit your income goal.",
+  "keywords": [
+   "freelance",
+   "hourly rate",
+   "rate",
+   "consultant",
+   "pricing",
+   "income goal"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Take-home income you want per year",
+   "Business costs per year",
+   "Working hours per week",
+   "Share of hours you can bill (%)",
+   "Weeks off per year",
+   "Tax rate (%)",
+   "Profit buffer (%)"
+  ]
+ },
+ {
+  "id": "social-image-maker",
+  "name": "Social Image Maker",
+  "category": "social",
+  "alsoIn": [],
+  "description": "Put a headline over a photo or colour at 1:1, 9:16, 16:9 or 4:5.",
+  "keywords": [
+   "social",
+   "image",
+   "headline",
+   "quote",
+   "post",
+   "background"
+  ],
+  "takes": [
+   "text",
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Shape",
+   "Background colour",
+   "Second colour (makes a gradient; same colour = flat)",
+   "Text colour",
+   "Font",
+   "Text alignment",
+   "Text position",
+   "Photo fit",
+   "Darken photo behind text (0-90%)"
+  ]
+ },
+ {
+  "id": "social-image-resizer",
+  "name": "Social Image Resizer",
+  "category": "social",
+  "alsoIn": [],
+  "description": "Fit photos to a platform size, cropping to fill or padding to keep everything.",
+  "keywords": [
+   "resize",
+   "social",
+   "platform",
+   "crop",
+   "safe area",
+   "instagram",
+   "youtube"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Platform size",
+   "How to fit",
+   "Bar colour (when keeping the whole photo)",
+   "Draw safe-area guides where they exist (preview only)"
+  ]
+ },
+ {
+  "id": "instagram-post-maker",
+  "name": "Instagram Post (1080x1080)",
+  "category": "social",
+  "alsoIn": [],
+  "description": "Make a square 1080 x 1080 post from a headline and an optional photo.",
+  "keywords": [
+   "instagram",
+   "post",
+   "square",
+   "1080",
+   "feed"
+  ],
+  "takes": [
+   "text",
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Background colour",
+   "Second colour (makes a gradient; same colour = flat)",
+   "Text colour",
+   "Font",
+   "Text alignment",
+   "Text position",
+   "Photo fit",
+   "Darken photo behind text (0-90%)"
+  ]
+ },
+ {
+  "id": "instagram-story-maker",
+  "name": "Instagram Story (1080x1920)",
+  "category": "social",
+  "alsoIn": [],
+  "description": "Make a vertical 1080 x 1920 story, with optional safe-area guides.",
+  "keywords": [
+   "instagram",
+   "story",
+   "reel",
+   "vertical",
+   "1920"
+  ],
+  "takes": [
+   "text",
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Background colour",
+   "Second colour (makes a gradient; same colour = flat)",
+   "Text colour",
+   "Font",
+   "Text alignment",
+   "Text position",
+   "Photo fit",
+   "Darken photo behind text (0-90%)",
+   "Draw safe-area guides (preview only, turn off before posting)"
+  ]
+ },
+ {
+  "id": "x-post-image-maker",
+  "name": "X / Twitter Post Image (1600x900)",
+  "category": "social",
+  "alsoIn": [],
+  "description": "Make a 1600 x 900 image for an X post from a headline and photo.",
+  "keywords": [
+   "twitter",
+   "x",
+   "post image",
+   "1600",
+   "16:9"
+  ],
+  "takes": [
+   "text",
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Background colour",
+   "Second colour (makes a gradient; same colour = flat)",
+   "Text colour",
+   "Font",
+   "Text alignment",
+   "Text position",
+   "Photo fit",
+   "Darken photo behind text (0-90%)"
+  ]
+ },
+ {
+  "id": "x-header-maker",
+  "name": "X / Twitter Header (1500x500)",
+  "category": "social",
+  "alsoIn": [],
+  "description": "Make a 1500 x 500 profile header, with an approximate avatar overlap guide.",
+  "keywords": [
+   "twitter",
+   "x",
+   "header",
+   "banner",
+   "cover",
+   "1500"
+  ],
+  "takes": [
+   "text",
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Background colour",
+   "Second colour (makes a gradient; same colour = flat)",
+   "Text colour",
+   "Font",
+   "Text alignment",
+   "Text position",
+   "Photo fit",
+   "Darken photo behind text (0-90%)",
+   "Draw avatar overlap guide (preview only)"
+  ]
+ },
+ {
+  "id": "linkedin-post-image-maker",
+  "name": "LinkedIn Post (1200x627)",
+  "category": "social",
+  "alsoIn": [],
+  "description": "Make a 1200 x 627 image for a LinkedIn post.",
+  "keywords": [
+   "linkedin",
+   "post",
+   "1200",
+   "share image"
+  ],
+  "takes": [
+   "text",
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Background colour",
+   "Second colour (makes a gradient; same colour = flat)",
+   "Text colour",
+   "Font",
+   "Text alignment",
+   "Text position",
+   "Photo fit",
+   "Darken photo behind text (0-90%)"
+  ]
+ },
+ {
+  "id": "linkedin-banner-maker",
+  "name": "LinkedIn Banner (1584x396)",
+  "category": "social",
+  "alsoIn": [],
+  "description": "Make a 1584 x 396 profile banner from a headline and photo.",
+  "keywords": [
+   "linkedin",
+   "banner",
+   "cover",
+   "profile",
+   "1584"
+  ],
+  "takes": [
+   "text",
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Background colour",
+   "Second colour (makes a gradient; same colour = flat)",
+   "Text colour",
+   "Font",
+   "Text alignment",
+   "Text position",
+   "Photo fit",
+   "Darken photo behind text (0-90%)"
+  ]
+ },
+ {
+  "id": "youtube-thumbnail-maker",
+  "name": "YouTube Thumbnail (1280x720)",
+  "category": "social",
+  "alsoIn": [],
+  "description": "Make a 1280 x 720 thumbnail with big, outlined, easy-to-read text.",
+  "keywords": [
+   "youtube",
+   "thumbnail",
+   "1280",
+   "video cover"
+  ],
+  "takes": [
+   "text",
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Background colour",
+   "Second colour (makes a gradient; same colour = flat)",
+   "Text colour",
+   "Font",
+   "Text alignment",
+   "Text position",
+   "Photo fit",
+   "Darken photo behind text (0-90%)"
+  ]
+ },
+ {
+  "id": "youtube-banner-maker",
+  "name": "YouTube Banner (2560x1440)",
+  "category": "social",
+  "alsoIn": [],
+  "description": "Make a 2560 x 1440 channel banner, with a safe-area guide.",
+  "keywords": [
+   "youtube",
+   "banner",
+   "channel art",
+   "2560"
+  ],
+  "takes": [
+   "text",
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Background colour",
+   "Second colour (makes a gradient; same colour = flat)",
+   "Text colour",
+   "Font",
+   "Text alignment",
+   "Text position",
+   "Photo fit",
+   "Darken photo behind text (0-90%)",
+   "Draw the safe area (preview only, turn off before uploading)"
+  ]
+ },
+ {
+  "id": "open-graph-image-maker",
+  "name": "Open Graph Image (1200x630)",
+  "category": "social",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Make a 1200 x 630 link-preview image for your website.",
+  "keywords": [
+   "open graph",
+   "og image",
+   "link preview",
+   "meta",
+   "seo",
+   "twitter card"
+  ],
+  "takes": [
+   "text",
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Background colour",
+   "Second colour (makes a gradient; same colour = flat)",
+   "Text colour",
+   "Font",
+   "Text alignment",
+   "Text position",
+   "Photo fit",
+   "Darken photo behind text (0-90%)"
+  ]
+ },
+ {
+  "id": "profile-picture-maker",
+  "name": "Profile Picture Maker",
+  "category": "social",
+  "alsoIn": [],
+  "description": "Crop a photo into a square or round avatar at a size you choose.",
+  "keywords": [
+   "avatar",
+   "profile",
+   "picture",
+   "round",
+   "circle",
+   "square",
+   "crop"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Shape",
+   "Size in pixels",
+   "Zoom (100 = whole shorter side)",
+   "Border width in pixels (0 = none)",
+   "Border colour"
+  ]
+ },
+ {
+  "id": "social-character-counter",
+  "name": "Social Character Counter",
+  "category": "social",
+  "alsoIn": [
+   "text"
+  ],
+  "description": "See how your text measures against X, Instagram, LinkedIn, TikTok, YouTube, SEO and SMS limits.",
+  "keywords": [
+   "character",
+   "count",
+   "limit",
+   "twitter",
+   "instagram",
+   "sms",
+   "meta description",
+   "length"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "caption-formatter",
+  "name": "Caption Formatter",
+  "category": "social",
+  "alsoIn": [],
+  "description": "Keep line breaks in Instagram captions and tidy the hashtags.",
+  "keywords": [
+   "instagram",
+   "caption",
+   "line break",
+   "hashtags",
+   "format",
+   "spacing"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Blank lines",
+   "Hashtags",
+   "Warn above this many hashtags (0 = never)"
+  ]
+ },
+ {
+  "id": "line-break-formatter",
+  "name": "Line Break Formatter",
+  "category": "social",
+  "alsoIn": [
+   "text"
+  ],
+  "description": "Keep blank lines in posts by filling them with an invisible character.",
+  "keywords": [
+   "line break",
+   "blank line",
+   "spacing",
+   "invisible",
+   "instagram",
+   "linkedin",
+   "bio"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Invisible character",
+   "Squeeze several blank lines into one"
+  ]
+ },
+ {
+  "id": "hashtag-formatter",
+  "name": "Hashtag Formatter",
+  "category": "social",
+  "alsoIn": [],
+  "description": "Turn words or messy tags into clean, unique #CamelCase hashtags.",
+  "keywords": [
+   "hashtag",
+   "tags",
+   "camelcase",
+   "clean",
+   "instagram",
+   "tiktok"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Style",
+   "Remove accents (é becomes e)",
+   "Put tags",
+   "Keep at most (0 = all)"
+  ]
+ },
+ {
+  "id": "thread-splitter",
+  "name": "Thread Splitter",
+  "category": "social",
+  "alsoIn": [],
+  "description": "Split long text into numbered posts for X, Threads, Bluesky or Mastodon.",
+  "keywords": [
+   "thread",
+   "split",
+   "tweet",
+   "bluesky",
+   "mastodon",
+   "threads",
+   "numbered"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Platform",
+   "Numbering"
+  ]
+ }
+]

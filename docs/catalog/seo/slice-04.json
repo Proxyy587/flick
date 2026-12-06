@@ -1,0 +1,852 @@
+[
+ {
+  "id": "pdf-attachment-extractor",
+  "name": "PDF Attachment Extractor",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "List files embedded in a PDF and save them.",
+  "keywords": [
+   "attachments",
+   "embedded files",
+   "extract",
+   "portfolio",
+   "paperclip"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Save the files, not just list them"
+  ]
+ },
+ {
+  "id": "pdf-color-space-inspector",
+  "name": "PDF Color Space Inspector",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "Lists picture colour spaces (RGB, CMYK, gray) and the annotation types in a PDF.",
+  "keywords": [
+   "color space",
+   "cmyk",
+   "rgb",
+   "gray",
+   "icc",
+   "annotations",
+   "print ready"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "text-to-pdf",
+  "name": "Text to PDF",
+  "category": "pdf",
+  "alsoIn": [
+   "text"
+  ],
+  "description": "Turn plain text into a paginated PDF. Characters outside Latin text print as ?.",
+  "keywords": [
+   "text to pdf",
+   "txt to pdf",
+   "plain text",
+   "make pdf",
+   "print text",
+   "convert"
+  ],
+  "takes": [
+   "text",
+   "text/"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Page size",
+   "Text size (points)",
+   "Page margin (mm)",
+   "Add page numbers",
+   "Font"
+  ]
+ },
+ {
+  "id": "markdown-to-pdf",
+  "name": "Markdown to PDF",
+  "category": "pdf",
+  "alsoIn": [
+   "text"
+  ],
+  "description": "Make a styled PDF from Markdown: headings, lists, quotes, code, bold and italic.",
+  "keywords": [
+   "markdown",
+   "md to pdf",
+   "readme",
+   "document",
+   "headings",
+   "convert"
+  ],
+  "takes": [
+   "text",
+   "text/"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Page size",
+   "Text size (points)",
+   "Page margin (mm)",
+   "Add page numbers",
+   "Body font"
+  ]
+ },
+ {
+  "id": "word-to-pdf",
+  "name": "Word to PDF",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "DOCX to PDF with selectable text. Pictures and table layout are simplified or left out.",
+  "keywords": [
+   "word to pdf",
+   "docx",
+   "doc",
+   "microsoft word",
+   "convert document"
+  ],
+  "takes": [
+   "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Page size",
+   "Body text size (points)",
+   "Page margin (mm)",
+   "Font",
+   "Add page numbers"
+  ]
+ },
+ {
+  "id": "powerpoint-to-pdf",
+  "name": "PowerPoint to PDF",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "PPTX to PDF, one page per slide with its text. Pictures, shapes and themes are not drawn.",
+  "keywords": [
+   "powerpoint",
+   "pptx",
+   "slides to pdf",
+   "presentation",
+   "deck",
+   "convert"
+  ],
+  "takes": [
+   "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "html-to-pdf",
+  "name": "HTML to PDF",
+  "category": "pdf",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Print the text of an HTML page as a PDF. Styles, scripts and pictures are not drawn.",
+  "keywords": [
+   "html to pdf",
+   "web page",
+   "print html",
+   "convert html",
+   "strip tags"
+  ],
+  "takes": [
+   "text",
+   "text/"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Page size",
+   "Text size (points)",
+   "Page margin (mm)",
+   "Add page numbers",
+   "Body font"
+  ]
+ },
+ {
+  "id": "pdf-word-counter",
+  "name": "PDF Word Counter",
+  "category": "pdf",
+  "alsoIn": [
+   "text"
+  ],
+  "description": "Count words and characters in a PDF's text, with reading time and a count per page.",
+  "keywords": [
+   "word count",
+   "character count",
+   "reading time",
+   "pdf",
+   "pages",
+   "length"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Reading speed (words per minute)",
+   "Show a count for each page"
+  ]
+ },
+ {
+  "id": "pdf-to-html",
+  "name": "PDF to HTML",
+  "category": "pdf",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Turn a PDF's text into simple HTML with headings, paragraphs and lists. No layout or images.",
+  "keywords": [
+   "pdf to html",
+   "html",
+   "convert",
+   "web page",
+   "text layer",
+   "headings"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "pdf-to-webp",
+  "name": "PDF to WebP",
+  "category": "pdf",
+  "alsoIn": [
+   "images"
+  ],
+  "description": "Turn each PDF page into a small WebP picture.",
+  "keywords": [
+   "pdf to webp",
+   "webp",
+   "page to image",
+   "export pages",
+   "small images"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Scale (2 = about 144 dpi)",
+   "Pages (blank = all)",
+   "Quality (1-100)"
+  ]
+ },
+ {
+  "id": "pdf-to-jpg",
+  "name": "PDF to JPG",
+  "category": "pdf",
+  "alsoIn": [
+   "images"
+  ],
+  "description": "Turn each PDF page into a JPG picture you can share or upload.",
+  "keywords": [
+   "pdf to jpg",
+   "jpeg",
+   "page to image",
+   "export pages",
+   "photo"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Scale (2 = about 144 dpi)",
+   "Pages (blank = all)",
+   "Quality (1-100)"
+  ]
+ },
+ {
+  "id": "pdf-to-png",
+  "name": "PDF to PNG",
+  "category": "pdf",
+  "alsoIn": [
+   "images"
+  ],
+  "description": "Turn each PDF page into a sharp PNG picture.",
+  "keywords": [
+   "pdf to png",
+   "png",
+   "page to image",
+   "export pages",
+   "screenshot"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Scale (2 = about 144 dpi)",
+   "Pages (blank = all)"
+  ]
+ },
+ {
+  "id": "pdf-odd-even-pages",
+  "name": "Extract Odd or Even Pages",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "Pull out the odd or even pages of a PDF, handy for double-sided scans.",
+  "keywords": [
+   "odd pages",
+   "even pages",
+   "duplex",
+   "double sided",
+   "split",
+   "extract"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Pages to keep",
+   "Reverse the page order"
+  ]
+ },
+ {
+  "id": "pdf-n-up",
+  "name": "N-up PDF (Pages per Sheet)",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "Put 2, 4, 6, 9 or 16 pages on each sheet to save paper or make handouts.",
+  "keywords": [
+   "n-up",
+   "pages per sheet",
+   "handout",
+   "multiple pages",
+   "thumbnails",
+   "save paper",
+   "2-up",
+   "4-up"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Pages per sheet",
+   "Sheet size",
+   "Sheet direction",
+   "Page order",
+   "Draw a thin border around each page",
+   "Sheet margin (mm)",
+   "Gap between pages (mm)"
+  ]
+ },
+ {
+  "id": "pdf-booklet-maker",
+  "name": "PDF Booklet Maker",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "Reorder pages two to a sheet so a double-sided print folds into a booklet.",
+  "keywords": [
+   "booklet",
+   "imposition",
+   "fold",
+   "saddle stitch",
+   "print",
+   "zine",
+   "duplex"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Sheet size (landscape)",
+   "Right-to-left binding (e.g. Arabic, Hebrew, manga)",
+   "Draw a thin fold guide"
+  ]
+ },
+ {
+  "id": "pdf-crop",
+  "name": "Crop PDF",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "Trim page margins by a set amount, or detect the content and cut the white space.",
+  "keywords": [
+   "crop",
+   "trim",
+   "margins",
+   "white space",
+   "remove borders",
+   "resize page"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "How to crop",
+   "Measure in",
+   "Cut from top",
+   "Cut from right",
+   "Cut from bottom",
+   "Cut from left",
+   "Automatic: space to keep around content",
+   "Automatic: use one crop for every page",
+   "Pages (blank = all)"
+  ]
+ },
+ {
+  "id": "pdf-resize-pages",
+  "name": "Resize PDF Pages",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "Scale every page to A4, Letter, A3, A5 or Legal, keeping proportions by default.",
+  "keywords": [
+   "resize pdf",
+   "page size",
+   "a4",
+   "letter",
+   "scale",
+   "change paper size",
+   "legal",
+   "a3"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "New page size",
+   "Page direction",
+   "Scaling"
+  ]
+ },
+ {
+  "id": "pdf-add-margins",
+  "name": "Add Margins to PDF",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "Add blank space around each page for binding, hole punching or handwritten notes.",
+  "keywords": [
+   "add margins",
+   "white space",
+   "binding",
+   "notes",
+   "border",
+   "padding",
+   "bigger page"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Measure in",
+   "Add to top",
+   "Add to right",
+   "Add to bottom",
+   "Add to left",
+   "Double-sided: swap left and right on even pages"
+  ]
+ },
+ {
+  "id": "pdf-merge-front-back",
+  "name": "Merge Front & Back Scans",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "Interleave a PDF of front sides with a PDF of back sides into one correct document.",
+  "keywords": [
+   "interleave",
+   "front back",
+   "duplex scan",
+   "double sided",
+   "merge scans",
+   "collate",
+   "odd even"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "The back scans are in reverse order (stack was flipped over)"
+  ]
+ },
+ {
+  "id": "regex-patterns",
+  "name": "Regex Patterns",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Ready-made regex patterns (email, URL, date, IP...) to copy and try on your text.",
+  "keywords": [
+   "regex",
+   "regular expression",
+   "patterns",
+   "email",
+   "url",
+   "cheatsheet",
+   "snippets"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Pattern"
+  ]
+ },
+ {
+  "id": "base64-decoder",
+  "name": "Base64 Decoder",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Decode Base64 (or a data: URI) to readable text or a downloadable file.",
+  "keywords": [
+   "base64",
+   "decode",
+   "atob",
+   "data uri",
+   "file"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Show result as",
+   "File name (without extension)"
+  ]
+ },
+ {
+  "id": "url-decoder",
+  "name": "URL Decoder",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Decode %XX percent-encoding and optionally list the query parameters.",
+  "keywords": [
+   "url",
+   "decode",
+   "percent",
+   "uri",
+   "unescape",
+   "query"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Treat + as a space",
+   "Also list the query parameters"
+  ]
+ },
+ {
+  "id": "html-encoder",
+  "name": "HTML Encoder",
+  "category": "developer",
+  "alsoIn": [
+   "text"
+  ],
+  "description": "Turn <, >, & and quotes into HTML entities so text is safe to paste in HTML.",
+  "keywords": [
+   "html",
+   "encode",
+   "escape",
+   "entities",
+   "xss"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Also encode quotes",
+   "Also encode accented and non-English characters"
+  ]
+ },
+ {
+  "id": "html-decoder",
+  "name": "HTML Decoder",
+  "category": "developer",
+  "alsoIn": [
+   "text"
+  ],
+  "description": "Turn HTML entities like &amp; and &#169; back into normal characters.",
+  "keywords": [
+   "html",
+   "decode",
+   "unescape",
+   "entities"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "nano-id-generator",
+  "name": "Nano ID Generator",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Make short, random, URL-safe IDs with a length and alphabet you choose.",
+  "keywords": [
+   "nanoid",
+   "id",
+   "random",
+   "short id",
+   "unique"
+  ],
+  "takes": [],
+  "needsBrowser": false,
+  "options": [
+   "Length of each ID",
+   "How many IDs",
+   "Characters to use"
+  ]
+ },
+ {
+  "id": "sql-formatter",
+  "name": "SQL Formatter",
+  "category": "developer",
+  "alsoIn": [
+   "data"
+  ],
+  "description": "Pretty-print SQL with clause line breaks; handles MySQL, Postgres, SQL Server and SQLite quoting.",
+  "keywords": [
+   "sql",
+   "format",
+   "beautify",
+   "query",
+   "mysql",
+   "postgres",
+   "sqlite",
+   "pretty"
+  ],
+  "takes": [
+   "text",
+   "application/sql"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Capitalise keywords (SELECT, FROM...)",
+   "Indent"
+  ]
+ },
+ {
+  "id": "sql-minifier",
+  "name": "SQL Minifier",
+  "category": "developer",
+  "alsoIn": [
+   "data"
+  ],
+  "description": "Squash SQL onto one line and remove comments and extra spaces.",
+  "keywords": [
+   "sql",
+   "minify",
+   "compress",
+   "one line",
+   "strip comments"
+  ],
+  "takes": [
+   "text",
+   "application/sql"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "xml-formatter",
+  "name": "XML Formatter",
+  "category": "developer",
+  "alsoIn": [
+   "data"
+  ],
+  "description": "Pretty-print or minify XML and check that it is well-formed.",
+  "keywords": [
+   "xml",
+   "format",
+   "pretty print",
+   "minify",
+   "beautify",
+   "validate"
+  ],
+  "takes": [
+   "text",
+   "application/xml",
+   "text/xml"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Action",
+   "Indent",
+   "Keep comments when minifying"
+  ]
+ },
+ {
+  "id": "xml-validator",
+  "name": "XML Validator",
+  "category": "developer",
+  "alsoIn": [
+   "data"
+  ],
+  "description": "Check XML is well-formed and point to the line and column of the first problem.",
+  "keywords": [
+   "xml",
+   "validate",
+   "well-formed",
+   "syntax",
+   "check",
+   "lint"
+  ],
+  "takes": [
+   "text",
+   "application/xml",
+   "text/xml"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "yaml-formatter",
+  "name": "YAML Formatter",
+  "category": "developer",
+  "alsoIn": [
+   "data"
+  ],
+  "description": "Validate and tidy YAML, optionally sort keys or convert to JSON.",
+  "keywords": [
+   "yaml",
+   "yml",
+   "format",
+   "validate",
+   "lint",
+   "pretty"
+  ],
+  "takes": [
+   "text",
+   "application/yaml",
+   "text/yaml"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Indent",
+   "Sort keys A to Z",
+   "Convert to JSON instead"
+  ]
+ },
+ {
+  "id": "cron-expression-helper",
+  "name": "Cron Expression Helper",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Explain a cron schedule in plain English and list its next run times.",
+  "keywords": [
+   "cron",
+   "crontab",
+   "schedule",
+   "explain",
+   "next run",
+   "cron expression"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "How many upcoming runs to list",
+   "Show times in UTC (otherwise your local time)"
+  ]
+ },
+ {
+  "id": "http-status-codes",
+  "name": "HTTP Status Codes",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Look up what an HTTP status code means, by number, class (4xx) or words.",
+  "keywords": [
+   "http",
+   "status",
+   "404",
+   "500",
+   "response code",
+   "reference",
+   "redirect"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "mime-type-lookup",
+  "name": "MIME Type Lookup",
+  "category": "developer",
+  "alsoIn": [
+   "files"
+  ],
+  "description": "Find the MIME type for a file extension, or the extensions for a MIME type.",
+  "keywords": [
+   "mime",
+   "content-type",
+   "extension",
+   "media type",
+   "file type",
+   "lookup"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "user-agent-inspector",
+  "name": "User-Agent Inspector",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Read a User-Agent string and report browser, engine, OS and device type.",
+  "keywords": [
+   "user agent",
+   "ua",
+   "browser",
+   "device",
+   "os",
+   "sniff",
+   "parse"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "browser-info",
+  "name": "Browser Info",
+  "category": "developer",
+  "alsoIn": [
+   "utilities"
+  ],
+  "description": "Show this browser's version, screen, language, time zone and supported features.",
+  "keywords": [
+   "browser",
+   "screen",
+   "resolution",
+   "user agent",
+   "features",
+   "capabilities",
+   "viewport"
+  ],
+  "takes": [],
+  "needsBrowser": true,
+  "options": []
+ }
+]

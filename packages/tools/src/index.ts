@@ -30,3 +30,4 @@ export const allTools = [...developerTools, ...textTools, ...securityTools, ...u
   ...imagesATools, ...imagesBTools, ...pdfATools, ...pdfBTools, ...dataMoreTools, ...devATools, ...devBTools, ...textMoreTools, ...designMoreTools, ...filesBusinessTools,
   ...utilitiesATools, ...utilitiesBTools, ...socialTools, ...securityMoreTools, ...mediaATools, ...mediaBTools];
 export const registry = new Registry().register(...allTools);
+export { exampleFile, SAMPLE_CSV, SAMPLE_JSON, SAMPLE_TEXT } from "./example-files";

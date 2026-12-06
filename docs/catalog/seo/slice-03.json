@@ -1,0 +1,890 @@
+[
+ {
+  "id": "image-to-ascii-art",
+  "name": "Image to ASCII Art",
+  "category": "images",
+  "alsoIn": [
+   "text"
+  ],
+  "description": "Turn a picture into text characters, plain, block shades or coloured HTML.",
+  "keywords": [
+   "ascii",
+   "ascii art",
+   "text art",
+   "characters",
+   "image to text",
+   "unicode"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp",
+   "image/avif",
+   "image/svg+xml"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Characters per line",
+   "Style",
+   "Light text on a dark page (turn on when pasting on a dark background)"
+  ]
+ },
+ {
+  "id": "sprite-sheet-generator",
+  "name": "Sprite Sheet Generator",
+  "category": "images",
+  "alsoIn": [
+   "developer",
+   "design"
+  ],
+  "description": "Pack icons or frames into one PNG with matching CSS and JSON.",
+  "keywords": [
+   "sprite",
+   "sprite sheet",
+   "css sprite",
+   "atlas",
+   "icons",
+   "texture atlas",
+   "pack"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp",
+   "image/avif",
+   "image/svg+xml"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Layout",
+   "Columns for the grid (0 = automatic)",
+   "Space between sprites (px)",
+   "CSS class prefix"
+  ]
+ },
+ {
+  "id": "placeholder-image-generator",
+  "name": "Placeholder Image Generator",
+  "category": "images",
+  "alsoIn": [
+   "developer",
+   "design"
+  ],
+  "description": "Make dummy images of any size as PNG, JPG, WebP or SVG.",
+  "keywords": [
+   "placeholder",
+   "dummy image",
+   "mock image",
+   "lorem picsum",
+   "size",
+   "svg placeholder",
+   "test image"
+  ],
+  "takes": [],
+  "needsBrowser": true,
+  "options": [
+   "Width (px)",
+   "Height (px)",
+   "Text (empty shows the size)",
+   "Background colour",
+   "Text colour",
+   "Draw the crossed lines",
+   "File type"
+  ]
+ },
+ {
+  "id": "image-to-base64",
+  "name": "Image to Base64",
+  "category": "images",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Turn images into data URIs for HTML and CSS.",
+  "keywords": [
+   "base64",
+   "data uri",
+   "inline image",
+   "embed",
+   "css background",
+   "data url"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp",
+   "image/avif",
+   "image/svg+xml",
+   "image/x-icon"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Output"
+  ]
+ },
+ {
+  "id": "batch-image-processor",
+  "name": "Batch Image Processor",
+  "category": "images",
+  "alsoIn": [
+   "files"
+  ],
+  "description": "Resize, convert and compress many images in one go, into a ZIP.",
+  "keywords": [
+   "batch",
+   "bulk",
+   "resize",
+   "convert",
+   "compress",
+   "many images",
+   "zip",
+   "optimize"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp",
+   "image/avif"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Largest width (px, 0 = keep)",
+   "Largest height (px, 0 = keep)",
+   "Save as",
+   "Quality for JPG and WebP (1–100)"
+  ]
+ },
+ {
+  "id": "images-to-pdf",
+  "name": "Images to PDF",
+  "category": "images",
+  "alsoIn": [
+   "pdf"
+  ],
+  "description": "Combine images into one PDF, one image per page, in the order added.",
+  "keywords": [
+   "images to pdf",
+   "jpg to pdf",
+   "png to pdf",
+   "photos to pdf",
+   "combine",
+   "scan",
+   "pdf"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp",
+   "image/avif"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Page size",
+   "Margin (points, 72 = 1 inch)"
+  ]
+ },
+ {
+  "id": "svg-to-png",
+  "name": "SVG to PNG",
+  "category": "images",
+  "alsoIn": [
+   "design"
+  ],
+  "description": "Draw an SVG as a PNG at any size, with a transparent or coloured background.",
+  "keywords": [
+   "svg",
+   "png",
+   "rasterize",
+   "convert",
+   "vector",
+   "export",
+   "svg to image"
+  ],
+  "takes": [
+   "text",
+   "image/svg+xml"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Width (px, 0 = the SVG's own size)",
+   "Scale (2 = double size)",
+   "Background (transparent or a hex colour)",
+   "Put several results in one ZIP"
+  ]
+ },
+ {
+  "id": "gif-frame-extractor",
+  "name": "GIF Frame Extractor",
+  "category": "images",
+  "alsoIn": [
+   "media"
+  ],
+  "description": "Split an animated GIF into one PNG per frame, in a ZIP.",
+  "keywords": [
+   "gif",
+   "frames",
+   "extract",
+   "split",
+   "animation",
+   "png",
+   "sprite"
+  ],
+  "takes": [
+   "image/gif"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Most frames to save"
+  ]
+ },
+ {
+  "id": "pdf-editor",
+  "name": "PDF Editor",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "Add text or a picture to pages, fill form fields, and optionally flatten the form.",
+  "keywords": [
+   "edit pdf",
+   "add text",
+   "fill form",
+   "signature",
+   "image",
+   "flatten"
+  ],
+  "takes": [
+   "application/pdf",
+   "image/png",
+   "image/jpeg"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Pages to edit (blank = all)",
+   "Text to add (blank = none)",
+   "Distance from left edge (points)",
+   "Distance from bottom edge (points)",
+   "Text size (points)",
+   "Colour",
+   "Width of the picture, if you add one (points)",
+   "Form fields to fill, one per line as name = value",
+   "Flatten the form so fields become fixed content"
+  ]
+ },
+ {
+  "id": "pdf-studio",
+  "name": "PDF Studio",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "Organise pages, add a watermark and a stamp, all in one pass.",
+  "keywords": [
+   "studio",
+   "workspace",
+   "organize",
+   "watermark",
+   "stamp",
+   "all in one"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Page list (blank = keep all)",
+   "Watermark text (blank = none)",
+   "Watermark strength (0.05 to 1)",
+   "Corner stamp (blank = none)",
+   "Stamp and watermark colour"
+  ]
+ },
+ {
+  "id": "pdf-compress",
+  "name": "Compress PDF",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "Re-save with object streams and trim extras. Does not recompress pictures.",
+  "keywords": [
+   "compress",
+   "shrink",
+   "reduce size",
+   "smaller",
+   "optimize"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Remove metadata (title, author, XMP)",
+   "Rebuild pages only (drops unused objects, but also bookmarks and form fields)"
+  ]
+ },
+ {
+  "id": "pdf-delete-pages",
+  "name": "Delete PDF Pages",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "Remove the pages you list and keep the rest.",
+  "keywords": [
+   "delete",
+   "remove pages",
+   "drop",
+   "pages"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Pages to delete"
+  ]
+ },
+ {
+  "id": "pdf-duplicate-pages",
+  "name": "Duplicate PDF Pages",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "Copy chosen pages inside the same document, right after the original or at the end.",
+  "keywords": [
+   "duplicate",
+   "copy pages",
+   "repeat",
+   "clone"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Pages to copy",
+   "Copies of each",
+   "Put the copies"
+  ]
+ },
+ {
+  "id": "pdf-reverse-pages",
+  "name": "Reverse PDF Pages",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "Flip the page order so the last page comes first.",
+  "keywords": [
+   "reverse",
+   "flip order",
+   "backwards",
+   "scan order"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "pdf-page-organizer",
+  "name": "PDF Page Organizer",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "Rebuild a PDF from a page list like 3,1-2,r5 to move, repeat and rotate pages.",
+  "keywords": [
+   "organize",
+   "arrange",
+   "move pages",
+   "rotate pages",
+   "rearrange"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "New page list (r = turn right, l = turn left, u = upside down)"
+  ]
+ },
+ {
+  "id": "pdf-annotator",
+  "name": "PDF Annotator",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "Draw highlights, underlines, boxes and text notes at page coordinates you give.",
+  "keywords": [
+   "annotate",
+   "highlight",
+   "underline",
+   "box",
+   "note",
+   "markup",
+   "comment"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Marks, one per line. Points from the bottom-left corner.",
+   "Colour for all marks (blank = defaults)"
+  ]
+ },
+ {
+  "id": "pdf-sign",
+  "name": "Sign PDF",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "Place a typed signature or a signature picture at a spot on a page. Not a digital certificate.",
+  "keywords": [
+   "sign",
+   "signature",
+   "e-sign",
+   "initials",
+   "autograph"
+  ],
+  "takes": [
+   "application/pdf",
+   "image/png",
+   "image/jpeg"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Typed signature (used when no picture is added)",
+   "Typed style",
+   "Page (number or last)",
+   "Distance from left edge (points)",
+   "Distance from bottom edge (points)",
+   "Picture width (points)",
+   "Text size (points)",
+   "Typed signature colour"
+  ]
+ },
+ {
+  "id": "pdf-remove-metadata",
+  "name": "Remove PDF Metadata",
+  "category": "pdf",
+  "alsoIn": [
+   "security"
+  ],
+  "description": "Strip title, author, producer, dates and the hidden XMP packet.",
+  "keywords": [
+   "metadata",
+   "strip",
+   "author",
+   "privacy",
+   "xmp",
+   "producer",
+   "clean"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "pdf-size-analyzer",
+  "name": "PDF Size Analyzer",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "Shows what makes a PDF large: pictures, fonts and page content, byte by byte.",
+  "keywords": [
+   "size",
+   "why is pdf big",
+   "analyze",
+   "images",
+   "fonts",
+   "weight"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "How many largest items to list"
+  ]
+ },
+ {
+  "id": "pdf-add-watermark",
+  "name": "Add Watermark to PDF",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "Write diagonal text such as DRAFT across the pages.",
+  "keywords": [
+   "watermark",
+   "draft",
+   "confidential",
+   "diagonal",
+   "stamp text"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Watermark text",
+   "Colour",
+   "Strength (0.05 to 1)",
+   "Angle (degrees)",
+   "Text size (0 = fit the page)",
+   "Pages (blank = all)"
+  ]
+ },
+ {
+  "id": "pdf-add-page-numbers",
+  "name": "Add Page Numbers to PDF",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "Number the pages in the style and corner you pick.",
+  "keywords": [
+   "page numbers",
+   "numbering",
+   "pagination",
+   "footer"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Style",
+   "Or your own style (use {n}, {total}, {roman})",
+   "Position",
+   "First number",
+   "Leave the first page without a number",
+   "Text size (points)",
+   "Colour",
+   "Distance from edge (points)"
+  ]
+ },
+ {
+  "id": "pdf-extract-images",
+  "name": "Extract PDF Images",
+  "category": "pdf",
+  "alsoIn": [
+   "images"
+  ],
+  "description": "Save pictures stored in a PDF: JPEGs unchanged, other common ones as PNG.",
+  "keywords": [
+   "extract images",
+   "pictures",
+   "jpg",
+   "png",
+   "photos",
+   "save images"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "pdf-screenshot",
+  "name": "PDF Screenshot",
+  "category": "pdf",
+  "alsoIn": [
+   "images"
+  ],
+  "description": "Save a page, or a region of one, as a PNG picture.",
+  "keywords": [
+   "screenshot",
+   "snip",
+   "crop",
+   "region",
+   "png",
+   "page image"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Page",
+   "Region: from left (points, 0 = page edge)",
+   "Region: from top (points)",
+   "Region width (points, 0 = to the right edge)",
+   "Region height (points, 0 = to the bottom)",
+   "Sharpness (2 is about 144 dpi)"
+  ]
+ },
+ {
+  "id": "pdf-remove-page-range",
+  "name": "Remove Pages by Range",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "Drop whole ranges of pages like 2-4, 9, or 12- for the end.",
+  "keywords": [
+   "remove",
+   "range",
+   "delete pages",
+   "cut"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Ranges to remove"
+  ]
+ },
+ {
+  "id": "pdf-compare",
+  "name": "Compare PDFs",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "Compare the text of two PDFs page by page with a change score for each page.",
+  "keywords": [
+   "compare",
+   "diff",
+   "difference",
+   "versions",
+   "changes",
+   "redline"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Changed lines to show per page"
+  ]
+ },
+ {
+  "id": "pdf-redact",
+  "name": "Redact PDF (secure)",
+  "category": "pdf",
+  "alsoIn": [
+   "security"
+  ],
+  "description": "Black out words for good: matching pages become pictures, so the text is truly gone.",
+  "keywords": [
+   "redact",
+   "black out",
+   "censor",
+   "hide text",
+   "privacy",
+   "remove text",
+   "secure"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Words or phrases to black out, one per line",
+   "Match capital letters exactly",
+   "Extra space around each box (points)",
+   "Sharpness of redacted pages (2.5 is about 180 dpi)"
+  ]
+ },
+ {
+  "id": "pdf-header-footer",
+  "name": "PDF Header & Footer",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "Add file name, dates and page numbers to the top and bottom of pages.",
+  "keywords": [
+   "header",
+   "footer",
+   "running head",
+   "file name",
+   "page numbers"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Header, left",
+   "Header, centre",
+   "Header, right",
+   "Footer, left",
+   "Footer, centre",
+   "Footer, right",
+   "Date for {date} (YYYY-MM-DD, blank = today)",
+   "Date style",
+   "Text size (points)",
+   "Colour",
+   "Pages (blank = all)"
+  ]
+ },
+ {
+  "id": "pdf-add-date",
+  "name": "Add Date to PDF",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "Stamp a date on every page, today's or one you choose.",
+  "keywords": [
+   "date",
+   "stamp date",
+   "received",
+   "today"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Date (YYYY-MM-DD, blank = today)",
+   "Date style",
+   "Text before the date",
+   "Position",
+   "Text size (points)",
+   "Colour",
+   "Pages (blank = all)"
+  ]
+ },
+ {
+  "id": "pdf-bates-numbering",
+  "name": "Bates Numbering for PDF",
+  "category": "pdf",
+  "alsoIn": [
+   "business"
+  ],
+  "description": "Stamp sequential legal numbers like ACME-000001 on every page.",
+  "keywords": [
+   "bates",
+   "legal",
+   "numbering",
+   "discovery",
+   "sequential"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Prefix",
+   "First number",
+   "Digits (zero padded)",
+   "Suffix",
+   "Position",
+   "Text size (points)",
+   "Colour"
+  ]
+ },
+ {
+  "id": "pdf-flatten-form",
+  "name": "Flatten PDF Form",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "Turn fillable fields into fixed page content so they can no longer be edited.",
+  "keywords": [
+   "flatten",
+   "form",
+   "fields",
+   "lock",
+   "fillable",
+   "acroform"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "pdf-structure-inspector",
+  "name": "PDF Structure Inspector",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "Version, pages, fonts, attachments, colour spaces and annotations at a glance.",
+  "keywords": [
+   "inspect",
+   "structure",
+   "pdf info",
+   "fonts",
+   "annotations",
+   "diagnose"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "pdf-page-counter",
+  "name": "PDF Page Counter",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "Count pages and group them by paper size and orientation.",
+  "keywords": [
+   "page count",
+   "how many pages",
+   "paper size",
+   "orientation",
+   "a4",
+   "letter"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "pdf-page-size-orientation",
+  "name": "PDF Page Size & Orientation",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "Exact size, paper name, rotation and page boxes for every page.",
+  "keywords": [
+   "page size",
+   "a4",
+   "letter",
+   "mediabox",
+   "cropbox",
+   "trimbox",
+   "orientation",
+   "rotation"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "pdf-version-checker",
+  "name": "PDF Version Checker",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "PDF version, encryption, tagging and whether it is set up for fast web view.",
+  "keywords": [
+   "pdf version",
+   "encrypted",
+   "tagged",
+   "linearized",
+   "fast web view",
+   "accessibility"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "pdf-font-inspector",
+  "name": "PDF Font Inspector",
+  "category": "pdf",
+  "alsoIn": [],
+  "description": "Lists fonts used and whether each is embedded or left for the viewer to substitute.",
+  "keywords": [
+   "fonts",
+   "embedded",
+   "substituted",
+   "font check",
+   "preflight"
+  ],
+  "takes": [
+   "application/pdf"
+  ],
+  "needsBrowser": false,
+  "options": []
+ }
+]

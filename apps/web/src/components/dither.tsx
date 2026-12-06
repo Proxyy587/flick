@@ -52,7 +52,7 @@ function placeholder(seed: string): HTMLCanvasElement {
   const g = c.getContext("2d")!, h = hash(seed), hue = h % 360;
   const gr = g.createLinearGradient(0, 0, 160, 100); gr.addColorStop(0, `hsl(${hue} 45% 62%)`); gr.addColorStop(1, `hsl(${(hue + 50) % 360} 50% 38%)`);
   g.fillStyle = gr; g.fillRect(0, 0, 160, 100);
-  for (let i = 0; i < 4; i++) { g.fillStyle = `hsl(${(hue + 120 + i * 40) % 360} 55% ${60 + i * 6}% / 0.6)`; g.beginPath(); g.arc(((h >> (i * 3)) % 140) + 10, ((h >> (i * 2 + 1)) % 80) + 10, 14 + ((h >> i) % 22), 0, 7); g.fill(); }
+  for (let i = 0; i < 4; i++) { g.fillStyle = `hsl(${(hue + 120 + i * 40) % 360} 55% ${60 + i * 6}% / 0.6)`; g.beginPath(); g.arc(((h >>> (i * 3)) % 140) + 10, ((h >>> (i * 2 + 1)) % 80) + 10, 14 + ((h >>> i) % 22), 0, 7); g.fill(); }
   return c;
 }
 

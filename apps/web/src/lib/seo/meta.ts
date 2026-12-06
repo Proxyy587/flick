@@ -12,7 +12,7 @@ export function pageMetadata(o: { title: string; desc: string; path: string; can
     title: { absolute: o.title },
     description: o.desc,
     alternates: { canonical: abs(canonical) },
-    robots: index ? { index: true, follow: true } : { index: false, follow: false },
+    robots: index ? { index: true, follow: true, googleBot: { index: true, follow: true, "max-snippet": -1, "max-image-preview": "large", "max-video-preview": -1 } } : { index: false, follow: false },
     openGraph: { type: "website", siteName: BRAND.name, title: o.title, description: o.desc, url: abs(canonical), images: [OG_IMAGE] },
     twitter: { card: "summary_large_image", title: o.title, description: o.desc, images: [OG_IMAGE.url] },
   };

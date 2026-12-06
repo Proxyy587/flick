@@ -12,6 +12,8 @@ export interface FileInput {
   bytes: Uint8Array;
   /** Desktop only: where the file lives, so results can be saved next to it. */
   path?: string;
+  /** Set for files too big to hold in memory. `bytes` is then empty; tools that declare `accepts.stream` read this Blob in slices. */
+  blob?: Blob;
 }
 
 export interface OutputFile {
@@ -52,6 +54,20 @@ export interface Accepts {
   mime?: string[];
   min?: number;
   max?: number;
+  /** The tool reads `FileInput.blob` in slices, so it can take files far larger than memory. */
+  stream?: boolean;
+  /** Largest file in bytes this tool can take (default 512 MB for tools that load whole files). */
+  maxBytes?: number;
+}
+
+/** Sample files the app and the tests can build without any asset. */
+export type ExampleFileKind = "png" | "pdf" | "wav" | "zip" | "csv" | "json" | "text";
+/** What "Try an example" fills in. Every tool should have one: it is also run by the test suite. */
+export interface ToolExample {
+  text?: string;
+  options?: Options;
+  /** Sample file(s) to load, for tools that take files. */
+  file?: ExampleFileKind | ExampleFileKind[];
 }
 
 export interface ToolDefinition {
@@ -64,6 +80,8 @@ export interface ToolDefinition {
   keywords: string[];
   accepts: Accepts;
   options: OptionField[];
+  /** A realistic input that works on first click. */
+  example?: ToolExample;
   /** "local" tools never touch the network. Anything else must say so in the UI. */
   processing: "local" | "network";
   /** Needs a browser canvas/DOM; cannot run in plain Node. */

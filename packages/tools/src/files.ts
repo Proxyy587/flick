@@ -1,6 +1,8 @@
 import { zipSync } from "fflate";
 import { ToolError, detectFile, type OutputFile } from "@gizmobit/core";
 import { defineTool, formatBytes, optB, optN, optS, toHex } from "./util";
+import { createHasher, type HashAlg } from "./stream-hash";
+import { readRange, slices } from "./stream-read";
 
 export function zipOutputs(files: OutputFile[]): Uint8Array {
   const used = new Set<string>(), entries: Record<string, Uint8Array> = {};
@@ -18,8 +20,8 @@ export function uniqueName(name: string, used: Set<string>): string {
 
 export const fileChecksum = defineTool({
   id: "file-checksum", name: "File Checksum", category: "files", alsoIn: ["security", "developer"],
-  description: "SHA-256, SHA-1 and SHA-512 of any file, to check a download is intact.", keywords: ["checksum", "hash", "sha256", "verify", "integrity", "file hash"],
-  accepts: { mime: ["*/*"], min: 1, max: 20 }, processing: "local",
+  description: "SHA-256, SHA-1 and SHA-512 of any file, to check a download is intact. Big files are read in slices, so even many gigabytes will not fill your memory; above 1 GB only SHA-256 is computed, to keep it fast.", keywords: ["checksum", "hash", "sha256", "verify", "integrity", "file hash"],
+  accepts: { mime: ["*/*"], min: 1, max: 20, stream: true }, processing: "local",
   options: [{ kind: "text", key: "expected", label: "Expected hash (optional)", default: "", placeholder: "paste a hash to compare" }],
   async run(input, o, ctx) {
     const fs = input.files ?? [];
@@ -29,7 +31,9 @@ export const fileChecksum = defineTool({
     for (const [i, f] of fs.entries()) {
       if (ctx.signal.aborted) throw new DOMException("Cancelled", "AbortError");
       const h: Record<string, string> = {};
-      for (const a of ["SHA-1", "SHA-256", "SHA-512"]) h[a] = toHex(new Uint8Array(await crypto.subtle.digest(a, f.bytes as BufferSource)));
+      const algs: HashAlg[] = f.size > 2 ** 30 ? ["SHA-256"] : ["SHA-1", "SHA-256", "SHA-512"], hs = algs.map((a) => createHasher(a)); let read = 0;
+      for await (const c of slices(f, undefined, ctx.signal)) { for (const x of hs) x.update(c); read += c.length; ctx.onProgress((i + read / Math.max(1, f.size)) / fs.length); }
+      algs.forEach((a, k) => { h[a] = toHex(hs[k]!.digest()); });
       if (exp && Object.values(h).includes(exp)) matched = f.name;
       blocks.push(`${f.name}  (${formatBytes(f.size)})\n${Object.entries(h).map(([k, v]) => `  ${k.padEnd(8)}${v}`).join("\n")}`);
       ctx.onProgress((i + 1) / fs.length);
@@ -42,15 +46,16 @@ export const fileChecksum = defineTool({
 export const fileInspector = defineTool({
   id: "file-inspector", name: "File Inspector", category: "files",
   description: "Find out what a file really is by reading its contents, not its name.", keywords: ["type", "detect", "mime", "format", "magic bytes", "identify", "inspect"],
-  accepts: { mime: ["*/*"], min: 1, max: 20 }, processing: "local", options: [],
+  accepts: { mime: ["*/*"], min: 1, max: 20, stream: true }, processing: "local", options: [],
   async run(input) {
     const fs = input.files ?? [];
     if (!fs.length) throw new ToolError("Add a file first.");
-    const lines = fs.map((f) => {
-      const d = detectFile(f.name, f.type, f.bytes);
-      const head = [...f.bytes.slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join(" ");
+    const lines = await Promise.all(fs.map(async (f) => {
+      const bytes = await readRange(f, 0, 65536);
+      const d = detectFile(f.name, f.type, bytes);
+      const head = [...bytes.slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join(" ");
       return `${f.name}\n  detected   ${d.kind} (${d.mime})\n  declared   ${f.type || "none"}${d.mismatch ? "   ← does not match the contents" : ""}\n  size       ${formatBytes(f.size)}\n  first bytes ${head}`;
-    });
+    }));
     return { text: lines.join("\n\n"), meta: { files: fs.length } };
   },
 });

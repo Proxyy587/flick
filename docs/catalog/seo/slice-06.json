@@ -1,0 +1,936 @@
+[
+ {
+  "id": "regex-match-extractor",
+  "name": "Regex Match Extractor",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "List every match, or the capture groups, a regex finds in your text.",
+  "keywords": [
+   "regex",
+   "match",
+   "extract",
+   "capture",
+   "groups",
+   "find all",
+   "grep"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Pattern",
+   "Flags (i, m, s, u)",
+   "Show",
+   "Remove duplicates"
+  ]
+ },
+ {
+  "id": "chmod-calculator",
+  "name": "chmod Calculator",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Convert file permissions between octal, symbolic and checkboxes, plus umask.",
+  "keywords": [
+   "chmod",
+   "permissions",
+   "octal",
+   "symbolic",
+   "umask",
+   "unix",
+   "linux",
+   "rwx"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Owner can read",
+   "Owner can write",
+   "Owner can execute",
+   "Group can read",
+   "Group can write",
+   "Group can execute",
+   "Others can read",
+   "Others can write",
+   "Others can execute",
+   "Set user ID (setuid)",
+   "Set group ID (setgid)",
+   "Sticky bit",
+   "umask to explain (optional)"
+  ]
+ },
+ {
+  "id": "html-formatter",
+  "name": "HTML Formatter",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Beautify HTML with tidy indentation, keeping script, style and pre content intact.",
+  "keywords": [
+   "html",
+   "format",
+   "beautify",
+   "pretty",
+   "indent",
+   "prettify",
+   "markup"
+  ],
+  "takes": [
+   "text",
+   "text/html"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Indent"
+  ]
+ },
+ {
+  "id": "html-minifier",
+  "name": "HTML Minifier",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Shrink HTML by removing comments and extra whitespace safely.",
+  "keywords": [
+   "html",
+   "minify",
+   "compress",
+   "shrink",
+   "minifier",
+   "optimize",
+   "whitespace"
+  ],
+  "takes": [
+   "text",
+   "text/html"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Remove comments",
+   "Minify CSS inside <style>"
+  ]
+ },
+ {
+  "id": "css-formatter",
+  "name": "CSS Formatter",
+  "category": "developer",
+  "alsoIn": [
+   "design"
+  ],
+  "description": "Beautify CSS with one declaration per line, including media queries.",
+  "keywords": [
+   "css",
+   "format",
+   "beautify",
+   "pretty",
+   "indent",
+   "media query",
+   "stylesheet"
+  ],
+  "takes": [
+   "text",
+   "text/css"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Indent",
+   "Put each selector on its own line",
+   "Blank line between rules"
+  ]
+ },
+ {
+  "id": "css-minifier",
+  "name": "CSS Minifier",
+  "category": "developer",
+  "alsoIn": [
+   "design"
+  ],
+  "description": "Shrink CSS by removing comments and whitespace, leaving strings alone.",
+  "keywords": [
+   "css",
+   "minify",
+   "compress",
+   "shrink",
+   "minifier",
+   "optimize"
+  ],
+  "takes": [
+   "text",
+   "text/css"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Keep /*! license */ comments"
+  ]
+ },
+ {
+  "id": "jwt-signer",
+  "name": "JWT Generator / Signer",
+  "category": "developer",
+  "alsoIn": [
+   "security"
+  ],
+  "description": "Sign a JSON payload into a JWT with HS256, HS384, HS512, RS256 or ES256.",
+  "keywords": [
+   "jwt",
+   "sign",
+   "token",
+   "generate",
+   "hs256",
+   "rs256",
+   "es256",
+   "bearer"
+  ],
+  "takes": [
+   "text",
+   "application/json"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Algorithm",
+   "Secret, or private key in PEM (PKCS#8)",
+   "Add issued-at (iat) now",
+   "Expire after this many minutes (0 = never)",
+   "Key ID (kid), optional"
+  ]
+ },
+ {
+  "id": "subnet-cidr-calculator",
+  "name": "Subnet / CIDR Calculator",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Network, broadcast, host range and mask for an IPv4 address with a prefix.",
+  "keywords": [
+   "subnet",
+   "cidr",
+   "netmask",
+   "broadcast",
+   "ip",
+   "network",
+   "hosts"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "subnet-splitter",
+  "name": "Subnet Splitter",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Divide an IPv4 network into equal smaller subnets.",
+  "keywords": [
+   "subnet",
+   "split",
+   "divide",
+   "cidr",
+   "vlsm",
+   "network"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Split into this many subnets (power of 2)",
+   "Or use this prefix length instead (0 = off)"
+  ]
+ },
+ {
+  "id": "ip-range-to-cidr",
+  "name": "IP Range to CIDR",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Turn a start and end IP address into the smallest list of CIDR blocks.",
+  "keywords": [
+   "ip",
+   "range",
+   "cidr",
+   "convert",
+   "subnet",
+   "ipv6"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "ipv6-calculator",
+  "name": "IPv6 Calculator",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Compress, expand and analyse an IPv6 address or prefix.",
+  "keywords": [
+   "ipv6",
+   "compress",
+   "expand",
+   "prefix",
+   "address",
+   "network"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "ip-address-converter",
+  "name": "IP Address Converter",
+  "category": "developer",
+  "alsoIn": [],
+  "description": "Show an IPv4 address as integer, hex, binary and IPv4-mapped IPv6.",
+  "keywords": [
+   "ip",
+   "ipv4",
+   "integer",
+   "hex",
+   "binary",
+   "mapped",
+   "convert"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "code-to-image",
+  "name": "Code to Image",
+  "category": "developer",
+  "alsoIn": [
+   "text",
+   "design",
+   "social"
+  ],
+  "description": "Turn a code snippet into a coloured screenshot you can share.",
+  "keywords": [
+   "code",
+   "screenshot",
+   "snippet",
+   "syntax",
+   "highlight",
+   "carbon",
+   "image"
+  ],
+  "takes": [
+   "text"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Language",
+   "Theme",
+   "Text size",
+   "Space around the window",
+   "Show line numbers",
+   "Show window title bar",
+   "Background colour"
+  ]
+ },
+ {
+  "id": "csv-studio",
+  "name": "CSV Studio",
+  "category": "data",
+  "alsoIn": [],
+  "description": "Profile, clean, sort, filter and export a CSV file in one pass.",
+  "keywords": [
+   "csv",
+   "clean",
+   "profile",
+   "dedupe",
+   "sort",
+   "filter",
+   "spreadsheet"
+  ],
+  "takes": [
+   "text",
+   "text/csv",
+   "text/tab-separated-values",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Delimiter in your data",
+   "Trim spaces around values",
+   "Remove empty rows",
+   "Remove duplicate rows",
+   "Sort by column (leave blank for none)",
+   "Sort high to low",
+   "Keep only rows where (one condition per line)"
+  ]
+ },
+ {
+  "id": "json-studio",
+  "name": "JSON Studio",
+  "category": "data",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Validate JSON, then format it, summarise its structure or convert it to CSV or YAML.",
+  "keywords": [
+   "json",
+   "format",
+   "validate",
+   "summary",
+   "structure",
+   "convert",
+   "yaml",
+   "csv"
+  ],
+  "takes": [
+   "text",
+   "application/json",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "What to do",
+   "Indentation"
+  ]
+ },
+ {
+  "id": "csv-analyzer",
+  "name": "CSV Analyzer",
+  "category": "data",
+  "alsoIn": [],
+  "description": "Column types, statistics, common values and outliers for a CSV.",
+  "keywords": [
+   "csv",
+   "analyze",
+   "profile",
+   "statistics",
+   "outliers",
+   "distribution",
+   "column types"
+  ],
+  "takes": [
+   "text",
+   "text/csv",
+   "text/tab-separated-values",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Delimiter in your data"
+  ]
+ },
+ {
+  "id": "csv-cleaner",
+  "name": "CSV Cleaner",
+  "category": "data",
+  "alsoIn": [],
+  "description": "Trim, remove duplicates, rename, split and drop empty columns.",
+  "keywords": [
+   "csv",
+   "clean",
+   "trim",
+   "dedupe",
+   "rename columns",
+   "split column",
+   "empty columns"
+  ],
+  "takes": [
+   "text",
+   "text/csv",
+   "text/tab-separated-values",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Delimiter in your data",
+   "Trim spaces around values",
+   "Remove duplicate rows",
+   "Remove empty rows",
+   "Remove columns with no data",
+   "Rename columns (old=new, one per line)",
+   "Split this column (leave blank for none)",
+   "Split on"
+  ]
+ },
+ {
+  "id": "csv-charts",
+  "name": "CSV Charts",
+  "category": "data",
+  "alsoIn": [],
+  "description": "Turn CSV columns into a bar, line, histogram, scatter or pie chart (SVG).",
+  "keywords": [
+   "chart",
+   "graph",
+   "svg",
+   "bar chart",
+   "pie chart",
+   "histogram",
+   "scatter",
+   "line chart",
+   "csv"
+  ],
+  "takes": [
+   "text",
+   "text/csv",
+   "text/tab-separated-values",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Delimiter in your data",
+   "Chart type",
+   "Label column (X axis); blank = first column",
+   "Value column (Y axis); blank = second column",
+   "Chart title",
+   "Histogram bins"
+  ]
+ },
+ {
+  "id": "duplicate-row-finder",
+  "name": "Duplicate Row Finder",
+  "category": "data",
+  "alsoIn": [],
+  "description": "Count exact duplicate rows in a CSV and optionally remove them.",
+  "keywords": [
+   "duplicate",
+   "dedupe",
+   "csv",
+   "repeated rows",
+   "unique rows"
+  ],
+  "takes": [
+   "text",
+   "text/csv",
+   "text/tab-separated-values",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Delimiter in your data",
+   "What to do",
+   "Treat upper and lower case as the same"
+  ]
+ },
+ {
+  "id": "missing-value-analyzer",
+  "name": "Missing Value Analyzer",
+  "category": "data",
+  "alsoIn": [],
+  "description": "Count empty cells in every column of a CSV.",
+  "keywords": [
+   "missing",
+   "empty cells",
+   "null",
+   "blank",
+   "csv",
+   "data quality"
+  ],
+  "takes": [
+   "text",
+   "text/csv",
+   "text/tab-separated-values",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Delimiter in your data",
+   "Also count NA, N/A, null, NaN and - as missing"
+  ]
+ },
+ {
+  "id": "column-splitter",
+  "name": "Column Splitter",
+  "category": "data",
+  "alsoIn": [],
+  "description": "Split one CSV column into several by a delimiter.",
+  "keywords": [
+   "split column",
+   "csv",
+   "separate",
+   "full name",
+   "delimiter",
+   "text to columns"
+  ],
+  "takes": [
+   "text",
+   "text/csv",
+   "text/tab-separated-values",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Delimiter in your data",
+   "Column to split",
+   "Split wherever this appears",
+   "Maximum parts (0 = no limit)",
+   "Keep the original column"
+  ]
+ },
+ {
+  "id": "column-merger",
+  "name": "Column Merger",
+  "category": "data",
+  "alsoIn": [],
+  "description": "Join two or more CSV columns into one with a separator.",
+  "keywords": [
+   "merge columns",
+   "join columns",
+   "concatenate",
+   "csv",
+   "combine"
+  ],
+  "takes": [
+   "text",
+   "text/csv",
+   "text/tab-separated-values",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Delimiter in your data",
+   "Columns to join, in order (names or numbers, comma separated)",
+   "Put this between values",
+   "Name of the new column",
+   "Keep the original columns"
+  ]
+ },
+ {
+  "id": "sort-filter-data",
+  "name": "Sort & Filter Data",
+  "category": "data",
+  "alsoIn": [],
+  "description": "Sort a CSV by a column and keep only rows that match conditions.",
+  "keywords": [
+   "sort",
+   "filter",
+   "csv",
+   "rows",
+   "where",
+   "order by",
+   "spreadsheet"
+  ],
+  "takes": [
+   "text",
+   "text/csv",
+   "text/tab-separated-values",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Delimiter in your data",
+   "Sort by column (blank = keep order)",
+   "Sort high to low",
+   "Keep only rows where (one condition per line)",
+   "Keep at most this many rows (0 = all)"
+  ]
+ },
+ {
+  "id": "json-validator",
+  "name": "JSON Validator",
+  "category": "data",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Check JSON and report the exact line and column of any syntax error.",
+  "keywords": [
+   "json",
+   "validate",
+   "syntax",
+   "error",
+   "lint",
+   "line number",
+   "check"
+  ],
+  "takes": [
+   "text",
+   "application/json",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "json-viewer",
+  "name": "JSON Viewer",
+  "category": "data",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Show JSON as an indented tree, easy to scan.",
+  "keywords": [
+   "json",
+   "tree",
+   "viewer",
+   "explore",
+   "structure",
+   "outline"
+  ],
+  "takes": [
+   "text",
+   "application/json",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Levels to show (0 = all)",
+   "Shorten long text after this many characters"
+  ]
+ },
+ {
+  "id": "json-schema-generator",
+  "name": "JSON Schema Generator",
+  "category": "data",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Infer a JSON Schema from a sample JSON document.",
+  "keywords": [
+   "json schema",
+   "infer",
+   "generate",
+   "validation",
+   "sample",
+   "draft-07"
+  ],
+  "takes": [
+   "text",
+   "application/json",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Include the $schema line",
+   "Indentation"
+  ]
+ },
+ {
+  "id": "json-diff",
+  "name": "JSON Diff",
+  "category": "data",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Compare two JSON documents and list what was added, removed or changed.",
+  "keywords": [
+   "json",
+   "diff",
+   "compare",
+   "difference",
+   "changes",
+   "key order"
+  ],
+  "takes": [
+   "text",
+   "application/json",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "tsv-to-csv",
+  "name": "TSV to CSV",
+  "category": "data",
+  "alsoIn": [],
+  "description": "Convert tab-separated values to comma-separated, quoting where needed.",
+  "keywords": [
+   "tsv",
+   "tab separated",
+   "csv",
+   "convert",
+   "spreadsheet"
+  ],
+  "takes": [
+   "text",
+   "text/csv",
+   "text/tab-separated-values",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "csv-to-tsv",
+  "name": "CSV to TSV",
+  "category": "data",
+  "alsoIn": [],
+  "description": "Convert comma-separated values to tab-separated.",
+  "keywords": [
+   "csv",
+   "tsv",
+   "tab separated",
+   "convert",
+   "spreadsheet"
+  ],
+  "takes": [
+   "text",
+   "text/csv",
+   "text/tab-separated-values",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Delimiter in your data"
+  ]
+ },
+ {
+  "id": "csv-delimiter-converter",
+  "name": "CSV Delimiter Converter",
+  "category": "data",
+  "alsoIn": [],
+  "description": "Change a CSV between comma, semicolon, tab or pipe separators.",
+  "keywords": [
+   "delimiter",
+   "separator",
+   "semicolon",
+   "csv",
+   "tab",
+   "pipe",
+   "convert"
+  ],
+  "takes": [
+   "text",
+   "text/csv",
+   "text/tab-separated-values",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Delimiter in your data",
+   "Delimiter to write"
+  ]
+ },
+ {
+  "id": "csv-validator",
+  "name": "CSV Validator",
+  "category": "data",
+  "alsoIn": [],
+  "description": "Check a CSV for ragged rows, duplicate headers and parse errors.",
+  "keywords": [
+   "csv",
+   "validate",
+   "check",
+   "ragged",
+   "duplicate headers",
+   "malformed",
+   "lint"
+  ],
+  "takes": [
+   "text",
+   "text/csv",
+   "text/tab-separated-values",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Delimiter in your data"
+  ]
+ },
+ {
+  "id": "csv-formatter",
+  "name": "CSV Formatter",
+  "category": "data",
+  "alsoIn": [],
+  "description": "Tidy a CSV: consistent quoting, trimmed values and line endings.",
+  "keywords": [
+   "csv",
+   "format",
+   "normalize",
+   "quotes",
+   "line endings",
+   "crlf",
+   "tidy"
+  ],
+  "takes": [
+   "text",
+   "text/csv",
+   "text/tab-separated-values",
+   "text/plain"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Delimiter in your data",
+   "Trim spaces around values",
+   "Quoting",
+   "Line endings"
+  ]
+ },
+ {
+  "id": "statistics-calculator",
+  "name": "Statistics Calculator",
+  "category": "data",
+  "alsoIn": [
+   "utilities",
+   "text"
+  ],
+  "description": "Mean, median, mode, standard deviation, percentiles and outliers for a list of numbers.",
+  "keywords": [
+   "statistics",
+   "mean",
+   "median",
+   "mode",
+   "average",
+   "stdev",
+   "outliers",
+   "percentile"
+  ],
+  "takes": [
+   "text",
+   "text/plain",
+   "text/csv"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "standard-deviation-calculator",
+  "name": "Standard Deviation Calculator",
+  "category": "data",
+  "alsoIn": [
+   "utilities"
+  ],
+  "description": "Sample and population standard deviation and variance of a list of numbers.",
+  "keywords": [
+   "standard deviation",
+   "variance",
+   "sample",
+   "population",
+   "stdev",
+   "spread"
+  ],
+  "takes": [
+   "text",
+   "text/plain",
+   "text/csv"
+  ],
+  "needsBrowser": false,
+  "options": []
+ },
+ {
+  "id": "percentile-calculator",
+  "name": "Percentile Calculator",
+  "category": "data",
+  "alsoIn": [
+   "utilities"
+  ],
+  "description": "Quartiles, IQR and any percentiles (P10 to P99) of a list of numbers.",
+  "keywords": [
+   "percentile",
+   "quartile",
+   "iqr",
+   "median",
+   "p90",
+   "p95",
+   "p99"
+  ],
+  "takes": [
+   "text",
+   "text/plain",
+   "text/csv"
+  ],
+  "needsBrowser": false,
+  "options": [
+   "Percentiles to find (comma separated)"
+  ]
+ }
+]

@@ -1,0 +1,1001 @@
+[
+ {
+  "id": "gamma-correction",
+  "name": "Gamma Correction",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Brighten or darken the midtones without clipping highlights.",
+  "keywords": [
+   "gamma",
+   "midtones",
+   "brighten",
+   "darken",
+   "levels",
+   "exposure"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Gamma (above 1 brightens, below 1 darkens)",
+   "Save as"
+  ]
+ },
+ {
+  "id": "hue-shift",
+  "name": "Hue Shift",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Rotate every colour around the colour wheel.",
+  "keywords": [
+   "hue",
+   "rotate colors",
+   "color shift",
+   "recolor",
+   "color wheel",
+   "psychedelic"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Rotate by (degrees, -180 to 180)",
+   "Save as"
+  ]
+ },
+ {
+  "id": "solarize-image",
+  "name": "Solarize",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Invert only the brighter tones for a darkroom-accident look.",
+  "keywords": [
+   "solarize",
+   "partial invert",
+   "darkroom",
+   "sabattier",
+   "surreal"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Cutoff (0–255)",
+   "Save as"
+  ]
+ },
+ {
+  "id": "color-blindness-check-image",
+  "name": "Color Blindness Check (Image)",
+  "category": "images",
+  "alsoIn": [
+   "design"
+  ],
+  "description": "See an image side by side as it appears with each type of colour blindness.",
+  "keywords": [
+   "color blindness",
+   "colour blind",
+   "protanopia",
+   "deuteranopia",
+   "tritanopia",
+   "achromatopsia",
+   "accessibility"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Size of each preview (px)"
+  ]
+ },
+ {
+  "id": "color-blindness-simulator",
+  "name": "Color Blindness Simulator",
+  "category": "images",
+  "alsoIn": [
+   "design"
+  ],
+  "description": "Simulate one type of colour blindness on images, or on a pasted list of HEX colours.",
+  "keywords": [
+   "color blindness simulator",
+   "colour vision",
+   "protanopia",
+   "deuteranopia",
+   "tritanopia",
+   "palette check",
+   "accessibility"
+  ],
+  "takes": [
+   "text",
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Type of colour blindness",
+   "Save as"
+  ]
+ },
+ {
+  "id": "rotate-flip-crop-batch",
+  "name": "Rotate, Flip & Crop (Batch)",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Rotate, mirror and crop to a ratio, one image or hundreds, as a ZIP.",
+  "keywords": [
+   "rotate",
+   "flip",
+   "crop",
+   "batch",
+   "bulk",
+   "ratio",
+   "mirror"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp",
+   "image/avif"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Rotate",
+   "Mirror left to right",
+   "Mirror top to bottom",
+   "Crop to ratio",
+   "Keep which part",
+   "Put several results in one ZIP"
+  ]
+ },
+ {
+  "id": "image-flipper",
+  "name": "Image Flipper",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Mirror pictures left to right or top to bottom.",
+  "keywords": [
+   "flip",
+   "mirror",
+   "reverse",
+   "horizontal",
+   "vertical"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp",
+   "image/avif"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Flip",
+   "Put several results in one ZIP"
+  ]
+ },
+ {
+  "id": "batch-rotate",
+  "name": "Batch Rotate",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Rotate or mirror many images at once and download a ZIP.",
+  "keywords": [
+   "rotate",
+   "batch",
+   "bulk",
+   "turn",
+   "sideways",
+   "orientation"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp",
+   "image/avif"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Rotate",
+   "Mirror left to right",
+   "Mirror top to bottom",
+   "Put several results in one ZIP"
+  ]
+ },
+ {
+  "id": "batch-crop-to-ratio",
+  "name": "Batch Crop to Ratio",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Crop many images to 1:1, 4:5, 16:9 and more, as a ZIP.",
+  "keywords": [
+   "crop",
+   "ratio",
+   "square",
+   "16:9",
+   "batch",
+   "instagram",
+   "aspect"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp",
+   "image/avif"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Crop to",
+   "Custom ratio",
+   "Keep which part",
+   "Put several results in one ZIP"
+  ]
+ },
+ {
+  "id": "add-border-frame",
+  "name": "Add Border & Frame",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Add a border, padding, rounded corners, a shadow and a background colour.",
+  "keywords": [
+   "border",
+   "frame",
+   "padding",
+   "shadow",
+   "outline",
+   "margin",
+   "background"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp",
+   "image/avif"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Border width (px)",
+   "Border colour",
+   "Space between photo and border (px)",
+   "Space colour",
+   "Rounded corners (px)",
+   "Shadow size (px, 0 = none)",
+   "Outside colour (use transparent for none)",
+   "Put several results in one ZIP"
+  ]
+ },
+ {
+  "id": "rounded-corners",
+  "name": "Rounded Corners",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Round the corners of a picture and save it as a transparent PNG.",
+  "keywords": [
+   "round",
+   "corners",
+   "radius",
+   "rounded",
+   "transparent",
+   "png"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp",
+   "image/avif"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Corner size",
+   "Measured in",
+   "Put several results in one ZIP"
+  ]
+ },
+ {
+  "id": "circle-crop",
+  "name": "Circle Crop",
+  "category": "images",
+  "alsoIn": [
+   "social"
+  ],
+  "description": "Crop a picture into a circle for avatars, as a transparent PNG.",
+  "keywords": [
+   "circle",
+   "round",
+   "avatar",
+   "profile",
+   "crop",
+   "picture"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp",
+   "image/avif"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Size (px, 0 = largest possible)",
+   "Put several results in one ZIP"
+  ]
+ },
+ {
+  "id": "stitch-screenshots-vertical",
+  "name": "Stitch Screenshots (Vertical)",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Join screenshots top to bottom into one long image.",
+  "keywords": [
+   "stitch",
+   "join",
+   "combine",
+   "screenshots",
+   "long",
+   "scrolling",
+   "vertical"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp",
+   "image/avif"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Space between images (px)",
+   "Background colour",
+   "Make all the same width",
+   "Line up"
+  ]
+ },
+ {
+  "id": "stitch-images-side-by-side",
+  "name": "Stitch Images (Side by Side)",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Join images left to right into one wide picture.",
+  "keywords": [
+   "stitch",
+   "join",
+   "combine",
+   "side by side",
+   "horizontal",
+   "collage"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp",
+   "image/avif"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Space between images (px)",
+   "Background colour",
+   "Make all the same height",
+   "Line up"
+  ]
+ },
+ {
+  "id": "jpg-to-png",
+  "name": "JPG to PNG",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Convert JPG images to PNG, one or many.",
+  "keywords": [
+   "jpg",
+   "jpeg",
+   "png",
+   "convert",
+   "converter"
+  ],
+  "takes": [
+   "image/jpeg"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Put several results in one ZIP"
+  ]
+ },
+ {
+  "id": "png-to-jpg",
+  "name": "PNG to JPG",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Convert PNG images to JPG, one or many.",
+  "keywords": [
+   "png",
+   "jpg",
+   "jpeg",
+   "convert",
+   "converter"
+  ],
+  "takes": [
+   "image/png"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Quality for JPG and WebP (1–100)",
+   "Colour behind transparent areas",
+   "Put several results in one ZIP"
+  ]
+ },
+ {
+  "id": "jpg-to-webp",
+  "name": "JPG to WebP",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Convert JPG images to WEBP, one or many.",
+  "keywords": [
+   "jpg",
+   "jpeg",
+   "webp",
+   "convert",
+   "converter"
+  ],
+  "takes": [
+   "image/jpeg"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Quality for JPG and WebP (1–100)",
+   "Put several results in one ZIP"
+  ]
+ },
+ {
+  "id": "png-to-webp",
+  "name": "PNG to WebP",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Convert PNG images to WEBP, one or many.",
+  "keywords": [
+   "png",
+   "webp",
+   "convert",
+   "converter"
+  ],
+  "takes": [
+   "image/png"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Quality for JPG and WebP (1–100)",
+   "Put several results in one ZIP"
+  ]
+ },
+ {
+  "id": "webp-to-jpg",
+  "name": "WebP to JPG",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Convert WebP images to JPG, one or many.",
+  "keywords": [
+   "webp",
+   "jpg",
+   "jpeg",
+   "convert",
+   "converter"
+  ],
+  "takes": [
+   "image/webp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Quality for JPG and WebP (1–100)",
+   "Colour behind transparent areas",
+   "Put several results in one ZIP"
+  ]
+ },
+ {
+  "id": "webp-to-png",
+  "name": "WebP to PNG",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Convert WebP images to PNG, one or many.",
+  "keywords": [
+   "webp",
+   "png",
+   "convert",
+   "converter"
+  ],
+  "takes": [
+   "image/webp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Put several results in one ZIP"
+  ]
+ },
+ {
+  "id": "avif-to-jpg",
+  "name": "AVIF to JPG",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Convert AVIF images to JPG, one or many. Needs a browser that reads AVIF.",
+  "keywords": [
+   "avif",
+   "jpg",
+   "jpeg",
+   "convert",
+   "converter"
+  ],
+  "takes": [
+   "image/avif"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Quality for JPG and WebP (1–100)",
+   "Colour behind transparent areas",
+   "Put several results in one ZIP"
+  ]
+ },
+ {
+  "id": "avif-to-png",
+  "name": "AVIF to PNG",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Convert AVIF images to PNG, one or many. Needs a browser that reads AVIF.",
+  "keywords": [
+   "avif",
+   "png",
+   "convert",
+   "converter"
+  ],
+  "takes": [
+   "image/avif"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Put several results in one ZIP"
+  ]
+ },
+ {
+  "id": "bmp-to-png",
+  "name": "BMP to PNG",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Convert BMP images to PNG, one or many.",
+  "keywords": [
+   "bmp",
+   "bitmap",
+   "png",
+   "convert",
+   "converter"
+  ],
+  "takes": [
+   "image/bmp"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Put several results in one ZIP"
+  ]
+ },
+ {
+  "id": "gif-to-png",
+  "name": "GIF to PNG",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Convert GIF images to PNG, one or many. Uses the first frame.",
+  "keywords": [
+   "gif",
+   "png",
+   "first frame",
+   "convert",
+   "converter"
+  ],
+  "takes": [
+   "image/gif"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Put several results in one ZIP"
+  ]
+ },
+ {
+  "id": "gif-maker",
+  "name": "GIF Maker",
+  "category": "images",
+  "alsoIn": [
+   "media"
+  ],
+  "description": "Make an animated GIF from a series of images, in the order you add them.",
+  "keywords": [
+   "gif",
+   "animation",
+   "animated",
+   "frames",
+   "slideshow",
+   "make gif"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp",
+   "image/avif"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Time per frame (milliseconds)",
+   "Width (px, 0 = first image's width)",
+   "Repeats (0 = forever)"
+  ]
+ },
+ {
+  "id": "favicon-generator",
+  "name": "Favicon Generator",
+  "category": "images",
+  "alsoIn": [
+   "developer",
+   "design"
+  ],
+  "description": "Make favicon.ico, PNG favicons, Apple touch and web app icons from a logo or letter.",
+  "keywords": [
+   "favicon",
+   "ico",
+   "apple touch icon",
+   "pwa",
+   "manifest",
+   "site icon",
+   "android chrome"
+  ],
+  "takes": [
+   "text",
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp",
+   "image/avif",
+   "image/svg+xml"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Space around the logo (%)",
+   "Site or app name",
+   "Theme colour",
+   "Colour behind transparent areas on the Apple icon",
+   "Shape",
+   "Background colour",
+   "Letter colour",
+   "Font"
+  ]
+ },
+ {
+  "id": "image-to-ico",
+  "name": "Image to ICO",
+  "category": "images",
+  "alsoIn": [
+   "design",
+   "developer"
+  ],
+  "description": "Turn a PNG, JPG or SVG into a multi-size .ico icon file.",
+  "keywords": [
+   "ico",
+   "icon",
+   "favicon",
+   "windows icon",
+   "png to ico",
+   "svg to ico"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp",
+   "image/avif",
+   "image/svg+xml"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Sizes in pixels (up to 256), separated by commas"
+  ]
+ },
+ {
+  "id": "app-icon-generator",
+  "name": "App Icon Generator",
+  "category": "images",
+  "alsoIn": [
+   "developer"
+  ],
+  "description": "Make every iOS and Android launcher icon size from one image, as a ZIP.",
+  "keywords": [
+   "app icon",
+   "ios",
+   "android",
+   "launcher",
+   "appiconset",
+   "mipmap",
+   "icon sizes",
+   "xcode"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp",
+   "image/avif",
+   "image/svg+xml"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "iOS icon background (iOS icons can't be transparent)"
+  ]
+ },
+ {
+  "id": "remove-solid-background",
+  "name": "Remove Solid Background",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Make a plain background transparent by flooding in from the edges.",
+  "keywords": [
+   "remove background",
+   "transparent",
+   "solid",
+   "flood fill",
+   "cutout",
+   "png",
+   "magic wand"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp",
+   "image/avif"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "How different a colour can be and still go (0–100)",
+   "Background colour (leave empty to detect it)",
+   "Soften the cut-out edge",
+   "Put several results in one ZIP"
+  ]
+ },
+ {
+  "id": "remove-white-background",
+  "name": "Remove White Background",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Turn white pixels transparent everywhere, including inside letters.",
+  "keywords": [
+   "white background",
+   "transparent",
+   "remove white",
+   "logo",
+   "png",
+   "white to transparent"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp",
+   "image/avif"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "How close to white counts as white (0–100)",
+   "Edge softness (0–100)",
+   "Put several results in one ZIP"
+  ]
+ },
+ {
+  "id": "signature-extractor",
+  "name": "Signature Extractor",
+  "category": "images",
+  "alsoIn": [
+   "business"
+  ],
+  "description": "Lift a handwritten signature from a photo of paper into a transparent PNG.",
+  "keywords": [
+   "signature",
+   "sign",
+   "handwriting",
+   "transparent",
+   "scan",
+   "ink",
+   "png"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp",
+   "image/avif"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Ink colour",
+   "Sensitivity (higher keeps fainter strokes)",
+   "Trim to the signature",
+   "Put several results in one ZIP"
+  ]
+ },
+ {
+  "id": "green-screen-remover",
+  "name": "Green Screen Remover",
+  "category": "images",
+  "alsoIn": [],
+  "description": "Key out a green or blue screen and reduce colour spill on the edges.",
+  "keywords": [
+   "green screen",
+   "chroma key",
+   "blue screen",
+   "remove background",
+   "transparent",
+   "spill"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp",
+   "image/avif"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Screen colour",
+   "Tolerance (0–100)",
+   "Edge softness (0–100)",
+   "Spill removal (0–100)",
+   "Put several results in one ZIP"
+  ]
+ },
+ {
+  "id": "meme-generator",
+  "name": "Meme Generator",
+  "category": "images",
+  "alsoIn": [
+   "social"
+  ],
+  "description": "Add top and bottom text to a picture in classic meme style.",
+  "keywords": [
+   "meme",
+   "caption",
+   "top text",
+   "bottom text",
+   "impact",
+   "funny"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp",
+   "image/avif"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Top text",
+   "Bottom text",
+   "ALL CAPS",
+   "Text colour",
+   "Outline colour",
+   "Font",
+   "Put several results in one ZIP"
+  ]
+ },
+ {
+  "id": "add-caption-to-image",
+  "name": "Add Caption to Image",
+  "category": "images",
+  "alsoIn": [
+   "social"
+  ],
+  "description": "Add a caption bar with your text above or below a picture.",
+  "keywords": [
+   "caption",
+   "text bar",
+   "subtitle",
+   "label",
+   "add text",
+   "banner"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp",
+   "image/avif"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Caption",
+   "Place the bar",
+   "Text size (% of image width)",
+   "Bar colour",
+   "Text colour",
+   "Text position",
+   "Font",
+   "Put several results in one ZIP"
+  ]
+ },
+ {
+  "id": "add-text-to-image",
+  "name": "Add Text to Image",
+  "category": "images",
+  "alsoIn": [
+   "social"
+  ],
+  "description": "Write text on a picture with a font, colour, outline and position.",
+  "keywords": [
+   "text",
+   "watermark",
+   "write on image",
+   "overlay",
+   "font",
+   "outline",
+   "label"
+  ],
+  "takes": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/bmp",
+   "image/avif"
+  ],
+  "needsBrowser": true,
+  "options": [
+   "Text",
+   "Font",
+   "Text size (% of image width)",
+   "Bold",
+   "Text colour",
+   "Outline colour (empty for none)",
+   "Outline thickness (% of text size)",
+   "Position",
+   "Distance from the edge (% of width)",
+   "Put several results in one ZIP"
+  ]
+ }
+]
