@@ -23,7 +23,7 @@ OUT (roadmap, not advertised)
 
 ## Privacy rules
 - Every tool declares `processing: "local" | "network"`. Beta ships **no** network tools. UI says "Runs on this device" only for local tools.
-- No analytics in beta. No file contents stored. Recent/favorites hold ids and names.
+- Analytics: only cookie-free page-view counts on the website (Umami); none in the desktop app. No file contents stored. Recent/favorites hold ids and names.
 - Never claim zero-risk: parsing untrusted files can fail; we cap input sizes and surface errors.
 
 ## Quality bar

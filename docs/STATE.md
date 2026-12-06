@@ -47,6 +47,7 @@ Critical path: T-02 → T-05 → T-06/T-07 → T-08 → T-09. T-03 and T-04 are 
 - 2026-12-05: One `@gizmobit/tools` package instead of per-category packages (less overhead; folders per category).
 - 2026-12-05: Next.js static export so the same build is the web site and the Tauri frontend.
 - 2026-12-05: Beta ships no network tools and no analytics.
+- 2026-12-06: The website (not the desktop app, not localhost) counts page views with Umami Cloud: cookie-free, no file data. Disclosed in the footer. `_headers` CSP allows cloud.umami.is (script) and gateway.umami.is (beacon) only. Turn off with `NEXT_PUBLIC_UMAMI_ID=""`.
 - 2026-12-05: Windows/Linux binaries only via CI; not buildable on this Mac.
 
 - 2026-12-06: Desktop auto-update. Major version bump asks the user; minor/patch install silently only while the Flick window is hidden, then restart. Check runs in Rust (`updater.rs`) 20 s after start and every 30 min, release builds only. Endpoint `releases/latest/download/latest.json`.

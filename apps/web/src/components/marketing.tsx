@@ -72,7 +72,7 @@ export function SiteFooter() {
         <div className="lf-col"><h4>tools</h4>{cats.map((c) => <Link key={c} href={`/c/${c}/`}>{CATEGORY_META[c].name.toLowerCase()}</Link>)}</div>
         <div className="lf-col"><h4>project</h4><Link href={repo} target="_blank" rel="noopener noreferrer">star on github</Link><Link href={BRAND.support} target="_blank" rel="noopener noreferrer">buy me a coffee</Link><span>MIT licensed</span><Link href="/#privacy">privacy</Link><Link href="/settings/">settings</Link></div>
       </div>
-      <p className="lf-fine">MIT licensed. Files you open are processed on your device and never uploaded.</p>
+      <p className="lf-fine">MIT licensed. Files you open are processed on your device and never uploaded. The website counts page views with Umami: no cookies, no file data.</p>
     </footer>
   );
 }
