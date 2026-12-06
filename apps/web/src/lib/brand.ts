@@ -3,12 +3,12 @@ export const BRAND = {
   name: "Flick",
   lower: "flick",
   tagline: "Flick a file, pick a move.",
-  /** Canonical site origin; set NEXT_PUBLIC_SITE_URL at deploy time. */
+  /** Canonical site origin (override with NEXT_PUBLIC_SITE_URL, e.g. for a preview deploy). */
   /** Umami Cloud page-view stats (cookie-free, web only). Set NEXT_PUBLIC_UMAMI_ID to "" to turn off. */
   umami: { src: "https://cloud.umami.is/script.js", id: process.env.NEXT_PUBLIC_UMAMI_ID ?? "3ff896fe-a5a2-4201-867d-e65d5748067a" },
   /** Support link shown in the site footer. */
   support: "https://buymeacoffee.com/proxyy",
   /** Source repository. Override with NEXT_PUBLIC_REPO_URL. */
   repo: process.env.NEXT_PUBLIC_REPO_URL ?? "https://github.com/Proxyy587/flick",
-  site: process.env.NEXT_PUBLIC_SITE_URL ?? "https://flick.example",
+  site: process.env.NEXT_PUBLIC_SITE_URL ?? "https://useflick.site",
 } as const;

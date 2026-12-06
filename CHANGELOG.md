@@ -1,5 +1,7 @@
 # Changelog
 ## [Unreleased]
+### Changed (domain)
+- The site's real origin is `https://useflick.site` (default in `BRAND.site`). Canonicals, sitemap, robots, `llms.txt`, Open Graph and JSON-LD now use it instead of the `flick.example` placeholder; `security.txt` gets a `Canonical` line. `NEXT_PUBLIC_SITE_URL` still overrides it (preview deploys). The "not set" build warning is gone. SEO checklist updated.
 ### Added (analytics)
 - Umami Cloud page-view stats on the website. Cookie-free, honours Do Not Track, no file data, never loaded in the desktop app or on localhost, and disclosed in the footer. The CSP in `public/_headers` allows only cloud.umami.is (script) and gateway.umami.is (beacon). `BRAND.umami`; set `NEXT_PUBLIC_UMAMI_ID=""` to disable.
 ### Added (support link)

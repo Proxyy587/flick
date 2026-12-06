@@ -23,7 +23,7 @@ Presets reach the tool through the optional `preset`, `heading` and `blurb` prop
 heic-to-jpg (no HEIC decoding), compress-pdf (no PDF compression), compress-png (output would be WebP or JPEG, not PNG), pdf-to-word, ocr, image-to-pdf, a true PDF text/image editor (pdf-editor is an honest page organiser hub), mp3/mp4 tools (media category is empty).
 
 ## Environment
-Set `NEXT_PUBLIC_SITE_URL` at deploy time so canonicals, sitemap and Open Graph URLs use the real origin.
+The real origin is `https://useflick.site` (default in `lib/brand.ts`). Canonicals, sitemap, robots, `llms.txt` and Open Graph URLs all derive from it; set `NEXT_PUBLIC_SITE_URL` only to override it (for example a preview deploy).
 
 ## Technical set (all generated at build time)
 - Per page: unique title and description, canonical, Open Graph and Twitter cards, and JSON-LD: BreadcrumbList, SoftwareApplication, HowTo, FAQPage (tools); ItemList (categories); WebSite with SearchAction and Organization (home).
@@ -31,7 +31,7 @@ Set `NEXT_PUBLIC_SITE_URL` at deploy time so canonicals, sitemap and Open Graph 
 - Most-used tools are ordered first (`lib/popular.ts`), so the pages people search for most are the easiest to reach and the most linked internally. Every tool page links to related tools.
 
 ## Launch checklist (needs the owner)
-1. Buy the domain and set `NEXT_PUBLIC_SITE_URL` (for example `https://yourdomain.com`) before the production build. Until then URLs use the placeholder `https://flick.example`, and the build warns.
+1. The domain is `https://useflick.site`. Point DNS at the host and make sure the production build does not override `NEXT_PUBLIC_SITE_URL`.
 2. Add the site to Google Search Console and Bing Webmaster Tools. Set `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` and `NEXT_PUBLIC_BING_SITE_VERIFICATION` to the tokens they give, rebuild, then submit `/sitemap.xml`.
 3. Optionally ping IndexNow (Bing, Yandex) after each deploy.
 4. Regenerate `public/og.png` if the name changes. Watch Search Console for "Duplicate" or "Crawled, not indexed" and adjust the copy for the pages it names.

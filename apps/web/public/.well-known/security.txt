@@ -1,3 +1,4 @@
 Contact: https://github.com/Proxyy587/flick/security/advisories/new
 Preferred-Languages: en
 Policy: https://github.com/Proxyy587/flick/blob/main/SECURITY.md
+Canonical: https://useflick.site/.well-known/security.txt
