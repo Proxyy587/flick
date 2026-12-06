@@ -1,9 +1,28 @@
-name: Release (draft)
-# Runs only when a version tag is pushed. Creates a DRAFT release; a human reviews and publishes it.
+name: Release
+# Push to main with a NEW version number (apps/desktop/src-tauri/tauri.conf.json) and this builds, signs and publishes
+# a release for macOS, Windows and Linux, plus latest.json, which installed apps check to update themselves.
+# No version change = no release. A tag pushed by hand (v*) also works.
 on:
-  push: { tags: ["v*"] }
+  push:
+    branches: [main]
+    tags: ["v*"]
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      publish: ${{ steps.v.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          VER=$(node -p "require('./apps/desktop/src-tauri/tauri.conf.json').version")
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          if gh release view "v$VER" >/dev/null 2>&1; then echo "publish=false" >> "$GITHUB_OUTPUT"; else echo "publish=true" >> "$GITHUB_OUTPUT"; fi
   bundle:
+    needs: version
+    if: needs.version.outputs.publish == 'true'
     permissions: { contents: write }
     strategy:
       fail-fast: false
@@ -29,11 +48,15 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libgtk-3-dev
       - run: pnpm install --frozen-lockfile
       - uses: tauri-apps/tauri-action@v0
-        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           projectPath: apps/desktop
-          tagName: ${{ github.ref_name }}
-          releaseName: "Gizmobit ${{ github.ref_name }}"
-          releaseDraft: true
-          prerelease: true
+          tagName: v${{ needs.version.outputs.version }}
+          releaseName: "Flick v${{ needs.version.outputs.version }}"
+          releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: true
           args: ${{ matrix.args }}

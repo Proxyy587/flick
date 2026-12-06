@@ -76,7 +76,8 @@
       "nsis": {
         "installerHooks": "installer-hooks.nsh"
       }
-    }
+    },
+    "createUpdaterArtifacts": true
   },
   "plugins": {
     "deep-link": {
@@ -85,6 +86,12 @@
           "gizmobit"
         ]
       }
+    },
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDU4MjBBNTExRjJCOTIyNzUKUldSMUlybnlFYVVnV0hNMWVRc29NTnBTVFpyOFh5NEl1TkVwMmJnSEdOWHRnd1B6dnV5L2MyZTcK",
+      "endpoints": [
+        "https://github.com/Proxyy587/flick/releases/latest/download/latest.json"
+      ]
     }
   }
 }

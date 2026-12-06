@@ -1,5 +1,7 @@
 # Changelog
 ## [Unreleased]
+### Added (auto-update)
+- The desktop app updates itself from GitHub releases: major versions ask first, minor and patch install silently while the window is hidden. `scripts/bump-version.mjs` bumps the version; pushing it to main publishes signed releases for mac, Windows and Linux. See docs/DESKTOP.md.
 ### Fixed (release pass)
 - "Try an example" never showed on the website or the app: the generated tool list had no examples. It now does (514 tools), and a browser test runs the example of every canvas/audio tool.
 - SVG to PNG and every tool that reads an SVG, plus Browser Info, failed on the web because they ran in a worker that has no DOM. They now run on the main thread.

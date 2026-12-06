@@ -9,6 +9,7 @@ mod drag;
 mod haptics;
 #[cfg(target_os = "macos")]
 mod mac;
+mod updater;
 use tauri::{
     menu::{Menu, MenuItem},
     tray::TrayIconBuilder,
@@ -309,6 +310,7 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--background"])))
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(
@@ -418,6 +420,9 @@ pub fn run() {
                     let _ = h.emit_to("main", "self-test", std::env::var("GIZMOBIT_SELFTEST_FILE").ok());
                 });
             }
+
+            // Look for new versions in the background (release builds only).
+            if !cfg!(debug_assertions) && std::env::var("GIZMOBIT_NO_UPDATE").is_err() { updater::start(app.handle().clone()); }
 
             let show = MenuItem::with_id(app, "show", "Show Flick", true, None::<&str>)?;
             let quick = MenuItem::with_id(app, "launcher", "Quick launcher", true, None::<&str>)?;

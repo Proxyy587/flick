@@ -49,3 +49,13 @@ Verified (this Mac, `cargo check` and `cargo test`, 20 tests): `file://` / `text
 - Drag + Shift hardening: the release clean-up runs on its own thread after 450 ms and is skipped if a newer drag wheel appeared (generation counter), so the watcher never stalls and a fast second drag is not hidden.
 - Haptics: Tauri command `haptic(kind)` with `tick` (Alignment), `pick` (Generic), `success` (LevelChange) via `NSHapticFeedbackManager`; only trackpads respond. Windows and Linux have no OS haptics API for touchpads, so the command is a silent no-op (no sound). On the web `navigator.vibrate` is used where supported. The frontend (`apps/web/src/lib/haptics.ts`) honours the `hapticsStore` toggle and reduced motion. Not felt by hand here (no trackpad access in the build environment).
 - The app stays a normal Dock app (ActivationPolicy::Regular); closing the main window hides it to the tray/menu bar and the wheel keeps working.
+
+## Releasing and auto-update
+Installed apps check `https://github.com/Proxyy587/flick/releases/latest/download/latest.json` 20 seconds after start, then every 30 minutes (release builds only; set `GIZMOBIT_NO_UPDATE=1` to disable).
+- **Major** version up (1.x to 2.0): the app asks first ("Update now" / "Later").
+- **Minor / patch** (1.2 to 1.3, 1.2.3 to 1.2.4): installed without asking, only while the Flick window is hidden, then Flick restarts (the wheel is back in a few seconds).
+
+To ship: `node scripts/bump-version.mjs patch|minor|major`, commit, push to main. `.github/workflows/release.yml` sees the new version, builds mac (Apple silicon + Intel), Windows and Linux, signs the update files and publishes the release with `latest.json`. Same version again = no release.
+
+One-time setup: add the repo secrets `TAURI_SIGNING_PRIVATE_KEY` (contents of `~/.tauri/flick-updater.key` on the machine that generated it) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (empty). The matching public key is in `tauri.conf.json`. Lose the private key and existing installs can never update again, so back it up. Local signed builds: `TAURI_SIGNING_PRIVATE_KEY="$(cat ~/.tauri/flick-updater.key)" pnpm tauri build`.
+Apps built before this feature have no updater: those users must install once by hand. Not verified: a real update from one published version to the next, on any OS.
