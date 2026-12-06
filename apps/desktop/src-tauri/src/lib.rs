@@ -250,6 +250,16 @@ fn set_shortcut(app: AppHandle, shortcut: String) -> Result<String, String> {
     Ok(shortcut)
 }
 
+/// Opens the support page in the user's browser. The webview itself refuses to navigate to the internet (see `on_navigation`),
+/// so this is the one fixed URL the shell opens for it; nothing from the page can change the address.
+#[tauri::command]
+fn open_support() {
+    const URL: &str = "https://buymeacoffee.com/proxyy";
+    #[cfg(target_os = "macos")] let _ = std::process::Command::new("open").arg(URL).spawn();
+    #[cfg(target_os = "windows")] let _ = std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", URL]).spawn();
+    #[cfg(all(unix, not(target_os = "macos")))] let _ = std::process::Command::new("xdg-open").arg(URL).spawn();
+}
+
 /// macOS: open System Settings at Privacy > Accessibility (the frontend's "needs-permission" notice links here).
 #[tauri::command]
 fn open_permission_settings() {
@@ -320,7 +330,7 @@ pub fn run() {
                 })
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![hide_launcher, open_route, debug_report, files::take_pending, files::open_files, files::read_file, editor_layout, hide_editor, files::save_next_to, dock_expand, set_dock_enabled, install_context_actions, get_shortcut, set_shortcut, get_background, set_hide_dock, set_start_hidden, open_permission_settings, haptics::haptic])
+        .invoke_handler(tauri::generate_handler![hide_launcher, open_route, debug_report, files::take_pending, files::open_files, files::read_file, editor_layout, hide_editor, files::save_next_to, dock_expand, set_dock_enabled, install_context_actions, get_shortcut, set_shortcut, get_background, set_hide_dock, set_start_hidden, open_permission_settings, open_support, haptics::haptic])
         .on_menu_event(|app, event| match event.id.as_ref() {
             "close-main" => { if let Some(w) = app.get_webview_window("main") { let _ = w.hide(); } }
             "quit-all" => app.exit(0),

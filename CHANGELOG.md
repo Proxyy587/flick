@@ -1,7 +1,9 @@
 # Changelog
 ## [Unreleased]
 ### Added (support link)
-- A "buy me a coffee" link in the website footer (project column). The URL lives in `BRAND.support`.
+- A "buy me a coffee" link where people can see it: a button in the website nav (an icon on phones), a coffee button in the app sidebar, and the website footer. The URL lives in `BRAND.support`.
+- A quiet "Enjoying Flick?" card, shown rarely after real use: the first time after 4-7 successful runs, then every 12-25 runs, at most 3 times, never twice within 10 minutes, and never again once someone clicks the coffee button. Dismiss or ignore it and it goes away. Schedule is unit tested (`lib/support.ts`).
+- Desktop: new `open_support` command opens the support page in the browser. The webview still refuses to navigate to the internet; the shell opens one fixed URL. Reaches desktop users with the next release.
 ### Added (auto-update)
 - The desktop app updates itself from GitHub releases: major versions ask first, minor and patch install silently while the window is hidden. `scripts/bump-version.mjs` bumps the version; pushing it to main publishes signed releases for mac, Windows and Linux. See docs/DESKTOP.md.
 ### Fixed (release pass)

@@ -54,6 +54,7 @@ export function SiteNav({ current }: { current?: "download" | "tools" }) {
         <Link href="/download/" aria-current={current === "download" ? "page" : undefined}>download</Link>
         <Link href="/tools/" aria-current={current === "tools" ? "page" : undefined}>tools</Link>
         <Link href="/workflows/">workflows</Link>
+        <a href={BRAND.support} target="_blank" rel="noopener noreferrer" className="l-coffee" aria-label="Buy me a coffee"><PixelIcon name="coffee" size={16} /><span>buy me a coffee</span></a>
         <ThemeToggle />
         <Link href="/home/" className="l-pill-dark">open app</Link>
       </nav>

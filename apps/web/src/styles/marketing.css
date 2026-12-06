@@ -206,6 +206,8 @@ body > .seo-block { box-sizing: border-box; }
 .landing > .l-nav nav a { color: var(--l-ink); padding: 0; background: none; font-size: 16px; }
 .landing > .l-nav nav a:hover { opacity: 0.6; background: none; color: var(--l-ink); }
 .landing > .l-nav nav a[aria-current="page"] { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; }
+.landing > .l-nav nav a.l-coffee { display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; border-radius: 9999px; background: var(--l-inset); }
+.landing > .l-nav nav a.l-coffee:hover { opacity: 1; background: color-mix(in srgb, var(--l-inset) 86%, var(--l-ink)); }
 .landing > .l-nav nav a.l-pill-dark { background: var(--l-ink); color: var(--l-page); padding: 9px 18px; border-radius: 9999px; margin-left: -6px; } .landing > .l-nav nav a.l-pill-dark:hover { opacity: 0.85; color: var(--l-page); }
 .l-theme { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--l-line); border-radius: 50%; background: none; color: var(--l-ink); cursor: pointer; transition: background 150ms var(--e-out); } .l-theme:hover { background: var(--l-inset); }
 .l-skip { position: absolute; left: 20px; top: -60px; padding: 8px 14px; border-radius: 8px; background: var(--l-ink); color: var(--l-page); z-index: 60; } .l-skip:focus { top: 10px; }
@@ -244,7 +246,7 @@ body > .seo-block { box-sizing: border-box; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .landing { --l-blue-text: #7b97ff; } }
 
 @media (max-width: 900px) {
-  .landing > .l-nav nav { gap: 14px; } .landing > .l-nav nav a:not(.l-pill-dark):not([href="/download/"]) { display: none; }
+  .landing > .l-nav nav { gap: 14px; } .landing > .l-nav nav a:not(.l-pill-dark):not([href="/download/"]):not(.l-coffee) { display: none; } .landing > .l-nav nav a.l-coffee { padding: 10px; } .l-coffee span { display: none; }
   .l-stats { grid-template-columns: 1fr 1fr; } .l-stats li:nth-child(3) { border-left: 0; } .l-stats li:nth-child(n+3) { border-top: 1px solid var(--l-line); } .l-stats li { padding: 20px 16px; }
  
 }

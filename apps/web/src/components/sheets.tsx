@@ -9,6 +9,7 @@ import { motionAllowed } from "./pixel";
 import { getTool } from "@/lib/catalog";
 import { downloadOutput, downloadZip } from "@/lib/files";
 import { isCancel, runTool, type Run } from "@/lib/runner";
+import { RAN_EVENT } from "@/lib/support";
 import { formatBytes } from "@/lib/format";
 import { platform, desktop } from "@/lib/platform";
 import { errMsg, saveNextTo } from "@/lib/desktop";
@@ -35,7 +36,7 @@ function useToolRun(toolId: string) {
     // Tools that work on text get the file's contents as text; the rest get the files.
     const input = t?.accepts.text && files.length === 1 && textual(files[0]!) ? { text: new TextDecoder().decode(files[0]!.bytes.slice(0, 5_000_000)) } : { files };
     const r = runTool(toolId, input, options, (p) => mine === seq.current && setProg(p)); run.current = r;
-    try { const o = await r.promise; if (mine === seq.current) { setOut(o); setRunning(false); } return o; }
+    try { const o = await r.promise; if (mine === seq.current) { setOut(o); setRunning(false); window.dispatchEvent(new Event(RAN_EVENT)); } return o; }
     catch (e) { if (isCancel(e)) return null; if (mine === seq.current) { setErr((e as Error).message); setOut(null); setRunning(false); } return null; }
   }, [toolId]);
   useEffect(() => () => run.current?.cancel(), []);

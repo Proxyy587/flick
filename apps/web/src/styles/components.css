@@ -173,3 +173,16 @@ svg.flip { transform: scaleX(-1); }
 .launcher-root .palette-list { flex: 1; max-height: none; }
 
 .sidebar > * { flex-shrink: 0; }   /* a short window scrolls the sidebar instead of squashing the search box */
+
+/* ---------- support nudge (rare, dismissible; see lib/support.ts) ---------- */
+.nudge { position: fixed; z-index: 119; right: var(--s-4); bottom: var(--s-4); width: min(372px, calc(100vw - 32px)); display: flex; align-items: flex-start; gap: var(--s-3); padding: var(--s-4); border-radius: var(--r-5); background: var(--raised); color: var(--ink); box-shadow: var(--shadow-pop); animation: nudge-in var(--d-slower) var(--e-out); }
+.nudge-ico { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--r-3); background: var(--control); color: var(--ink); }
+.nudge-body { min-width: 0; flex: 1; }
+.nudge-body b { display: block; font-size: var(--t-md); font-weight: 500; }
+.nudge-body p { margin: 2px 0 0; font-size: var(--t-sm); line-height: 1.45; color: var(--ink-2); }
+.nudge-act { display: flex; gap: var(--s-2); margin-top: var(--s-3); }
+.nudge-x { flex: none; margin: -6px -6px 0 0; }
+.nudge ~ .toasts { bottom: calc(var(--s-4) + 168px); }
+@keyframes nudge-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .nudge { animation: none; } }
+:root[data-reduced-motion="true"] .nudge { animation: none; }

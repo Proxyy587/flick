@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { AppProvider, useApp } from "./app";
+import { openSupport } from "@/lib/support";
 import { Palette } from "./palette";
 import { PixelIcon } from "./pixel";
 import { Logo } from "./logo";
@@ -90,6 +91,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <div className="sidebar-foot">
             <div className="private"><i />Runs on this device</div>
             <Link className="icon-btn" href="/settings/" aria-label="Settings"><PixelIcon name="settings" /></Link>
+            <button className="icon-btn" aria-label="Buy me a coffee" title="Buy me a coffee" onClick={() => void openSupport()}><PixelIcon name="coffee" /></button>
             <button className="icon-btn" aria-label={dark ? "Switch to light theme" : "Switch to dark theme"} onClick={() => { themeStore.set(dark ? "light" : "dark"); applyTheme(); }}><PixelIcon name={dark ? "sun" : "moon"} /></button>
             <span className="grow" />
             <Link className="web-only get-app" data-web-only href="/download/"><PixelIcon name="download" size={16} />Get desktop app</Link>

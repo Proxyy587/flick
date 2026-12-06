@@ -10,6 +10,7 @@ import { useApp } from "./app";
 import { getTool, isLive, toolIcon, toolsIn, CATEGORY_META } from "@/lib/catalog";
 import { downloadOutput, downloadZip, readFiles, takePending } from "@/lib/files";
 import { isCancel, runTool, type Run } from "@/lib/runner";
+import { RAN_EVENT } from "@/lib/support";
 import { favoritesStore, pushRecent, toggleFavorite } from "@/lib/store";
 import { platform } from "@/lib/platform";
 import { formatBytes } from "@/lib/format";
@@ -39,7 +40,7 @@ export function ToolView({ id, preset, heading, blurb }: { id: string; preset?: 
     setRunning(true); setErr(null); setProg(0); setProgMsg("");
     const r = runTool(tool.id, { text: takesText ? t : undefined, files: takesFiles ? f : undefined }, o, (p, m) => { setProg(p); setProgMsg(m ?? ""); });
     run.current = r;
-    try { const res = await r.promise; if (mine === seq.current) { setOut(res); setRunning(false); } }
+    try { const res = await r.promise; if (mine === seq.current) { setOut(res); setRunning(false); window.dispatchEvent(new Event(RAN_EVENT)); } }
     catch (e) { if (isCancel(e)) { if (mine === seq.current) setRunning(false); return; } if (mine === seq.current) { setErr((e as Error).message); setOut(null); setRunning(false); } }
   }, [tool.id, takesText, takesFiles]);
 
