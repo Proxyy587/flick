@@ -21,7 +21,7 @@ function Thumb({ source, page, size }: { source: Source | null; page: number; si
     })();
     return () => { dead = true; task?.cancel(); };
   }, [vis, source, page, size.w]);
-  return <div ref={host} className="th-img" style={{ aspectRatio: `${size.w} / ${size.h}` }}>{source ? <canvas ref={cv} data-ready={done} /> : <span className="th-blank" />}</div>;
+  return <div ref={host} className="th-img">{source ? <canvas ref={cv} data-ready={done} /> : <span className="th-blank" />}</div>;
 }
 const ThumbMemo = memo(Thumb);
 
@@ -44,9 +44,10 @@ export function Thumbs(p: ThumbsProps) {
               draggable onDragStart={(e) => { setDrag(i); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(i)); }} onDragEnd={() => { setDrag(null); setOver(null); }}
               onDragOver={(e) => { if (drag === null) return; e.preventDefault(); setOver(i); }} onDrop={(e) => { e.preventDefault(); if (drag !== null && drag !== i) p.onMove(drag, i); setDrag(null); setOver(null); }}>
               <button type="button" className="th-open" onClick={() => p.onGo(i)} aria-label={`Go to page ${i + 1}`} aria-current={i === p.current ? "page" : undefined}>
-                <div className="th-frame" style={{ width: sideways ? 62 : 84 }}><div style={{ transform: `rotate(${s.rotate}deg)`, width: sideways ? "134%" : "100%", margin: sideways ? "-17% 0 0 -17%" : 0 }}>
-                  <ThumbMemo source={src} page={s.src?.page ?? 0} size={size} />
-                </div></div>
+                {(() => {
+                  const fw = 84, fh = sideways ? (fw * size.w) / size.h : (fw * size.h) / size.w, iw = sideways ? fh : fw, ih = sideways ? fw : fh;
+                  return <div className="th-frame" style={{ width: fw, height: fh }}><div className="th-rot" style={{ width: iw, height: ih, transform: `translate(-50%,-50%) rotate(${s.rotate}deg)` }}><ThumbMemo source={src} page={s.src?.page ?? 0} size={size} /></div></div>;
+                })()}
                 <span className="th-n">{i + 1}</span>
               </button>
               <div className="th-tools" role="toolbar" aria-label={`Page ${i + 1} actions`}>

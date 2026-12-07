@@ -6,6 +6,7 @@ const P: Record<string, ReactNode> = {
   text: <><path d="M4 5V3.5h12V5M10 3.5V16.5M7.5 16.5h5" /></>,
   edit: <><path d="M3 15.5l1-3.7L13.6 2.2a1.6 1.6 0 012.2 0l1 1a1.6 1.6 0 010 2.2L7.2 15.2z" /><path d="M11.8 4l3 3" /></>,
   cover: <><rect x="3" y="5" width="14" height="10" rx="1.5" /><path d="M6 8.5h8M6 11.5h5" opacity=".45" /></>,
+  redact: <><rect x="3" y="6" width="14" height="8" rx="1.2" fill="currentColor" /><path d="M3 3.5h6M11 3.5h6M3 16.5h4M9 16.5h8" opacity=".5" /></>,
   highlight: <><path d="M12.2 3.4l4.4 4.4-6.3 6.3H5.9v-4.4z" /><path d="M3 17h14" strokeWidth="2.4" opacity=".45" /></>,
   underline: <><path d="M6 3.5v6a4 4 0 008 0v-6M4 17h12" /></>,
   strike: <><path d="M13.5 6.5c-.5-1.7-2-2.5-3.6-2.5-2 0-3.4 1-3.4 2.6 0 3.5 7 1.9 7 5.4 0 1.7-1.5 2.8-3.6 2.8-1.9 0-3.4-.9-3.9-2.6M3 10h14" /></>,

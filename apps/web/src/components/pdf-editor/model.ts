@@ -1,6 +1,6 @@
 import type { Annot, AnnotKind, FontFamily, Align } from "@gizmobit/tools/src/pdf-edit";
 
-export type Tool = "select" | "edit" | "text" | "cover" | "highlight" | "underline" | "strike" | "pen" | "rect" | "ellipse" | "line" | "arrow" | "image" | "sign";
+export type Tool = "select" | "edit" | "text" | "cover" | "redact" | "highlight" | "underline" | "strike" | "pen" | "rect" | "ellipse" | "line" | "arrow" | "image" | "sign";
 export interface Defaults {
   text: { font: FontFamily; bold: boolean; italic: boolean; underline: boolean; size: number; color: string; align: Align };
   cover: { color: string };
@@ -21,10 +21,10 @@ export const HIGHLIGHT_COLORS = ["#ffe600", "#7cf27c", "#6fd3ff", "#ff9ed8", "#f
 export const INK_COLORS = ["#111111", "#e5252a", "#1f4fff", "#17803f", "#ff8a00", "#7a3cff", "#ffffff"];
 
 export const TOOL_LABEL: Record<Tool, string> = {
-  select: "Select", edit: "Edit text", text: "Add text", cover: "Whiteout", highlight: "Highlight", underline: "Underline", strike: "Strike", pen: "Draw",
+  select: "Select", edit: "Edit text", text: "Add text", cover: "Whiteout", redact: "Redact", highlight: "Highlight", underline: "Underline", strike: "Strike", pen: "Draw",
   rect: "Rectangle", ellipse: "Ellipse", line: "Line", arrow: "Arrow", image: "Image", sign: "Sign",
 };
-export const TOOL_KEY: Partial<Record<Tool, string>> = { select: "V", edit: "E", text: "T", cover: "W", highlight: "H", pen: "P", rect: "R", ellipse: "O", line: "L", arrow: "A", image: "I", sign: "S" };
+export const TOOL_KEY: Partial<Record<Tool, string>> = { select: "V", edit: "E", text: "T", cover: "W", redact: "X", highlight: "H", pen: "P", rect: "R", ellipse: "O", line: "L", arrow: "A", image: "I", sign: "S" };
 
 export type DraftKind = Extract<AnnotKind, "cover" | "highlight" | "underline" | "strike" | "rect" | "ellipse" | "line" | "ink">;
 export const uid = () => Math.random().toString(36).slice(2, 10);

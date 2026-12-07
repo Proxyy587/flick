@@ -27,6 +27,8 @@ interface BarProps {
 
 /** Options for the selected object, or for the next object when a tool is active. */
 export function PropsBar({ tool, defaults, setDefaults, selected, patch, actions }: BarProps) {
+  if (tool === "redact" && !selected) return <div className="pp pp-idle">Drag over what to hide. On saving, each page with a redaction becomes a picture, so the covered text is removed for good (the page can no longer be searched).</div>;
+  if (selected?.kind === "cover" && selected.redact) return <div className="pp"><span className="pp-idle">Redaction: the text under this box is removed when you save.</span><span className="grow" /><div className="pp-grp"><button type="button" className="icon-btn danger" aria-label="Delete" title="Delete (Del)" onClick={actions.remove}><SIcon name="trash" /></button></div></div>;
   const kind = selected?.kind ?? (tool === "text" || tool === "edit" ? "text" : tool === "pen" ? "ink" : tool === "arrow" ? "line" : tool === "image" || tool === "sign" || tool === "select" ? null : tool);
   if (!kind) return <div className="pp pp-idle">{tool === "select" ? "Click an object to change it. Choose a tool above to add something." : "Click the page to place it."}</div>;
   const setGroup = (group: keyof Defaults, p: Patch) => setDefaults((d) => ({ ...d, [group]: { ...(d[group] as object), ...p } }));

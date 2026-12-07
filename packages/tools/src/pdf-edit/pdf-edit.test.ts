@@ -147,6 +147,28 @@ describe("exportPdf", () => {
   });
 });
 
+describe("redaction", () => {
+  const tinyPng = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="), (c) => c.charCodeAt(0));
+  const box = { kind: "cover", id: "r1", page: "p0", x: 40, y: 40, w: 100, h: 30, color: "#000000", redact: true } as Annot;
+  it("replaces the page by a picture so the text underneath is gone", async () => {
+    const src = await sample({ label: "TOPSECRET" });
+    expect((await runs(src)).items.some((i) => i.str === "TOPSECRET 1")).toBe(true);
+    let asked: unknown;
+    const r = await exportPdf([src], edit(specs(1), [box, text({ text: "visible note" })]), { rasterizePage: async (d, p, boxes) => { asked = { d, p, boxes }; return { data: tinyPng, mime: "image/png" }; } });
+    expect(asked).toMatchObject({ d: 0, p: 0, boxes: [{ x: 40, y: 40, w: 100, h: 30 }] });
+    const items = (await runs(r.bytes)).items.map((i) => i.str);
+    expect(items).not.toContain("TOPSECRET 1"); expect(items).toContain("visible note");
+    expect(Buffer.from(r.bytes).includes(Buffer.from("TOPSECRET"))).toBe(false);
+  });
+  it("keeps the page size and extra rotation, and refuses without a rasteriser", async () => {
+    const src = await sample({ rotate: 90 });
+    const r = await exportPdf([src], edit([{ ...specs(1)[0]!, rotate: 90 }], [box]), { rasterizePage: async () => ({ data: tinyPng, mime: "image/png" }) });
+    const page = (await PDFDocument.load(r.bytes)).getPage(0);
+    expect(page.getSize()).toEqual({ width: 300, height: 400 }); expect(page.getRotation().angle).toBe(90);
+    await expect(exportPdf([src], edit(specs(1), [box]))).rejects.toThrow(/Redaction/);
+  });
+});
+
 describe("forms", () => {
   it("lists fields with positions in the upright view", async () => {
     const doc = await PDFDocument.load(await sample({ form: true }));

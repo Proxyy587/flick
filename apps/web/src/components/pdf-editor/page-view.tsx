@@ -110,7 +110,7 @@ function PageViewImpl(p: Props) {
       // a click without a move leaves a dot
       return;
     }
-    const kinds: Partial<Record<Tool, "cover" | "highlight" | "underline" | "strike" | "rect" | "ellipse" | "line">> = { cover: "cover", highlight: "highlight", underline: "underline", strike: "strike", rect: "rect", ellipse: "ellipse", line: "line", arrow: "line" };
+    const kinds: Partial<Record<Tool, "cover" | "highlight" | "underline" | "strike" | "rect" | "ellipse" | "line">> = { cover: "cover", redact: "cover", highlight: "highlight", underline: "underline", strike: "strike", rect: "rect", ellipse: "ellipse", line: "line", arrow: "line" };
     const kind = kinds[tool]; if (!kind) return;
     const isMark = kind === "highlight" || kind === "underline" || kind === "strike";
     const build = (a: Pt, b: Pt, shift: boolean): Annot => {
@@ -121,7 +121,7 @@ function PageViewImpl(p: Props) {
       let x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]), w = Math.abs(a[0] - b[0]), h = Math.abs(a[1] - b[1]);
       if (shift && (kind === "rect" || kind === "ellipse")) { w = h = Math.max(w, h); }
       const common = { ...base, id: "draft", x, y, w, h };
-      if (kind === "cover") return { ...common, kind, color: defaults.cover.color };
+      if (kind === "cover") return tool === "redact" ? { ...common, kind, color: "#000000", redact: true } : { ...common, kind, color: defaults.cover.color };
       if (isMark) return { ...common, kind, color: defaults[kind as "highlight"].color };
       return { ...common, kind, ...defaults.shape };
     };
@@ -222,7 +222,7 @@ export function resize(a: Annot, h: string, dx: number, dy: number, keepAspect: 
 function Shape({ a, interactive, selected, onDown }: { a: Annot; interactive: boolean; selected: boolean; onDown: (e: RPointerEvent, a: Annot) => void }) {
   const ev = interactive ? { onPointerDown: (e: RPointerEvent) => onDown(e, a), "data-annot": a.id, style: { cursor: "move", pointerEvents: "all" as const } } : { style: { pointerEvents: "none" as const } };
   switch (a.kind) {
-    case "cover": return <rect x={a.x} y={a.y} width={a.w} height={a.h} fill={a.color} {...ev} />;
+    case "cover": return <rect x={a.x} y={a.y} width={a.w} height={a.h} fill={a.color} data-redact={a.redact ? "1" : undefined} {...ev} />;
     case "rect": return <rect x={a.x} y={a.y} width={a.w} height={a.h} fill={a.fill ?? "transparent"} fillOpacity={a.fill ? a.opacity : 1} stroke={a.stroke ?? "none"} strokeWidth={a.width} strokeOpacity={a.opacity} {...ev} />;
     case "ellipse": return <ellipse cx={a.x + a.w / 2} cy={a.y + a.h / 2} rx={a.w / 2} ry={a.h / 2} fill={a.fill ?? "transparent"} fillOpacity={a.fill ? a.opacity : 1} stroke={a.stroke ?? "none"} strokeWidth={a.width} strokeOpacity={a.opacity} {...ev} />;
     case "line": {

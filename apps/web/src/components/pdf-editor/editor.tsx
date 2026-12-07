@@ -14,11 +14,11 @@ import { PropsBar } from "./props";
 import { loadSource, type Source } from "./source";
 import { SignatureDialog, type SigResult } from "./signature";
 import { Thumbs } from "./thumbs";
-import { rasterText } from "./raster-text";
+import { rasterPage, rasterText } from "./raster-text";
 
 interface Doc { pages: PageSpec[]; annots: Annot[] }
 const TOOLS: { id: Tool; icon: StudioIcon }[] = [
-  { id: "select", icon: "select" }, { id: "edit", icon: "edit" }, { id: "text", icon: "text" }, { id: "cover", icon: "cover" }, { id: "highlight", icon: "highlight" }, { id: "underline", icon: "underline" }, { id: "strike", icon: "strike" },
+  { id: "select", icon: "select" }, { id: "edit", icon: "edit" }, { id: "text", icon: "text" }, { id: "cover", icon: "cover" }, { id: "redact", icon: "redact" }, { id: "highlight", icon: "highlight" }, { id: "underline", icon: "underline" }, { id: "strike", icon: "strike" },
   { id: "pen", icon: "pen" }, { id: "rect", icon: "rect" }, { id: "ellipse", icon: "ellipse" }, { id: "line", icon: "line" }, { id: "arrow", icon: "arrow" }, { id: "image", icon: "image" }, { id: "sign", icon: "sign" },
 ];
 const MIN_ZOOM = 0.25, MAX_ZOOM = 4;
@@ -147,7 +147,7 @@ export function PdfEditor() {
       const changed: Record<string, FieldValue> = {};
       for (const f of fields) if (f.name in values && JSON.stringify(values[f.name]) !== JSON.stringify(f.value)) changed[f.name] = values[f.name]!;
       const ed: EditDoc = { pages: L.doc.pages, annots: L.doc.annots, fields: changed, flatten };
-      const r = await exportPdf(L.sources.map((s) => s!.bytes), ed, { rasterText: (a) => rasterText(a) });
+      const r = await exportPdf(L.sources.map((s) => s!.bytes), ed, { rasterText: (a) => rasterText(a), rasterizePage: (d, p, boxes) => rasterPage(L.sources[d]!, p, boxes) });
       await platform.saveFile(`${baseName(L.sources[0].name)}-edited.pdf`, "application/pdf", r.bytes);
       setDirty(false); toast(r.warnings.length ? r.warnings[0]! : `Saved ${r.pages} page${r.pages === 1 ? "" : "s"}`);
     } catch (e) { setError((e as Error).message || "Could not save the PDF."); }
@@ -255,7 +255,7 @@ export function PdfEditor() {
 function HelpDialog({ onClose }: { onClose: () => void }) {
   useEffect(() => { const h = (e: KeyboardEvent) => { if (e.key === "Escape" || e.key === "?") onClose(); }; window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); }, [onClose]);
   const mod = typeof navigator !== "undefined" && /Mac/.test(navigator.platform) ? "⌘" : "Ctrl";
-  const rows: [string, string][] = [["Select / move", "V"], ["Edit existing text", "E"], ["Add text", "T"], ["Whiteout", "W"], ["Highlight", "H"], ["Draw", "P"], ["Rectangle · Ellipse", "R · O"], ["Line · Arrow", "L · A"], ["Image · Signature", "I · S"],
+  const rows: [string, string][] = [["Select / move", "V"], ["Edit existing text", "E"], ["Add text", "T"], ["Whiteout · Redact", "W · X"], ["Highlight", "H"], ["Draw", "P"], ["Rectangle · Ellipse", "R · O"], ["Line · Arrow", "L · A"], ["Image · Signature", "I · S"],
     ["Undo · Redo", `${mod} Z · ${mod} Shift Z`], ["Duplicate", `${mod} D`], ["Copy · Paste", `${mod} C · ${mod} V`], ["Delete", "Del"], ["Nudge (×10)", "Arrows (Shift)"], ["Edit selected text", "Enter"], ["Stop · Deselect", "Esc"], ["Zoom", `${mod} + / − / 0`], ["Download", `${mod} S`]];
   return (
     <div className="dlg-scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}><div className="dlg" role="dialog" aria-modal="true" aria-label="Help"><header><h2>Shortcuts</h2><button className="icon-btn" aria-label="Close" onClick={onClose}><SIcon name="close" /></button></header>

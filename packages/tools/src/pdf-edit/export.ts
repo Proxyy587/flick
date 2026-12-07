@@ -11,7 +11,10 @@ import { viewMatrix, viewSize, type PageGeom } from "./geometry";
 import { normRot, type Annot, type EditDoc, type FieldValue, type PageSpec, type TextAnnot } from "./types";
 
 export interface RasterText { data: Uint8Array; mime: "image/png" | "image/jpeg"; /** Pixels per point of the picture. */ scale: number }
+export interface RasterPage { data: Uint8Array; mime: "image/png" | "image/jpeg" }
 export interface ExportOptions {
+  /** Renders a source page (upright, as the editor shows it) with the given boxes painted over it, as one picture. Needed for redactions. */
+  rasterizePage?: (doc: number, page: number, boxes: { x: number; y: number; w: number; h: number; color: string }[]) => Promise<RasterPage>;
   /** Draws text the standard PDF fonts cannot show (other alphabets, emoji) as a picture. Supplied by the browser. Without it such characters become "?". */
   rasterText?: (a: TextAnnot) => Promise<RasterText | null>;
 }
@@ -77,12 +80,21 @@ export async function exportPdf(sources: Uint8Array[], edit: EditDoc, opts: Expo
       if (spec.src.doc === 0 && !used.has(key)) { used.add(key); page = out.getPage(spec.src.page); }
       else page = (await out.copyPages(d, [spec.src.page]))[0]!;
     }
+    const redactions = edit.annots.filter((a): a is Extract<Annot, { kind: "cover" }> => a.kind === "cover" && a.redact === true && a.page === spec.id);
+    if (redactions.length && spec.src) {
+      // burn the boxes into a picture of the page: the text and graphics underneath do not survive
+      if (!opts.rasterizePage) throw new ToolError("Redaction needs the browser to draw the page, which is not available here.");
+      const g0 = geomOf(page), v = viewSize(g0), pic = await opts.rasterizePage(spec.src.doc, spec.src.page, redactions.map((r) => ({ x: r.x, y: r.y, w: r.w, h: r.h, color: r.color })));
+      const np = out.addPage([v.w, v.h]), img = pic.mime === "image/jpeg" ? await out.embedJpg(pic.data) : await out.embedPng(pic.data);
+      np.drawImage(img, { x: 0, y: 0, width: v.w, height: v.h });
+      page = np;
+    }
     objs.set(spec.id, page); srcRot.set(spec.id, normRot(page.getRotation().angle));
   }
 
   // 3. annotations
   const byPage = new Map<string, Annot[]>();
-  for (const a of edit.annots) { if (objs.has(a.page)) (byPage.get(a.page) ?? byPage.set(a.page, []).get(a.page)!).push(a); }
+  for (const a of edit.annots) { if (a.kind === "cover" && a.redact) continue; if (objs.has(a.page)) (byPage.get(a.page) ?? byPage.set(a.page, []).get(a.page)!).push(a); }
   const fonts = new Map<string, PDFFont>(), images = new Map<Uint8Array, PDFImage>();
   const font = async (a: TextAnnot) => { const n = standardFontFor(a); return fonts.get(n) ?? (fonts.set(n, await out.embedFont(n)), fonts.get(n)!); };
   const picture = async (data: Uint8Array, mime: string) => images.get(data) ?? (images.set(data, mime === "image/jpeg" ? await out.embedJpg(data) : await out.embedPng(data)), images.get(data)!);

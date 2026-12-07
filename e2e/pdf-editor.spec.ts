@@ -200,3 +200,13 @@ test("the editor page has no serious accessibility violations", async ({ page })
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).exclude(".pv-ov").analyze();
   expect(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.nodes[0]?.html.slice(0, 120)}`)).toEqual([]);
 });
+
+test("redaction removes the text under the box from the saved file", async ({ page }) => {
+  await open(page);
+  await page.waitForTimeout(400);
+  await tool(page, "Redact").click(); await drag(page, await pt(page, 0, 40, 125), await pt(page, 0, 330, 150));
+  await expect(page.locator(".pv-svg rect[data-redact]")).toHaveCount(1);
+  const out = await save(page), t = (await textsOf(out, 1)).map((i) => i.str).join(" ");
+  expect(t).not.toContain("Revenue grew");            // the covered line is gone, not just hidden
+  expect((await PDFDocument.load(out)).getPageCount()).toBe(4);
+});

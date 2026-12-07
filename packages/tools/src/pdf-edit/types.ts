@@ -5,7 +5,8 @@ export type Align = "left" | "center" | "right";
 
 interface Base { id: string; page: string }
 export interface TextAnnot extends Base { kind: "text"; x: number; y: number; w: number; text: string; font: FontFamily; bold: boolean; italic: boolean; size: number; color: string; align: Align; underline?: boolean; opacity?: number }
-export interface CoverAnnot extends Base { kind: "cover"; x: number; y: number; w: number; h: number; color: string }
+/** A box that hides what is under it. With `redact` the page is turned into a picture with the box burned in, so the hidden content is really gone. */
+export interface CoverAnnot extends Base { kind: "cover"; x: number; y: number; w: number; h: number; color: string; redact?: boolean }
 export interface ShapeAnnot extends Base { kind: "rect" | "ellipse"; x: number; y: number; w: number; h: number; stroke: string | null; fill: string | null; width: number; opacity: number }
 export interface LineAnnot extends Base { kind: "line"; x1: number; y1: number; x2: number; y2: number; color: string; width: number; arrow: boolean; opacity: number }
 export interface InkAnnot extends Base { kind: "ink"; points: [number, number][]; color: string; width: number; opacity: number }
