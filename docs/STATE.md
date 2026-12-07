@@ -40,6 +40,10 @@ Updated: 2026-12-05 by main session (owner asked to run the whole board without 
 | T-21 | Release pass: examples reach the UI, SVG/browser-info on main thread, wheel survives quitting Flick | fe+desktop | done (Cmd+Q behaviour not hand-tested) | T-18 | main |
 | T-22 | Auto-update from GitHub releases, signed release workflow | release | done in code; first release and real update NOT yet verified | T-18 | main |
 
+| T-23 | PDF Editor (visual, redact, forms, pages, protected PDFs) | fe | done, browser-tested | – | main |
+| T-24 | LaTeX Editor (web WASM + desktop local TeX) | fe+desktop | done; web and Rust tests pass; packaged app not hand-tested | – | main |
+| T-25 | Protect/Unlock/Repair PDF, real Compress PDF, Image Compressor keeps format | be | done | – | main |
+
 Critical path: T-02 → T-05 → T-06/T-07 → T-08 → T-09. T-03 and T-04 are parallel-safe with T-02 (disjoint folders).
 
 ## Decisions log
@@ -71,3 +75,16 @@ Pivot done: file-first experience. Landing page `/` (Dusk-style layout, own asse
 - NOT verified: a real v0.1.0 to v0.1.1 update on any OS; Cmd+Q behaviour on the real app; Windows and Linux wheel/tray at runtime. First thing to do after the first release: bump to 0.1.1, push, confirm an installed 0.1.0 updates itself.
 - Local signed build: `TAURI_SIGNING_PRIVATE_KEY="$(cat ~/.tauri/flick-updater.key)" pnpm tauri build --bundles app` with `~/.cargo/bin` on PATH. Make the DMG with `hdiutil` (Tauri's DMG step asks for Finder automation: do not approve it).
 - Details for users and flow: `docs/DESKTOP.md` section "Releasing and auto-update".
+
+
+## Left to do (2026-12-07)
+- Hand-test the LaTeX editor in the packaged desktop app (Mac, Windows, Linux): local TeX discovery, compile, error jump. Only Rust unit tests on macOS were run, and `cargo test` was not re-run after the last edits.
+- Desktop CSP blocks network, so with no TeX installed the desktop LaTeX editor cannot fall back to the browser engine; consider offering a TinyTeX install hint or a CSP exception.
+- LaTeX web engine depends on packages.siglum.org (third party). Decide whether to self-host the runtime (docs in @siglum/engine). Biber is not supported in the browser engine; LuaLaTeX is desktop only.
+- Add `https://packages.siglum.org` to `connect-src` in `apps/web/public/_headers` (CSP) before deploying, or the browser compile is blocked.
+- PDF editor: no OCR, no true font-preserving text edit, no comments/stamps, no real digital (certificate) signatures, no link editing. Redact makes the page an image (text not searchable).
+- Tool gaps vs ilovepdf: OCR, PDF to Word/Excel/PowerPoint, Word to PDF quality, PDF/A, scan to PDF, HTML to PDF.
+- Audit beyond the ~50 most-used tools was not done (video/audio tools, business, social, security categories not exercised with real files).
+- Image Compressor: GIF input becomes PNG (animation lost); AVIF not handled.
+- Compress PDF cannot recompress CCITT/JBIG2/JPX or CMYK pictures (skipped, reported).
+- First release with these features and the auto-update check (T-22) are still unverified end to end.
