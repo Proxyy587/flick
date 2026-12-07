@@ -7,6 +7,7 @@ mod selection;
 mod layout;
 mod drag;
 mod haptics;
+mod latex;
 #[cfg(target_os = "macos")]
 mod mac;
 mod updater;
@@ -330,7 +331,7 @@ pub fn run() {
                 })
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![hide_launcher, open_route, debug_report, files::take_pending, files::open_files, files::read_file, editor_layout, hide_editor, files::save_next_to, dock_expand, set_dock_enabled, install_context_actions, get_shortcut, set_shortcut, get_background, set_hide_dock, set_start_hidden, open_permission_settings, open_support, haptics::haptic])
+        .invoke_handler(tauri::generate_handler![hide_launcher, open_route, debug_report, files::take_pending, files::open_files, files::read_file, editor_layout, hide_editor, files::save_next_to, dock_expand, set_dock_enabled, install_context_actions, get_shortcut, set_shortcut, get_background, set_hide_dock, set_start_hidden, open_permission_settings, open_support, haptics::haptic, latex::latex_compile, latex::latex_info, latex::latex_forget])
         .on_menu_event(|app, event| match event.id.as_ref() {
             "close-main" => { if let Some(w) = app.get_webview_window("main") { let _ = w.hide(); } }
             "quit-all" => app.exit(0),
