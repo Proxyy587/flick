@@ -249,7 +249,7 @@ export function describeColorSpace(cs: PDFObject | undefined): string {
   return "unknown";
 }
 /** Reduce a colour space to what a PNG can hold. */
-function csKind(cs: PDFObject | undefined): { kind: "gray" | "rgb" | "cmyk" | "indexed" | "other"; comps: number } {
+export function csKind(cs: PDFObject | undefined): { kind: "gray" | "rgb" | "cmyk" | "indexed" | "other"; comps: number } {
   const d = describeColorSpace(cs);
   if (/^(DeviceGray|CalGray|G)$/.test(d) || d === "ICCBased (gray)") return { kind: "gray", comps: 1 };
   if (/^(DeviceRGB|CalRGB|RGB)$/.test(d) || d === "ICCBased (RGB)") return { kind: "rgb", comps: 3 };

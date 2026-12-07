@@ -6,6 +6,7 @@ import { defineTool, formatBytes, optB, optN, optS } from "../util";
 import { parseRanges } from "../pdf";
 import { openPdf } from "../pdfjs";
 import { uniqueName } from "../files";
+import { browserCodec, compressPdf as compressPdfBytes, type Level } from "./pdf-compress";
 import {
   DATE_FORMATS, analyzeSize, annotationTypes, batesLabel, boxOf, collectFonts, collectImages, cropRect, diffLines, drawAt, drawStamp,
   drawWatermark, embedPicture, fillTemplate, findTextMatches, formatDate, imageToPng, isPdfBytes, listAttachments, loadPdf, onePdf,
@@ -264,8 +265,8 @@ function fillFields(doc: PDFDocument, spec: string): number {
   return n;
 }
 export const pdfEditor = defineTool({
-  id: "pdf-editor", name: "PDF Editor", description: "Add text or a picture to pages, fill form fields, and optionally flatten the form.", category: "pdf",
-  keywords: ["edit pdf", "add text", "fill form", "signature", "image", "flatten"], accepts: { mime: ["application/pdf", "image/png", "image/jpeg"], min: 1, max: 2 }, processing: "local",
+  id: "pdf-editor", name: "PDF Editor", description: "Edit text, whiteout, highlight, draw, sign, fill forms, redact and reorder pages.", category: "pdf",
+  keywords: ["edit pdf", "pdf editor", "sejda", "ilovepdf", "edit text in pdf", "add text", "fill form", "signature", "sign pdf", "whiteout", "redact", "highlight", "annotate", "image", "flatten"], accepts: { mime: ["application/pdf", "image/png", "image/jpeg"], min: 1, max: 2 }, processing: "local",
   options: [
     { kind: "text", key: "pages", label: "Pages to edit (blank = all)", default: "1", placeholder: "1-3, 5" },
     { kind: "textarea", key: "text", label: "Text to add (blank = none)", default: "" },
@@ -380,25 +381,27 @@ export const removeMetadata = defineTool({
 });
 
 export const compressPdf = defineTool({
-  id: "pdf-compress", name: "Compress PDF", description: "Re-save with object streams and trim extras. Does not recompress pictures.", category: "pdf",
-  keywords: ["compress", "shrink", "reduce size", "smaller", "optimize"], accepts: one, processing: "local",
+  id: "pdf-compress", name: "Compress PDF", description: "Make a PDF smaller by recompressing its pictures.", category: "pdf",
+  keywords: ["compress pdf", "shrink pdf", "reduce pdf size", "make pdf smaller", "optimize pdf", "ilovepdf compress", "email size"], accepts: one, processing: "local",
   options: [
+    { kind: "select", key: "level", label: "Compression", default: "recommended", options: [
+      { value: "recommended", label: "Recommended: good quality, much smaller" }, { value: "high", label: "High quality: smaller, nearly identical" },
+      { value: "extreme", label: "Extreme: smallest file, pictures look softer" }, { value: "lossless", label: "No picture changes: only tidy the file" }] },
     { kind: "boolean", key: "strip", label: "Remove metadata (title, author, XMP)", default: true },
-    { kind: "boolean", key: "rebuild", label: "Rebuild pages only (drops unused objects, but also bookmarks and form fields)", default: false },
   ],
-  async run(input, o) {
-    const f = onePdf(input), src = await loadPdf(f);
-    let doc = src;
-    if (optB(o, "rebuild")) doc = await rebuild(src, Array.from({ length: src.getPageCount() }, (_, i) => ({ index: i })));
-    if (optB(o, "strip")) stripMetadata(doc);
-    const bytes = await doc.save({ useObjectStreams: true }), before = f.bytes.length;
-    if (bytes.length >= before) {
-      return { text: `Nothing could be saved: the result (${formatBytes(bytes.length)}) is not smaller than the original (${formatBytes(before)}), so the original is returned unchanged. Most of the size is probably pictures, which this tool does not recompress.`,
-        files: [{ name: pdfName(f.name, "-compressed"), mime: "application/pdf", bytes: f.bytes }], meta: { before: formatBytes(before), after: formatBytes(before), saved: "0 B" } };
+  async run(input, o, ctx) {
+    const f = onePdf(input), level = (optS(o, "level") || "recommended") as Level, before = f.bytes.length;
+    await loadPdf(f);   // a damaged or protected file gets the usual plain message
+    const codec = level === "lossless" ? null : browserCodec();
+    const r = await compressPdfBytes(f.bytes, { level, strip: optB(o, "strip"), codec, signal: ctx.signal, onProgress: (d, t) => ctx.onProgress(t ? d / t : 1, `Picture ${Math.min(d + 1, t)} of ${t}`) });
+    const note = level !== "lossless" && !codec ? " This environment cannot re-encode pictures, so only the file structure was tidied." : "";
+    if (!r.smaller) {
+      return { text: `Nothing could be saved: the result (${formatBytes(r.resultSize)}) is not smaller than the original (${formatBytes(before)}), so the original is returned unchanged.${r.stats.images ? ` It has ${r.stats.images} picture${r.stats.images === 1 ? "" : "s"}, but they are already small or compressed in a way that cannot be improved safely.` : " It has no pictures to shrink."}${note}`,
+        files: [{ name: pdfName(f.name, "-compressed"), mime: "application/pdf", bytes: f.bytes }], meta: { before: formatBytes(before), after: formatBytes(before), saved: "0 B", pictures: `${r.stats.recompressed} of ${r.stats.images}` } };
     }
-    const saved = before - bytes.length;
-    return { text: `Before ${formatBytes(before)}, after ${formatBytes(bytes.length)}: saved ${formatBytes(saved)} (${((saved / before) * 100).toFixed(1)}%). Pictures were not recompressed.`,
-      files: [pdfOut(f.name, "-compressed", bytes)], meta: { before: formatBytes(before), after: formatBytes(bytes.length), saved: formatBytes(saved) } };
+    const saved = before - r.bytes.length;
+    return { text: `Before ${formatBytes(before)}, after ${formatBytes(r.bytes.length)}: saved ${formatBytes(saved)} (${((saved / before) * 100).toFixed(0)}%). ${r.stats.recompressed} of ${r.stats.images} picture${r.stats.images === 1 ? "" : "s"} recompressed.${note}`,
+      files: [pdfOut(f.name, "-compressed", r.bytes)], meta: { before: formatBytes(before), after: formatBytes(r.bytes.length), saved: `${formatBytes(saved)} (${((saved / before) * 100).toFixed(0)}%)`, pictures: `${r.stats.recompressed} of ${r.stats.images}` } };
   },
 });
 

@@ -16,9 +16,10 @@ import { TOOL_SEO_S11 } from "./tools-s11";
 import { TOOL_SEO_S12 } from "./tools-s12";
 import { TOOL_SEO_S13 } from "./tools-s13";
 import { TOOL_SEO_S14 } from "./tools-s14";
+import { TOOL_SEO_S15 } from "./tools-s15";
 import { autoToolSeo } from "./tools-auto";
 
-const hand: Record<string, PageCopy> = { ...TOOL_SEO_A, ...TOOL_SEO_B, ...TOOL_SEO_S01, ...TOOL_SEO_S02, ...TOOL_SEO_S03, ...TOOL_SEO_S04, ...TOOL_SEO_S05, ...TOOL_SEO_S06, ...TOOL_SEO_S07, ...TOOL_SEO_S08, ...TOOL_SEO_S09, ...TOOL_SEO_S10, ...TOOL_SEO_S11, ...TOOL_SEO_S12, ...TOOL_SEO_S13, ...TOOL_SEO_S14 };
+const hand: Record<string, PageCopy> = { ...TOOL_SEO_A, ...TOOL_SEO_B, ...TOOL_SEO_S01, ...TOOL_SEO_S02, ...TOOL_SEO_S03, ...TOOL_SEO_S04, ...TOOL_SEO_S05, ...TOOL_SEO_S06, ...TOOL_SEO_S07, ...TOOL_SEO_S08, ...TOOL_SEO_S09, ...TOOL_SEO_S10, ...TOOL_SEO_S11, ...TOOL_SEO_S12, ...TOOL_SEO_S13, ...TOOL_SEO_S14, ...TOOL_SEO_S15 };
 
 /** Per-tool SEO copy, keyed by registry id. Hand-written pages win; every other tool gets copy built from its own definition. */
 export const TOOL_SEO: Record<string, PageCopy> = (() => {

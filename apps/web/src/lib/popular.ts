@@ -2,7 +2,7 @@ import { searchTools, type ToolDefinition } from "@gizmobit/core";
 
 /** Curated by how often people search for each job, most wanted first. Ids that are not in the registry are ignored, so this list can run ahead of the catalog. */
 export const POPULAR_IDS = [
-  "pdf-editor", "pdf-merge", "pdf-compress", "pdf-split", "pdf-to-jpg", "image-compressor", "image-converter", "jpg-to-png", "png-to-jpg", "webp-to-jpg",
+  "pdf-editor", "latex-editor", "pdf-merge", "pdf-compress", "pdf-split", "pdf-to-jpg", "image-compressor", "image-converter", "jpg-to-png", "png-to-jpg", "webp-to-jpg",
   "image-resizer", "json-formatter", "jwt-decoder", "base64", "uuid-generator", "qr-code-generator", "word-counter", "password-generator", "hash-generator", "regex-tester",
   "image-cropper", "pdf-rotate", "pdf-to-png", "images-to-pdf", "pdf-to-text", "png-to-webp", "jpg-to-webp", "image-background", "remove-solid-background", "svg-to-png",
   "timestamp-converter", "color-picker", "case-converter", "text-diff", "url-encoder", "csv-to-json", "json-to-csv", "yaml-json", "sql-formatter", "cron-expression-helper",

@@ -23,7 +23,7 @@ export async function runSelfTest(file?: string | null) {
     for (let i = 0; i < 60; i++) { g.fillStyle = `hsl(${i * 13 % 360} 70% 50%)`; g.fillRect((i * 29) % 300, (i * 41) % 200, 40, 40); }
     const bytes = new Uint8Array(await (await c.convertToBlob({ type: "image/png" })).arrayBuffer());
     const file = { name: "t.png", type: "image/png", size: bytes.length, bytes };
-    const comp = await runTool("image-compressor", { files: [file] }, { quality: 80, format: "auto", maxWidth: 0 }).promise;
+    const comp = await runTool("image-compressor", { files: [file] }, { quality: 80, format: "keep", maxWidth: 0 }).promise;
     out.tool_image_compressor_auto = `${comp.files?.[0]?.name} ${comp.files?.[0]?.mime} ${comp.files?.[0]?.bytes.length}B`;
     const rs = await runTool("image-resizer", { files: [file] }, { mode: "fit", width: 100, height: 0, percent: 50, noUpscale: true }).promise;
     out.tool_image_resizer = rs.files?.[0]?.name;

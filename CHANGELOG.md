@@ -1,5 +1,16 @@
 # Changelog
 ## [Unreleased]
+### Added (PDF Editor, LaTeX Editor, PDF security)
+- **PDF Editor** is now a real visual editor (web and desktop): click existing text to change it, add text, whiteout, **redact** (the page becomes a picture, so the text is really gone), highlight/underline/strike with snapping to text lines, draw, shapes, arrows, images, signatures (draw, type or upload), fill and flatten forms, page organiser (rotate, delete, duplicate, blank page, drag to reorder, add pages from another PDF), undo/redo, shortcuts, and password-protected PDFs. Deleted pages are removed from the file. Export engine in `packages/tools/src/pdf-edit` (rotation-exact, tested with pdf.js).
+- **LaTeX Editor** (Overleaf-style): CodeMirror source with completion for commands, labels, citation keys and files, `\begin` auto-close, multi-file projects with folders, ZIP import/export, 7 templates (all compile on real TeX), outline, errors/warnings that jump to the line, PDF preview. Desktop compiles with the local TeX (latexmk, pdfLaTeX/XeLaTeX/LuaLaTeX or Tectonic; sandboxed, no shell escape). Web compiles in a WebAssembly engine (@siglum/engine, MIT) fetched once from packages.siglum.org and cached; the document is never uploaded.
+- New tools **Protect PDF**, **Unlock PDF**, **Repair PDF** (qpdf WebAssembly, with a pdf-lib fallback for repair).
+### Changed
+- **Compress PDF** now recompresses pictures (Recommended / High / Extreme / lossless), instead of only re-saving.
+- **Image Compressor** keeps the original format by default and compresses PNGs with real colour reduction (transparency kept); it no longer turns transparent PNGs into JPEG on Safari and the macOS app.
+- `/pdf-editor/` is the editor itself (the old "what these tools cannot do" page is gone).
+### Not done / UNVERIFIED
+- LaTeX native compile verified by Rust tests on macOS with TeX Live; not hand-tested in the packaged desktop app, Windows or Linux.
+- Browser compile needs a network connection the first time.
 ### Changed (downloads)
 - The Download buttons now start the installer straight away: `.dmg` on macOS (Apple silicon, with an Intel link), `.exe` on Windows, AppImage on Linux. No GitHub account or terminal needed. Links are read from the latest GitHub release (`lib/releases.ts`), falling back to the releases page. The download page explains the unsigned-installer warning; build-from-source is now labelled for developers.
 ### Fixed (home overflow)

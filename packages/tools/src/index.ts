@@ -23,12 +23,14 @@ import { socialTools } from "./more/social";
 import { securityMoreTools } from "./more/security";
 import { mediaATools } from "./more/media-a";
 import { mediaBTools } from "./more/media-b";
+import { studioTools } from "./more/studio";
+import { pdfQpdfTools } from "./more/pdf-qpdf";
 
 export * from "./util";
 export { zipOutputs, uniqueName } from "./files";
 export { BACKDROPS } from "./image";
 export const allTools = [...developerTools, ...textTools, ...securityTools, ...utilityTools, ...pdfTools, ...fileTools, ...imageTools,
   ...imagesATools, ...imagesBTools, ...pdfATools, ...pdfBTools, ...dataMoreTools, ...devATools, ...devBTools, ...textMoreTools, ...designMoreTools, ...filesBusinessTools,
-  ...utilitiesATools, ...utilitiesBTools, ...socialTools, ...securityMoreTools, ...mediaATools, ...mediaBTools];
+  ...utilitiesATools, ...utilitiesBTools, ...socialTools, ...securityMoreTools, ...mediaATools, ...mediaBTools, ...studioTools, ...pdfQpdfTools];
 export const registry = new Registry().register(...withExamples(allTools));
 export { exampleFile, SAMPLE_CSV, SAMPLE_JSON, SAMPLE_TEXT } from "./example-files";

@@ -1,6 +1,7 @@
 import { ToolError, throwIfAborted, type FileInput, type OutputFile, type ToolInput } from "@gizmobit/core";
 import { calcResize, centerCropRect, extractPalette, readImageFacts, MAX_PIXELS } from "./image-math";
 import { defineTool, formatBytes, optB, optN, optS } from "./util";
+import { colorsForQuality, encodeIndexedPng, quantize } from "./image-quant";
 
 const IMG = { mime: ["image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp"], min: 1, max: 50 };
 const EXT: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
@@ -44,24 +45,44 @@ const result = (r: { files: OutputFile[]; errors: string[] }, meta: Record<strin
 });
 const FORMATS = [{ value: "image/webp", label: "WebP" }, { value: "image/jpeg", label: "JPEG" }, { value: "image/png", label: "PNG" }];
 
+/** PNG with fewer colours (lossy, like TinyPNG): the same picture at a fraction of the size. Transparency is kept. */
+async function quantizedPng(c: OffscreenCanvas, quality: number): Promise<Uint8Array> {
+  if (quality >= 100) return encode(c, "image/png", 1);
+  const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height);
+  return encodeIndexedPng(c.width, c.height, quantize(d.data, c.width, c.height, colorsForQuality(quality)));
+}
+function hasTransparency(c: OffscreenCanvas): boolean {
+  const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
+  for (let i = 3; i < d.length; i += 4 * 7) if (d[i]! < 250) return true;
+  for (let i = 3; i < d.length; i += 4) if (d[i]! < 250) return true;
+  return false;
+}
+
 export const imageCompressor = defineTool({
   id: "image-compressor", name: "Image Compressor", category: "images",
-  description: "Make photos smaller with a quality slider. Works on many images at once.", keywords: ["compress", "optimize", "reduce size", "shrink", "jpeg", "webp", "smaller"],
+  description: "Make photos and PNGs smaller, keeping their format. Many images at once.", keywords: ["compress image", "compress png", "compress jpg", "optimize", "reduce size", "shrink", "tinypng", "smaller", "webp"],
   accepts: IMG, processing: "local", needsBrowser: true,
   options: [
     { kind: "number", key: "quality", label: "Quality (1–100)", default: 75, min: 1, max: 100 },
-    { kind: "select", key: "format", label: "Output format", default: "auto", options: [{ value: "auto", label: "Auto (WebP, or JPEG where WebP can't be saved)" }, { value: "image/jpeg", label: "JPEG" }, { value: "image/webp", label: "WebP" }] },
+    { kind: "select", key: "format", label: "Output format", default: "keep", options: [{ value: "keep", label: "Same as the original (JPEG stays JPEG, PNG stays PNG)" }, { value: "auto", label: "Smallest: WebP (JPEG where WebP can't be saved)" }, { value: "image/jpeg", label: "JPEG" }, { value: "image/webp", label: "WebP" }, { value: "image/png", label: "PNG (fewer colours)" }] },
     { kind: "number", key: "maxWidth", label: "Max width (0 = keep)", default: 0, min: 0 },
   ],
   async run(input, o, ctx) {
-    const q = Math.min(100, Math.max(1, optN(o, "quality"))) / 100, want = optS(o, "format");
+    const qn = Math.min(100, Math.max(1, optN(o, "quality"))), q = qn / 100, want = optS(o, "format") || "keep";
     let before = 0, after = 0;
     const r = await each(input, ctx, async (f, bmp) => {
       const mw = optN(o, "maxWidth"), [w, h] = mw > 0 && bmp.width > mw ? calcResize(bmp.width, bmp.height, { mode: "fit", width: mw }) : [bmp.width, bmp.height];
-      // "auto": WebP where the engine can write it (Chromium, Firefox), otherwise JPEG on a white background (WebKit/Safari/macOS app).
-      let mime = want === "auto" ? "image/webp" : want, bytes: Uint8Array;
-      try { bytes = await encode(draw(bmp, w, h, mime === "image/jpeg" ? "#ffffff" : undefined), mime, q); }
-      catch (e) { if (want !== "auto") throw e; mime = "image/jpeg"; bytes = await encode(draw(bmp, w, h, "#ffffff"), mime, q); }
+      const target = want === "keep" ? (f.type === "image/jpeg" ? "image/jpeg" : f.type === "image/webp" ? "image/webp" : "image/png") : want === "auto" ? "image/webp" : want;
+      let mime = target, bytes: Uint8Array;
+      const asJpeg = async () => { mime = "image/jpeg"; return encode(draw(bmp, w, h, "#ffffff"), mime, q); };
+      if (target === "image/png") { mime = "image/png"; bytes = await quantizedPng(draw(bmp, w, h), qn); }
+      else if (target === "image/jpeg") { mime = "image/jpeg"; bytes = await encode(draw(bmp, w, h, "#ffffff"), mime, q); }
+      else {
+        // WebP: Safari and the macOS app cannot write it. Keep transparency as PNG, otherwise fall back to JPEG.
+        const c = draw(bmp, w, h);
+        try { bytes = await encode(c, "image/webp", q); }
+        catch (e) { if (want === "image/webp") throw e; bytes = hasTransparency(c) ? (mime = "image/png", await quantizedPng(c, qn)) : await asJpeg(); }
+      }
       const keep = bytes.length >= f.size && w === bmp.width && f.type === mime; // never return a bigger file
       before += f.size; after += keep ? f.size : bytes.length;
       return { name: `${stem(f.name)}-compressed.${EXT[mime]}`, mime, bytes: keep ? f.bytes : bytes };
