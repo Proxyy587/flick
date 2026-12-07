@@ -267,6 +267,9 @@ export function withExamples(tools: ToolDefinition[]): ToolDefinition[] {
 
 Object.assign(EXAMPLES, {
   "pdf-reorder-pages": { file: "pdf", options: { order: "3,1,2" } },
+  "pdf-protect": { file: "pdf", options: { password: "open-sesame" } },
+  "pdf-repair": { file: "pdf" },
+  "pdf-compress": { file: "pdf", options: { level: "recommended" } },
   "pdf-delete-pages": { file: "pdf", options: { pages: "2" } },
   "pdf-remove-page-range": { file: "pdf", options: { ranges: "2-3" } },
   "pdf-page-organizer": { file: "pdf", options: { spec: "3,1,2" } },
