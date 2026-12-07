@@ -210,3 +210,21 @@ test("redaction removes the text under the box from the saved file", async ({ pa
   expect(t).not.toContain("Revenue grew");            // the covered line is gone, not just hidden
   expect((await PDFDocument.load(out)).getPageCount()).toBe(4);
 });
+
+test("a password-protected PDF asks for the password and then opens", async ({ page }) => {
+  await page.goto("/tools/pdf-protect/");
+  await page.locator('input[type="file"]').last().setInputFiles({ name: "secret.pdf", mimeType: "application/pdf", buffer: await sample() });
+  await page.getByLabel("Password to open the PDF").fill("open-sesame");
+  await page.getByRole("button", { name: /^Run$/ }).click();
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save" }).first().click()]);
+  const locked = readFileSync((await dl.path())!);
+  await page.goto("/tools/pdf-editor/");
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "secret-protected.pdf", mimeType: "application/pdf", buffer: locked });
+  const dialog = page.getByRole("dialog", { name: "This PDF needs a password" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel("Password").fill("wrong"); await dialog.getByRole("button", { name: "Unlock and open" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("not right");
+  await dialog.getByLabel("Password").fill("open-sesame"); await dialog.getByRole("button", { name: "Unlock and open" }).click();
+  await expect(page.locator(".pv-page canvas[data-ready=true]").first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator(".pv-page")).toHaveCount(4);
+});

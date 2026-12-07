@@ -264,8 +264,8 @@ function fillFields(doc: PDFDocument, spec: string): number {
   return n;
 }
 export const pdfEditor = defineTool({
-  id: "pdf-editor", name: "PDF Editor", description: "Add text or a picture to pages, fill form fields, and optionally flatten the form.", category: "pdf",
-  keywords: ["edit pdf", "add text", "fill form", "signature", "image", "flatten"], accepts: { mime: ["application/pdf", "image/png", "image/jpeg"], min: 1, max: 2 }, processing: "local",
+  id: "pdf-editor", name: "PDF Editor", description: "Edit text, whiteout, highlight, draw, sign, fill forms, redact and reorder pages.", category: "pdf",
+  keywords: ["edit pdf", "pdf editor", "sejda", "ilovepdf", "edit text in pdf", "add text", "fill form", "signature", "sign pdf", "whiteout", "redact", "highlight", "annotate", "image", "flatten"], accepts: { mime: ["application/pdf", "image/png", "image/jpeg"], min: 1, max: 2 }, processing: "local",
   options: [
     { kind: "text", key: "pages", label: "Pages to edit (blank = all)", default: "1", placeholder: "1-3, 5" },
     { kind: "textarea", key: "text", label: "Text to add (blank = none)", default: "" },

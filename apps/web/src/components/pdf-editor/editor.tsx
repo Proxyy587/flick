@@ -35,6 +35,7 @@ export function PdfEditor() {
   const [zoom, setZoom] = useState(1), [fit, setFit] = useState(true), [current, setCurrent] = useState(0);
   const [fields, setFields] = useState<FormFieldInfo[]>([]), [values, setValues] = useState<Record<string, FieldValue>>({}), [flatten, setFlatten] = useState(false), [showFields, setShowFields] = useState(true);
   const [stamp, setStamp] = useState<Stamp | null>(null), [sig, setSig] = useState(false), [help, setHelp] = useState(false), [thumbs, setThumbs] = useState(true);
+  const [locked, setLocked] = useState<{ name: string; bytes: Uint8Array } | null>(null), [pwErr, setPwErr] = useState("");
   const [busy, setBusy] = useState<string | null>(null), [error, setError] = useState<string | null>(null), [dirty, setDirty] = useState(false), [confirm, setConfirm] = useState<File[] | null>(null);
   const scroller = useRef<HTMLDivElement>(null), imageInput = useRef<HTMLInputElement>(null), addInput = useRef<HTMLInputElement>(null), clip = useRef<Annot[]>([]);
   const name = sources[0]?.name ?? "document.pdf";
@@ -55,9 +56,18 @@ export function PdfEditor() {
       try { ff = listFormFields(await PDFDocument.load(file.bytes, { updateMetadata: false })); } catch { /* damaged form: edit without it */ }
       sources.forEach((s) => (s?.pdf as { destroy?: () => void } | undefined)?.destroy?.());
       setSources([src]); hist.reset({ pages: specsOf(src, 0), annots: [] }); setFields(ff); setValues({}); setSelected(null); setEditing(null); setToolState("select"); setStamp(null); setDirty(false); setCurrent(0); setFit(true); setFlatten(false);
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) {
+      const { hasEncryptEntry } = await import("@gizmobit/tools/src/more/pdf-qpdf");
+      if (hasEncryptEntry(file.bytes)) { setLocked({ name: file.name, bytes: file.bytes }); setPwErr(""); } else setError((e as Error).message);
+    }
     finally { setBusy(null); }
   }, [hist, sources]);
+  const submitPassword = async (pw: string) => {
+    if (!locked) return;
+    setBusy("Unlocking"); setPwErr("");
+    try { const { unlock } = await import("@gizmobit/tools/src/more/pdf-qpdf"), r = await unlock(locked.bytes, pw), name = locked.name; setLocked(null); await openFile({ name, bytes: r.bytes }); }
+    catch (e) { setPwErr((e as Error).message); setBusy(null); }
+  };
   const openFiles = useCallback(async (list: File[], force = false) => {
     const f = list.find((x) => /\.pdf$/i.test(x.name) || x.type === "application/pdf") ?? list[0]; if (!f) return;
     if (dirty && sources[0] && !force) { setConfirm([f]); return; }
@@ -197,6 +207,7 @@ export function PdfEditor() {
         <DropZone multiple={false} accept="application/pdf,.pdf" title={busy ? "Opening…" : "Drop a PDF to edit"} hint="PDF · up to 200 MB" onFiles={(f) => void openFiles(f, true)} />
         {error && <div className="notice err" role="alert"><div><div style={{ fontWeight: 500 }}>That didn’t work</div><pre>{error}</pre></div></div>}
       </div>
+      {locked && <PasswordDialog name={locked.name} error={pwErr} busy={busy === "Unlocking"} onSubmit={(pw) => void submitPassword(pw)} onClose={() => { setLocked(null); setPwErr(""); }} />}
     </div>
   );
 
@@ -241,6 +252,7 @@ export function PdfEditor() {
       </div>
       <input ref={imageInput} type="file" accept="image/*" hidden onChange={(e) => { void pickImage(e.target.files?.[0]); e.target.value = ""; }} />
       <input ref={addInput} type="file" accept="application/pdf,.pdf" hidden onChange={(e) => { void addPdf(e.target.files?.[0]); e.target.value = ""; }} />
+      {locked && <PasswordDialog name={locked.name} error={pwErr} busy={busy === "Unlocking"} onSubmit={(pw) => void submitPassword(pw)} onClose={() => { setLocked(null); setPwErr(""); }} />}
       {sig && <SignatureDialog onDone={onSig} onClose={() => setSig(false)} />}
       {help && <HelpDialog onClose={() => setHelp(false)} />}
       {confirm && (
@@ -249,6 +261,20 @@ export function PdfEditor() {
           <footer><span className="grow" /><button className="btn btn-ghost" onClick={() => setConfirm(null)}>Keep editing</button><button className="btn btn-primary" onClick={() => { const f = confirm; setConfirm(null); void openFiles(f, true); }}>Discard and open</button></footer></div></div>
       )}
     </div>
+  );
+}
+
+function PasswordDialog({ name, error, busy, onSubmit, onClose }: { name: string; error: string; busy: boolean; onSubmit: (pw: string) => void; onClose: () => void }) {
+  const [pw, setPw] = useState("");
+  useEffect(() => { const h = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); }, [onClose]);
+  return (
+    <div className="dlg-scrim"><form className="dlg" role="dialog" aria-modal="true" aria-label="This PDF needs a password" onSubmit={(e) => { e.preventDefault(); onSubmit(pw); }}>
+      <header><h2>This PDF needs a password</h2><button type="button" className="icon-btn" aria-label="Close" onClick={onClose}><SIcon name="close" /></button></header>
+      <p className="muted">“{name}” is protected. Type its password to edit it. The password stays on this device and the saved copy will not be protected.</p>
+      <input className="input" type="password" autoFocus value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Password" aria-label="Password" autoComplete="off" />
+      {error && <p className="dlg-err" role="alert">{error}</p>}
+      <footer><span className="grow" /><button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button><button type="submit" className="btn btn-primary" disabled={busy || !pw}>{busy ? "Unlocking…" : "Unlock and open"}</button></footer>
+    </form></div>
   );
 }
 

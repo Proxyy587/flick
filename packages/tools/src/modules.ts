@@ -26,4 +26,6 @@ export const MODULES: Record<string, Loader> = {
   "security-more": () => import("./more/security").then((m) => m.securityMoreTools),
   "media-a": () => import("./more/media-a").then((m) => m.mediaATools),
   "media-b": () => import("./more/media-b").then((m) => m.mediaBTools),
+  "pdf-qpdf": () => import("./more/pdf-qpdf").then((m) => m.pdfQpdfTools),
+  studio: () => import("./more/studio").then((m) => m.studioTools),
 };

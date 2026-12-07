@@ -3,6 +3,26 @@ import type { LandingCopy } from "./types";
 /** Keyword landing pages: PDF structure tools and developer or text tools. */
 export const LANDINGS_B: LandingCopy[] = [
   {
+    slug: "pdf-editor", tool: "pdf-editor", primary: true,
+    keyword: "pdf editor", more: ["edit pdf online", "free pdf editor", "edit text in pdf", "sign pdf online", "fill pdf form", "sejda alternative", "ilovepdf alternative"],
+    title: "Free PDF Editor: Edit Text, Sign, Fill, Redact", desc: "Edit PDFs in your browser or desktop app: change text, whiteout, highlight, draw, sign, fill forms, redact, reorder pages. No upload, no sign-up.",
+    h1: "Free PDF editor",
+    intro: "Open a PDF and edit it the way you would in Sejda or iLovePDF, without uploading it anywhere. Change existing text, add your own, whiteout or redact, highlight, draw, place pictures and signatures, fill forms, and rotate, delete, duplicate or reorder pages.",
+    steps: ["Drop a PDF onto the editor.", "Pick a tool and click or drag on the page.", "Arrange pages in the list on the left.", "Choose Download to save the edited PDF."],
+    faq: [["Is it really free?", "Yes. There is no watermark, no page limit beyond file size, and no sign-up."], ["Are my PDFs uploaded?", "No. Everything runs on your device."], ["Can I edit existing text?", "Yes. Click Edit text, then a line. The line is replaced using a standard font that is close to the original."], ["Is whiteout safe for secrets?", "Whiteout only hides. Use Redact, which removes the covered text from the file."]],
+    related: ["pdf-editor", "merge-pdf", "split-pdf", "rotate-pdf"],
+  },
+  {
+    slug: "latex-editor", tool: "latex-editor", primary: true,
+    keyword: "latex editor", more: ["online latex editor", "overleaf alternative", "write latex online"],
+    title: "Free LaTeX Editor with Live PDF Preview", desc: "A free Overleaf-style LaTeX editor: several files, templates, bibliography, live PDF preview, errors that jump to the line. No account, no upload.",
+    h1: "LaTeX editor with live PDF preview",
+    intro: "Write LaTeX with your files on the left, your source in the middle and the PDF on the right. Start from a template or open a ZIP. In the desktop app it compiles with the TeX on your computer; in the browser it compiles in a WebAssembly engine on your device.",
+    steps: ["Pick a template or open a ZIP.", "Write, then press Ctrl or Cmd plus Enter to compile.", "Click an error in the log to jump to the line.", "Download the PDF or the whole project."],
+    faq: [["Do I need an account?", "No."], ["Is my document uploaded?", "No. It is compiled on your device. In the browser the engine and the packages you use are downloaded the first time."], ["Does it work offline?", "The desktop app does, with a TeX install on your computer. The browser version works offline after the engine has been cached once."], ["Can I collaborate in real time?", "No. This is a single-user editor."]],
+    related: ["latex-editor", "pdf-editor", "merge-pdf", "split-pdf"],
+  },
+  {
     slug: "merge-pdf", tool: "pdf-merge", primary: true,
     keyword: "merge pdf", more: ["combine pdf", "join pdf files", "merge pdf files into one"],
     title: "Merge PDF: Combine PDF Files into One Document", desc: "Merge two or more PDFs into a single file, in the order you choose. Free, no sign-up, and nothing is uploaded: it runs on your device.",

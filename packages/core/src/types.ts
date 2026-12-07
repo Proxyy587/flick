@@ -86,6 +86,8 @@ export interface ToolDefinition {
   processing: "local" | "network";
   /** Needs a browser canvas/DOM; cannot run in plain Node. */
   needsBrowser?: boolean;
+  /** A full-screen editor with its own page instead of an options form. `run` is not used; workflows and the headless runner skip it. */
+  studio?: boolean;
   run: (input: ToolInput, options: Options, ctx: ToolContext) => Promise<ToolOutput>;
 }
 

@@ -23,5 +23,5 @@ export const getTool = (id: string) => registry.get(id);
 export const toolIcon = (t: ToolDefinition): IconName => CATEGORY_META[t.category].icon;
 /** Tools that are cheap enough to re-run as you type. */
 export const isLive = (t: ToolDefinition) => t.accepts.text === true && !t.needsBrowser && !["encrypt-text", "decrypt-text"].includes(t.id);
-export const QUICK_ACTIONS = ["json-formatter", "image-compressor", "pdf-merge", "image-converter", "file-checksum", "uuid-generator", "jwt-decoder", "batch-file-renamer"];
+export const QUICK_ACTIONS = ["pdf-editor", "latex-editor", "image-compressor", "pdf-merge", "json-formatter", "image-converter", "file-checksum", "jwt-decoder"];
 export const toolsIn = (c: Category) => registry.byCategory(c);

@@ -9,6 +9,7 @@ export const TEMPLATES: Template[] = [
 \documentclass[11pt]{article}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
+\usepackage{lmodern}
 \usepackage{amsmath, amssymb}
 \usepackage{graphicx}
 \usepackage[a4paper, margin=2.5cm]{geometry}
@@ -68,6 +69,7 @@ Equation~\ref{eq:gauss} is the Gaussian integral. A citation looks like this~\ci
 \documentclass[11pt,a4paper]{report}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
+\usepackage{lmodern}
 \usepackage{graphicx}
 \usepackage{fancyhdr}
 \pagestyle{fancy}
@@ -151,6 +153,7 @@ Write the body of your letter here. Keep paragraphs short and say what you want 
 \documentclass[10pt,a4paper]{article}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
+\usepackage{lmodern}
 \usepackage[margin=1.8cm]{geometry}
 \usepackage{enumitem}
 \usepackage[hidelinks]{hyperref}
