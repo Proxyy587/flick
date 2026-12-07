@@ -104,6 +104,6 @@ describe("import / export / share", () => {
     const j = JSON.stringify({ format: "gizmobit-workflow", version: 1, name: "n".repeat(500), evil: "<script>", steps: [{ tool: "image-compressor", options: { quality: 99999, format: "image/evil", maxWidth: "wide", __proto__: { x: 1 }, extra: 1 } }] });
     const r = importWorkflow(j);
     expect(r.name).toHaveLength(80);
-    expect(r.steps[0]!.options).toEqual({ quality: 100, format: "auto", maxWidth: 0 });
+    expect(r.steps[0]!.options).toEqual({ quality: 100, format: "keep", maxWidth: 0 });
   });
 });

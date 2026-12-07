@@ -42,3 +42,26 @@ test("Repair PDF rebuilds a file whose index is broken", async ({ page }) => {
   const fixed = await runAndSave(page);
   expect(fixed.name).toBe("broken-repaired.pdf"); expect((await PDFDocument.load(fixed.bytes)).getPageCount()).toBe(2);
 });
+
+test("Compress PDF recompresses big pictures in the browser", async ({ page }) => {
+  await page.goto("/tools/pdf-compress/");
+  // a large, detailed JPEG made by the browser itself
+  const b64 = await page.evaluate(async () => {
+    const c = document.createElement("canvas"); c.width = 3200; c.height = 2200; const g = c.getContext("2d")!;
+    for (let i = 0; i < 1800; i++) { g.fillStyle = `hsl(${(i * 37) % 360} ${40 + (i % 50)}% ${30 + (i % 40)}%)`; g.beginPath(); g.arc((i * 911) % 3200, (i * 577) % 2200, 20 + (i % 90), 0, 7); g.fill(); }
+    const blob = await new Promise<Blob>((r) => c.toBlob((b) => r(b!), "image/jpeg", 0.97));
+    const buf = new Uint8Array(await blob.arrayBuffer()); let s = ""; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000)); return btoa(s);
+  });
+  const jpg = Buffer.from(b64, "base64"), d = await PDFDocument.create();
+  d.addPage([595, 842]).drawImage(await d.embedJpg(jpg), { x: 20, y: 300, width: 555, height: 381 });
+  const src = Buffer.from(await d.save());
+  expect(src.length).toBeGreaterThan(500_000);
+  await addFile(page, "photos.pdf", src);
+  const out = await runAndSave(page);
+  expect(out.name).toBe("photos-compressed.pdf");
+  expect(out.bytes.length).toBeLessThan(src.length * 0.6);
+  const doc = await PDFDocument.load(out.bytes); expect(doc.getPageCount()).toBe(1);
+  let w = 0; doc.context.enumerateIndirectObjects().forEach(([, o]) => { const dict = (o as any).dict; const wv = dict?.get?.((doc.context as any).obj("Width")); if (wv && (dict.get((doc.context as any).obj("Subtype")))?.toString() === "/Image") w = Math.max(w, wv.asNumber()); });
+  expect(w).toBeLessThanOrEqual(1700); expect(w).toBeGreaterThan(800);
+  await expect(page.getByText(/recompressed/)).toBeVisible();
+});
