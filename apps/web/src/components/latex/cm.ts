@@ -115,6 +115,7 @@ export function extensions(o: CmOptions): Extension[] {
     autocompletion({ override: [makeCompletion(o.getSymbols)], activateOnTyping: true, icons: false, maxRenderedOptions: 60 }),
     spellCompartment.of(EditorView.contentAttributes.of({ spellcheck: o.spellcheck ? "true" : "false", autocorrect: "off", autocapitalize: "off" })),
     wrapCompartment.of(EditorView.lineWrapping),
+    EditorView.contentAttributes.of({ "aria-label": "LaTeX source", role: "textbox", "aria-multiline": "true" }),
     keymap.of([{ key: "Mod-Enter", run: () => { o.onCompile(); return true; }, preventDefault: true }, ...(o.onSave ? [{ key: "Mod-s", run: () => { o.onSave!(); return true; }, preventDefault: true }] : [])]),
     beginEnd, formatKeys,
     keymap.of([...closeBracketsKeymap, ...completionKeymap, ...searchKeymap, ...historyKeymap, indentWithTab, ...defaultKeymap]),

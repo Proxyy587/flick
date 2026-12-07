@@ -76,6 +76,7 @@ async function compileWeb(i: CompileInput, onStatus: Status): Promise<CompileOut
 
 export async function compile(i: CompileInput, onStatus: Status): Promise<CompileOutput> {
   if (isNative()) return compileNative(i);
-  return compileWeb(i, onStatus);
+  try { return await compileWeb(i, onStatus); }
+  finally { if (web) web.status.cb = () => {}; }   // the engine keeps reporting while it prepares formats in the background; that must not reach the screen
 }
 export function forget(id: string) { void desktop()?.core.invoke("latex_forget", { id }); }

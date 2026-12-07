@@ -26,7 +26,7 @@ export function LatexEditor() {
   const [ready, setReady] = useState(false), [id, setId] = useState(newId), [name, setName] = useState("Untitled");
   const [files, setFiles] = useState<Files>({}), [main, setMain] = useState("main.tex"), [current, setCurrent] = useState("main.tex"), [engine, setEngine] = useState<Engine>("pdflatex");
   const [out, setOut] = useState<CompileOutput | null>(null), [pdf, setPdf] = useState<Uint8Array | null>(null), [status, setStatus] = useState<string | null>(null), [auto, setAuto] = useState(false), [logOpen, setLogOpen] = useState(false), [spell, setSpell] = useState(false);
-  const [pane, setPane] = useState<"files" | "editor" | "pdf">("editor"), [split, setSplit] = useState(0.5), [tex, setTex] = useState<TexInfo | null>(null);
+  const [pane, setPane] = useState<"files" | "editor" | "pdf">("editor"), [split, setSplit] = useState(0.44), [tex, setTex] = useState<TexInfo | null>(null);
   const [dialog, setDialog] = useState<null | "templates" | "consent" | "help" | "replace">(null), [pendingReplace, setPendingReplace] = useState<(() => void) | null>(null), [touched, setTouched] = useState(false);
   const host = useRef<HTMLDivElement>(null), view = useRef<EditorView | null>(null), states = useRef(new Map<string, EditorState>());
   const filesRef = useRef(files), currentRef = useRef(current), rev = useRef(0), compiledRev = useRef(-1), running = useRef(false), again = useRef(false), outRef = useRef<CompileOutput | null>(null);
@@ -107,7 +107,7 @@ export function LatexEditor() {
   const isText = files[current]?.text !== undefined;
   useEffect(() => {
     if (!ready || !host.current) return;
-    if (!view.current) view.current = new EditorView({ parent: host.current, state: stateFor(current) });
+    if (!view.current) { const v = new EditorView({ parent: host.current, state: stateFor(current) }); v.scrollDOM.tabIndex = 0; v.scrollDOM.addEventListener("focus", (e) => { if (e.target === v.scrollDOM) v.focus(); }); view.current = v; }
     return () => {};
   }, [ready, isText]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { return () => { view.current?.destroy(); view.current = null; }; }, []);
@@ -213,7 +213,7 @@ export function LatexEditor() {
           {isText ? <div className="lx-cm" ref={host} aria-label={`Source of ${current}`} />
             : <div className="lx-binary">{imgSrc ? <img src={imgSrc} alt={current} /> : <p>{baseOf(current)} is not a text file ({((files[current]?.bytes?.length ?? 0) / 1024).toFixed(0)} KB). Use it in your document with <code>\includegraphics{"{" + current + "}"}</code>.</p>}</div>}
         </div>
-        <div className="lx-split" role="separator" aria-orientation="vertical" aria-label="Resize the PDF preview" tabIndex={0} onPointerDown={dragSplit} onKeyDown={(e) => { if (e.key === "ArrowLeft") setSplit((s) => Math.max(0.25, s - 0.03)); if (e.key === "ArrowRight") setSplit((s) => Math.min(0.75, s + 0.03)); }} />
+        <div className="lx-split" role="separator" aria-orientation="vertical" aria-label="Resize the PDF preview" aria-valuemin={25} aria-valuemax={75} aria-valuenow={Math.round(split * 100)} tabIndex={0} onPointerDown={dragSplit} onKeyDown={(e) => { if (e.key === "ArrowLeft") setSplit((s) => Math.max(0.25, s - 0.03)); if (e.key === "ArrowRight") setSplit((s) => Math.min(0.75, s + 0.03)); }} />
         <PdfPreview bytes={pdf} busy={!!status} onDownload={() => void downloadPdf()} />
       </div>
       <LogPanel diagnostics={out?.diagnostics ?? []} log={out?.log ?? ""} message={out?.message} open={logOpen} onToggle={() => setLogOpen((v) => !v)} onJump={jump} status={status} tool={out?.tool} ms={out?.ms} hasPdf={!!pdf} />
