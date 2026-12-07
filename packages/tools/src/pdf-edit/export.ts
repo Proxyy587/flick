@@ -5,7 +5,7 @@ import {
   setStrokingColor, stroke,
 } from "pdf-lib";
 import { ToolError } from "@gizmobit/core";
-import { BASELINE, LINE_HEIGHT, lineX, needsRaster, wrapText } from "./layout";
+import { BASELINE, LINE_HEIGHT, arrowWings, lineX, needsRaster, wrapText } from "./layout";
 import { dropUnreachable } from "./cleanup";
 import { viewMatrix, viewSize, type PageGeom } from "./geometry";
 import { normRot, type Annot, type EditDoc, type FieldValue, type PageSpec, type TextAnnot } from "./types";
@@ -147,11 +147,6 @@ function drawText(page: PDFPage, font: PDFFont, a: TextAnnot, text: string, Y: (
     page.drawText(line, { x, y: base, size, font, color, opacity: a.opacity ?? 1 });
     if (a.underline) page.drawLine({ start: { x, y: base - size * 0.12 }, end: { x: x + w, y: base - size * 0.12 }, thickness: Math.max(0.5, size / 16), color, opacity: a.opacity ?? 1 });
   });
-}
-
-function arrowWings(p1: { x: number; y: number }, p2: { x: number; y: number }, len: number) {
-  const ang = Math.atan2(p2.y - p1.y, p2.x - p1.x), spread = Math.PI / 7;
-  return [ang + Math.PI - spread, ang + Math.PI + spread].map((t) => ({ x: p2.x + Math.cos(t) * len, y: p2.y + Math.sin(t) * len }));
 }
 
 function drawInk(page: PDFPage, pts: [number, number][], color: ReturnType<typeof rgb>, width: number, opacity: number) {

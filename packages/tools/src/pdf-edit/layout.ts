@@ -41,3 +41,17 @@ function fitPrefix(s: string, width: number, measure: (s: string) => number): nu
   return i;
 }
 export const lineX = (align: Align, boxX: number, boxW: number, lineW: number) => (align === "center" ? boxX + (boxW - lineW) / 2 : align === "right" ? boxX + boxW - lineW : boxX);
+
+/** The two short strokes of an arrow head at `p2` for a line from `p1`, in whatever (consistent) coordinate system the points are in. */
+export function arrowWings(p1: { x: number; y: number }, p2: { x: number; y: number }, len: number) {
+  const ang = Math.atan2(p2.y - p1.y, p2.x - p1.x), spread = Math.PI / 7;
+  return [ang + Math.PI - spread, ang + Math.PI + spread].map((t) => ({ x: p2.x + Math.cos(t) * len, y: p2.y + Math.sin(t) * len }));
+}
+/** SVG path of a pen stroke: quadratic smoothing through the midpoints, the same curve the exporter writes. */
+export function smoothPath(pts: [number, number][]): string {
+  if (!pts.length) return "";
+  if (pts.length === 1) return `M${pts[0]![0]} ${pts[0]![1]}l0.01 0`;
+  let d = `M${pts[0]![0]} ${pts[0]![1]}`;
+  for (let i = 1; i < pts.length - 1; i++) { const [px, py] = pts[i]!, [nx, ny] = pts[i + 1]!; d += `Q${px} ${py} ${(px + nx) / 2} ${(py + ny) / 2}`; }
+  const l = pts[pts.length - 1]!; return d + `L${l[0]} ${l[1]}`;
+}

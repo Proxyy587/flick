@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ToolView } from "@/components/tool-view";
+import { StudioFor } from "@/components/studios";
 import { SeoBlock } from "@/components/seo-block";
 import { JsonLd } from "@/components/seo-json-ld";
 import { CATEGORY_META, getTool, tools } from "@/lib/catalog";
@@ -20,7 +21,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!t || !s) notFound();
   const path = toolPath(t.id), canon = toolCanonicalPath(t.id);
   return (<>
-    <ToolView id={t.id} heading={s.h1} />
+    <StudioFor id={t.id}><ToolView id={t.id} heading={s.h1} /></StudioFor>
     <SeoBlock copy={s} subject={t.name} />
     <JsonLd data={[
       breadcrumbLd([["Home", "/"], [CATEGORY_META[t.category].name, categoryPath(t.category)], [t.name, path]]),
