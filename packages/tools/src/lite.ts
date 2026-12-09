@@ -17,4 +17,6 @@ export async function loadTool(id: string): Promise<ToolDefinition | undefined> 
 }
 
 /** Tools that draw SVG or read the page itself need the DOM (Image, window, screen), which a Worker does not have. They run on the main thread. */
-export const MAIN_THREAD_IDS: ReadonlySet<string> = new Set(MANIFEST.filter((t) => t.id === "browser-info" || (t.accepts.mime ?? []).some((m) => m.includes("svg"))).map((t) => t.id));
+/** Video and audio tools need a <video> element, MediaRecorder or Web Audio, none of which exist in a Worker: they were failing with "This browser can't record video files". */
+const MEDIA_MODULES = new Set(["media-a", "media-b"]);
+export const MAIN_THREAD_IDS: ReadonlySet<string> = new Set(MANIFEST.filter((t) => t.id === "browser-info" || MEDIA_MODULES.has(t.module) || (t.accepts.mime ?? []).some((m) => m.includes("svg"))).map((t) => t.id));
