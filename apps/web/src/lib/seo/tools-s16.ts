@@ -32,4 +32,19 @@ export const TOOL_SEO_S16: Record<string, PageCopy> = {
     ],
     related: ["image-compressor", "image-resizer", "image-cropper", "image-converter"],
   },
+  "screen-recorder": {
+    keyword: "screen recorder", more: ["free screen recorder", "record screen online", "screen recorder with audio", "screen recorder no watermark", "loom alternative", "record screen and webcam"],
+    title: "Free Online Screen Recorder: No Watermark, No Limit", desc: "Record your screen, a window or a tab with audio and an optional webcam bubble. Free, no watermark, no time limit, no sign-up. Saved on your device.",
+    h1: "Free screen recorder with no watermark or time limit",
+    intro: "Record a tutorial, a bug report, a demo or a meeting from your browser. Choose the whole screen, one window or a single tab, add your microphone and an optional webcam bubble, and press Start. The video is made on your device and saved as a file: it is never uploaded, there is no watermark and no five-minute cap. When you stop, trim it, turn it into a GIF or compress it right here.",
+    steps: ["Choose what to include: computer audio, microphone and an optional webcam bubble, plus quality and frame rate.", "Press Start recording and pick a screen, window or tab in the browser's sharing dialog. Tick Share audio to include its sound.", "After the countdown, do what you want to show. Pause or stop from this page, or use the browser's Stop sharing button.", "Preview the recording, rename it, and press Download. You can also trim it, make a GIF or compress it next."],
+    faq: [
+      ["Is there a time limit or a watermark?", "No. The only limits are your device's memory and disk space. A long, high-quality recording makes a large file, so use the Small file quality for hours of video."],
+      ["Is my recording uploaded?", "No. It is recorded and saved in your browser. Nothing is sent to a server."],
+      ["Can it record sound?", "Yes: your microphone, and the computer's audio when you share a tab (all browsers) or a screen (Chrome and Edge on Windows and ChromeOS) and tick Share audio. Both are mixed into one track."],
+      ["Which format does it save?", "MP4 where your browser can record it (recent Chrome, Edge and Safari), otherwise WebM. WebM files get a duration added so players can show the length. Use Convert to MP4 if you need MP4 and your browser only makes WebM."],
+      ["Why does it not work on my phone?", "Phone browsers do not let websites record the screen. Use a desktop browser, or your phone's built-in screen recorder."],
+    ],
+    related: ["trim-video", "video-to-gif", "compress-video", "video-converter"],
+  },
 };

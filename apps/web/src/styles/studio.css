@@ -261,3 +261,23 @@ textarea.pv-field { padding: 2px 4px; resize: none; }
 @container (max-width: 560px) { .bgr-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(280px, 50vh) auto; } .bgr-body .ocr-pages { grid-row: 1; flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--edge); } .bgr-body .ocr-thumb, .bgr-body .ocr-add { width: 52px; } .bgr-side { grid-column: 1; } }
 .bgr-side { grid-template-columns: minmax(0, 1fr); } .bgr-sec { min-width: 0; }
 .bgr-sec .seg { display: flex; } .bgr-sec .seg button { min-width: 0; padding-inline: 4px; font-size: 12px; white-space: nowrap; }
+
+/* ---- Screen recorder ---- */
+.rec-wide { max-width: 720px; }
+.rec-card { display: grid; gap: var(--s-5); padding: var(--s-5); }
+.rec-grid { display: grid; gap: var(--s-3); border: 0; padding: 0; margin: 0; min-width: 0; } .rec-grid legend { padding: 0; margin-bottom: var(--s-2); }
+.rec-cam { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.rec-selects { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--s-3); } .rec-selects .ocr-field { justify-content: space-between; }
+.rec-start { justify-self: start; height: 44px; padding-inline: 22px; font-size: var(--t-md, 15px); gap: 10px; }
+.rec-dot { width: 10px; height: 10px; border-radius: 50%; background: #e5334b; flex: none; display: inline-block; } .rec-start .rec-dot { background: #ff6b7d; }
+.rec-live { display: grid; gap: var(--s-4); padding: var(--s-5); justify-items: start; }
+.rec-time { display: flex; align-items: center; gap: var(--s-3); font-size: 22px; } .rec-time .rec-dot { animation: rec-pulse 1.2s ease-in-out infinite; } .rec-time .rec-dot[data-paused="true"] { animation: none; background: var(--ink-4); }
+@keyframes rec-pulse { 50% { opacity: 0.3; } }
+:root[data-reduced-motion="true"] .rec-time .rec-dot { animation: none; }
+@media (prefers-reduced-motion: reduce) { :root:not([data-reduced-motion="false"]) .rec-time .rec-dot { animation: none; } }
+.rec-count { font: 400 96px/1 var(--font-pixel, var(--font-mono)); align-self: center; justify-self: center; padding: var(--s-5); }
+.rec-preview { width: 100%; max-height: 240px; border-radius: var(--r-3, 12px); background: #000; object-fit: contain; }
+.rec-video { width: 100%; max-height: 52vh; border-radius: var(--r-3, 12px); background: #000; }
+.rec-meta { font-variant-numeric: tabular-nums; } .rec-next { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.rec-name .row-flex { gap: 8px; } .rec-name .input { flex: 1; }
+.rec-cancel { justify-self: start; }

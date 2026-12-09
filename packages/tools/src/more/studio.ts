@@ -20,4 +20,10 @@ const backgroundRemover = defineTool({
   accepts: { mime: ["image/"], min: 1, max: 40 }, options: [], processing: "local", needsBrowser: true, studio: true,
   async run() { throw new ToolError("The Background Remover is a full editor with its own page. Open it from the Tools list."); },
 });
-export const studioTools: ToolDefinition[] = [latexEditor, imageToText, backgroundRemover];
+const screenRecorder = defineTool({
+  id: "screen-recorder", name: "Screen Recorder", description: "Record your screen, a window or a tab with sound and an optional webcam bubble. Saved on your device, no watermark, no time limit.", category: "media", alsoIn: ["utilities"],
+  keywords: ["screen recorder", "record screen", "screen capture", "screen recording", "loom alternative", "record my screen", "record window", "record tab", "webcam", "voice over", "tutorial recorder", "desktop recorder", "screencast"],
+  accepts: {}, options: [], processing: "local", needsBrowser: true, studio: true,
+  async run() { throw new ToolError("The Screen Recorder runs in the browser and has its own page. Open it from the Tools list."); },
+});
+export const studioTools: ToolDefinition[] = [latexEditor, imageToText, backgroundRemover, screenRecorder];
