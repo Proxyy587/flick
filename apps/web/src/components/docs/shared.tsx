@@ -33,8 +33,10 @@ export function DocPreview({ pages, images = {}, label }: { pages: Page[]; image
 }
 
 /* ---------- form pieces ---------- */
-export function Field({ label, children, hint, wide }: { label: string; children: ReactNode; hint?: string; wide?: boolean }) {
-  return <label className="doc-field" data-wide={wide ? "" : undefined}><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
+/** A labelled form field. Use `group` when the content is a button group: a <label> around buttons would rename the first button. */
+export function Field({ label, children, hint, wide, group }: { label: string; children: ReactNode; hint?: string; wide?: boolean; group?: boolean }) {
+  const body = <><span>{label}</span>{children}{hint && <small>{hint}</small>}</>;
+  return group ? <div className="doc-field" data-wide={wide ? "" : undefined}>{body}</div> : <label className="doc-field" data-wide={wide ? "" : undefined}>{body}</label>;
 }
 export const Text = ({ value, onChange, ...p }: { value: string; onChange: (v: string) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "onChange" | "value">) => <input className="input" value={value} onChange={(e) => onChange(e.target.value)} {...p} />;
 export const Area = ({ value, onChange, rows = 3, ...p }: { value: string; onChange: (v: string) => void; rows?: number } & Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, "onChange" | "value">) => <textarea className="input doc-area" rows={rows} value={value} onChange={(e) => onChange(e.target.value)} {...p} />;

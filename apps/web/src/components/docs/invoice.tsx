@@ -139,8 +139,8 @@ export function InvoiceMaker({ heading, blurb }: { heading?: string; blurb?: str
           <Section title="Options" open={false}>
             <label className="checkrow"><input type="checkbox" checked={inv.showHsn} onChange={(e) => setI({ showHsn: e.target.checked })} />Show an HSN / SAC code column</label>
             <label className="checkrow"><input type="checkbox" checked={inv.words} onChange={(e) => setI({ words: e.target.checked })} />Write the amount in words</label>
-            <div className="doc-grid"><Field label="Stamp"><Seg label="Stamp" value={inv.stamp} onChange={(v) => setI({ stamp: v })} options={[["", "None"], ["PAID", "Paid"], ["DRAFT", "Draft"], ["OVERDUE", "Overdue"]]} /></Field>
-              <Field label="Paper"><Seg<PageSize> label="Paper" value={st.page} onChange={(v) => setSt({ page: v })} options={(Object.keys(PAGE_SIZES) as PageSize[]).map((k) => [k, k === "a4" ? "A4" : "Letter"])} /></Field></div>
+            <div className="doc-grid"><Field label="Stamp" group><Seg label="Stamp" value={inv.stamp} onChange={(v) => setI({ stamp: v })} options={[["", "None"], ["PAID", "Paid"], ["DRAFT", "Draft"], ["OVERDUE", "Overdue"]]} /></Field>
+              <Field label="Paper" group><Seg<PageSize> label="Paper" value={st.page} onChange={(v) => setSt({ page: v })} options={(Object.keys(PAGE_SIZES) as PageSize[]).map((k) => [k, k === "a4" ? "A4" : "Letter"])} /></Field></div>
           </Section>
         </div>
 

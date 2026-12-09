@@ -77,4 +77,19 @@ export const TOOL_SEO_S16: Record<string, PageCopy> = {
     ],
     related: ["resume-builder", "qr-code-generator", "receipt-generator", "quote-generator"],
   },
+  "flashcard-maker": {
+    keyword: "flashcard maker", more: ["free flashcards", "quiz maker", "quizlet alternative", "anki alternative", "spaced repetition", "study flashcards online"],
+    title: "Free Flashcard and Quiz Maker: Study Without a Paywall", desc: "Make flashcards and quizzes free: spaced repetition, multiple choice, typed answers and a matching game. No account, no limits, saved on your device.",
+    h1: "Flashcards and quiz maker with spaced repetition",
+    intro: "Make a deck in a minute, then learn it properly. Study mode shows each card just before you would forget it (spaced repetition), quizzes mix multiple choice, typed answers and true or false, and the matching game makes revision quick. Import cards from a spreadsheet, Quizlet or Anki, share a deck with a link, and keep going without an account, an ad or a paywall: your decks live in your browser.",
+    steps: ["Press New deck, or add a starter deck, and type or paste your terms and definitions.", "Press Study. Flip a card with Space, then say how well you knew it: Again, Hard, Good or Easy.", "Try Quiz for multiple choice, typed answers or true or false, and Match for a timed game.", "Come back each day: the deck shows how many cards are due. Use Copy share link or Save deck file to share or back up a deck."],
+    faq: [
+      ["Is it really free, with no paywall?", "Yes. No account, no ads, no limit on decks or cards, and every study mode is included."],
+      ["What is spaced repetition?", "It schedules each card for just before you would forget it. Cards you know move further apart, cards you miss come back soon, so you spend time on what you have not learned yet."],
+      ["Where are my decks stored?", "In your browser, on your device. Nothing is uploaded. To move a deck to another device, save a deck file or copy a share link."],
+      ["Can I import from Quizlet or Anki?", "Yes. Paste or open a text or CSV export with the term and definition on each line; the separator is detected for you. You can also export for Anki."],
+      ["How do typed answers work?", "Case, accents and punctuation are ignored. “amigo / amiga” accepts either, text in brackets is optional, and a small slip counts as almost right so you decide."],
+    ],
+    related: ["word-counter", "text-diff", "resume-builder", "random-picker"],
+  },
 };

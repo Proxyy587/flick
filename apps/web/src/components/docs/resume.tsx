@@ -136,10 +136,10 @@ export function ResumeBuilder({ heading, blurb }: { heading?: string; blurb?: st
                 <input className="input" value={s.title} onChange={(e) => sec(i, { title: e.target.value })} aria-label={`Heading for ${s.id}`} />
                 <button className="icon-btn" aria-label="Move up" disabled={!i} onClick={() => setSt({ sections: move(st.sections, i, -1) })}>↑</button><button className="icon-btn" aria-label="Move down" disabled={i === st.sections.length - 1} onClick={() => setSt({ sections: move(st.sections, i, 1) })}>↓</button></div>))}</div>
             <div className="doc-grid">
-              <Field label="Text size"><Seg label="Text size" value={st.size} onChange={(v) => setSt({ size: v })} options={[["s", "Small"], ["m", "Medium"], ["l", "Large"]]} /></Field>
-              <Field label="Spacing"><Seg label="Spacing" value={st.spacing} onChange={(v) => setSt({ spacing: v })} options={[["tight", "Tight"], ["normal", "Normal"], ["relaxed", "Relaxed"]]} /></Field>
-              <Field label="Margins"><Seg label="Margins" value={st.margin} onChange={(v) => setSt({ margin: v })} options={[["narrow", "Narrow"], ["normal", "Normal"], ["wide", "Wide"]]} /></Field>
-              <Field label="Paper"><Seg<PageSize> label="Paper" value={st.page} onChange={(v) => setSt({ page: v })} options={(Object.keys(PAGE_SIZES) as PageSize[]).map((k) => [k, k === "a4" ? "A4" : "Letter"])} /></Field>
+              <Field label="Text size" group><Seg label="Text size" value={st.size} onChange={(v) => setSt({ size: v })} options={[["s", "Small"], ["m", "Medium"], ["l", "Large"]]} /></Field>
+              <Field label="Spacing" group><Seg label="Spacing" value={st.spacing} onChange={(v) => setSt({ spacing: v })} options={[["tight", "Tight"], ["normal", "Normal"], ["relaxed", "Relaxed"]]} /></Field>
+              <Field label="Margins" group><Seg label="Margins" value={st.margin} onChange={(v) => setSt({ margin: v })} options={[["narrow", "Narrow"], ["normal", "Normal"], ["wide", "Wide"]]} /></Field>
+              <Field label="Paper" group><Seg<PageSize> label="Paper" value={st.page} onChange={(v) => setSt({ page: v })} options={(Object.keys(PAGE_SIZES) as PageSize[]).map((k) => [k, k === "a4" ? "A4" : "Letter"])} /></Field>
             </div>
           </Section>
         </div>

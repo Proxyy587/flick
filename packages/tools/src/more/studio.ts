@@ -38,4 +38,10 @@ const invoiceGenerator = defineTool({
   accepts: {}, options: [], processing: "local", needsBrowser: true, studio: true,
   async run() { throw new ToolError("The Invoice Generator is a full editor with its own page. Open it from the Tools list."); },
 });
-export const studioTools: ToolDefinition[] = [latexEditor, imageToText, backgroundRemover, screenRecorder, resumeBuilder, invoiceGenerator];
+const flashcards = defineTool({
+  id: "flashcard-maker", name: "Flashcards and Quiz Maker", description: "Make flashcard decks, learn them with spaced repetition, and test yourself with quizzes and a matching game. Free, no account, saved in your browser.", category: "utilities", alsoIn: ["text"],
+  keywords: ["flashcards", "flashcard maker", "quiz maker", "quizlet alternative", "anki alternative", "study", "spaced repetition", "learn", "vocabulary", "revision", "test yourself", "match game", "exam preparation", "memorize", "make a quiz"],
+  accepts: {}, options: [], processing: "local", needsBrowser: true, studio: true,
+  async run() { throw new ToolError("The Flashcards and Quiz Maker has its own page. Open it from the Tools list."); },
+});
+export const studioTools: ToolDefinition[] = [latexEditor, imageToText, backgroundRemover, screenRecorder, resumeBuilder, invoiceGenerator, flashcards];
