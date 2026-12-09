@@ -1,5 +1,9 @@
 # Changelog
 ## [Unreleased]
+### Fixed (first impression)
+- The landing page never shows literal "…" or "0 items" any more: previews show a shimmer while the real tool runs, and the file-manager window shows its four sample files straight away (also with JavaScript off).
+- Headline is now "Free file tools. No upload, no signup."; the page title and meta description say it is free and open source. The hero's main button is **Open on the web**; the desktop download is secondary, and the page says plainly the desktop app is beta for macOS, Windows and Linux.
+- The footer links all 12 categories, and the tool count is described as including small one-click utilities (the "every one tested" claim is gone).
 ### Added (PDF Editor, LaTeX Editor, PDF security)
 - **PDF Editor** is now a real visual editor (web and desktop): click existing text to change it, add text, whiteout, **redact** (the page becomes a picture, so the text is really gone), highlight/underline/strike with snapping to text lines, draw, shapes, arrows, images, signatures (draw, type or upload), fill and flatten forms, page organiser (rotate, delete, duplicate, blank page, drag to reorder, add pages from another PDF), undo/redo, shortcuts, and password-protected PDFs. Deleted pages are removed from the file. Export engine in `packages/tools/src/pdf-edit` (rotation-exact, tested with pdf.js).
 - **LaTeX Editor** (Overleaf-style): CodeMirror source with completion for commands, labels, citation keys and files, `\begin` auto-close, multi-file projects with folders, ZIP import/export, 7 templates (all compile on real TeX), outline, errors/warnings that jump to the line, PDF preview. Desktop compiles with the local TeX (latexmk, pdfLaTeX/XeLaTeX/LuaLaTeX or Tectonic; sandboxed, no shell escape). Web compiles in a WebAssembly engine (@siglum/engine, MIT) fetched once from packages.siglum.org and cached; the document is never uploaded.

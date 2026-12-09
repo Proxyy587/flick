@@ -2,7 +2,7 @@
 export const BRAND = {
   name: "Flick",
   lower: "flick",
-  tagline: "Flick a file, pick a move.",
+  tagline: "Free file tools. No upload, no signup.",
   /** Canonical site origin (override with NEXT_PUBLIC_SITE_URL, e.g. for a preview deploy). */
   /** Umami Cloud page-view stats (cookie-free, web only). Set NEXT_PUBLIC_UMAMI_ID to "" to turn off. */
   umami: { src: "https://cloud.umami.is/script.js", id: process.env.NEXT_PUBLIC_UMAMI_ID ?? "3ff896fe-a5a2-4201-867d-e65d5748067a" },

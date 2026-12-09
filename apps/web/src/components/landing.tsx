@@ -31,6 +31,8 @@ function useToolOut(tool: string, file: FileInput | undefined, options: Options 
   }, [tool, file, text]);
   return out;
 }
+/** A shimmering bar shown while a preview is still being made. Never literal placeholder text. */
+const Sk = ({ w = 56, h = 12 }: { w?: number | string; h?: number }) => <span className="skeleton" role="img" aria-label="loading" style={{ display: "inline-block", width: w, height: h, verticalAlign: "middle" }} />;
 const clip = (t: string | undefined, n: number) => (t ?? "").split("\n").slice(0, n).join("\n");
 
 /* ---------- how it works (dark band with dithered edges) ---------- */
@@ -96,19 +98,19 @@ function Features() {
   return (
     <Reveal as="section" className="l-sec l-feat" id="tools">
       <Eyebrow n="02" label="TOOLS" tag={`${tools.length} TOOLS · RUN LOCALLY`} />
-      <div className="l-feat-head"><h2 className="h2">work with every file, not one app at a time.</h2><p className="l-p">{tools.length} tools in {categories.length} categories. These previews were produced just now, in your browser, from sample files.</p></div>
+      <div className="l-feat-head"><h2 className="h2">work with every file, not one app at a time.</h2><p className="l-p">{tools.length} tools in {categories.length} categories, from full editors to one-click utilities, all listed. These previews were produced just now, in your browser, from sample files.</p></div>
       <div className="l-feat-grid">
         <article className="fcard"><div className="fcard-n mono"><span>COMPRESS</span><b>LOCAL</b></div><h3>see the saving before you keep it</h3><p>compress an image and read the real before and after, in bytes.</p>
           <div className="fcard-in"><header><span><PixelIcon name="compress" size={16} />studio-shoot-04.jpg</span><small className="mono">local</small></header>
-            <div className="cmp"><div><span>before</span><b className="mono">{before ? formatBytes(before) : "…"}</b><i style={{ width: "100%" }} /></div><div><span>after</span><b className="mono">{ok ? formatBytes(after!) : "…"}</b><i className="on" style={{ width: ok ? `${Math.max(6, (after! / before!) * 100)}%` : "0%" }} /></div></div></div></article>
+            <div className="cmp"><div><span>before</span><b className="mono">{before ? formatBytes(before) : <Sk />}</b><i style={{ width: "100%" }} /></div><div><span>after</span><b className="mono">{ok ? formatBytes(after!) : <Sk />}</b><i className="on" style={{ width: ok ? `${Math.max(6, (after! / before!) * 100)}%` : "0%" }} /></div></div></div></article>
         <article className="fcard"><div className="fcard-n mono"><span>WORKFLOW</span><b>CHAINED</b></div><h3>chain moves into a workflow</h3><p>save a recipe once, then run it on any batch of files.</p>
           <div className="fcard-in"><header><span><PixelIcon name="flow" size={16} />tidy photos</span><small className="mono">3 steps</small></header>
             <ol className="flow">{[["resize", "resize", "max 1600 px"], ["compress", "compress", "quality 70"], ["convert", "convert", "to jpg, auto"]].map(([ic, n, d], i) => <li key={n}><span className="fl-n mono">{i + 1}</span><PixelIcon name={ic as "resize"} size={16} /><b>{n}</b><small className="mono">{d}</small></li>)}</ol></div></article>
         <article className="fcard"><div className="fcard-n mono"><span>DATA</span><b>LOCAL</b></div><h3>read and fix data in place</h3><p>format, validate and convert text and data without leaving the page.</p>
-          <div className="fcard-in"><header><span><PixelIcon name="developer" size={16} />project.json</span><small className="mono">formatted</small></header><pre className="code" aria-label="Formatted JSON">{clip(j?.text, 7) || "…"}</pre></div></article>
+          <div className="fcard-in"><header><span><PixelIcon name="developer" size={16} />project.json</span><small className="mono">formatted</small></header><pre className="code" aria-label="Formatted JSON">{clip(j?.text, 7) || <><Sk w="70%" /><br /><Sk w="55%" /><br /><Sk w="62%" /><br /><Sk w="40%" /></>}</pre></div></article>
         <article className="fcard"><div className="fcard-n mono"><span>PDF</span><b>LOCAL</b></div><h3>split a pdf in one go</h3><p>every page becomes its own file, named and ready to save.</p>
-          <div className="fcard-in"><header><span><PixelIcon name="split" size={16} />quarterly-review.pdf</span><small className="mono">{sp?.files?.length ?? "…"} files</small></header>
-            <ul className="outs">{(sp?.files ?? []).slice(0, 3).map((f) => <li key={f.name}><span className="mono">{f.name}</span><small className="mono">{formatBytes(f.bytes.length)}</small></li>)}{!sp && <li><span className="mono">…</span></li>}</ul></div></article>
+          <div className="fcard-in"><header><span><PixelIcon name="split" size={16} />quarterly-review.pdf</span><small className="mono">{sp?.files?.length ?? 3} files</small></header>
+            <ul className="outs">{(sp?.files ?? []).slice(0, 3).map((f) => <li key={f.name}><span className="mono">{f.name}</span><small className="mono">{formatBytes(f.bytes.length)}</small></li>)}{!sp && [0, 1, 2].map((i) => <li key={i}><Sk w="60%" /><Sk w={40} /></li>)}</ul></div></article>
       </div>
     </Reveal>
   );
@@ -131,7 +133,7 @@ function Tape() {
   );
 }
 
-const STATS = [["0", "UPLOADS", "Files are read, changed and saved on your device."], ["0", "ACCOUNTS", "Open it and go. No sign-up, no email."], [String(tools.length), "TOOLS", "Images, PDFs, data, code and text. Every one tested."], ["MIT", "LICENCE", "Open source, so you can check every claim."]] as const;
+const STATS = [["0", "UPLOADS", "Files are read, changed and saved on your device."], ["0", "ACCOUNTS", "Open it and go. No sign-up, no email."], [String(tools.length), "TOOLS", "Images, PDFs, data, code and text, with many small one-click utilities."], ["MIT", "LICENCE", "Open source, so you can check every claim."]] as const;
 
 export function Landing() {
   const os = useOs();
@@ -145,11 +147,11 @@ export function Landing() {
       <SiteNav />
       <section className="l-hero">
         <div className="l-hero-in">
-          <p className="l-badge">available on <b>macos</b><i>·</i><b>windows</b><i>·</i><b>linux</b><i>·</i><b>web</b></p>
-          <h1 className="pixel">{BRAND.lower} a file, <LogoMark size={72} /> pick a move.</h1>
-          <p className="l-sub">select any file, press a shortcut, and a ring of moves opens right where you are. <span className="l-chip"><PixelIcon name="compress" size={16} />compress</span>, <span className="l-chip"><PixelIcon name="convert" size={16} />convert</span>, <span className="l-chip"><PixelIcon name="crop" size={16} />crop</span> or <span className="l-chip"><PixelIcon name="split" size={16} />split</span> it without opening an app.</p>
-          <div className="l-cta"><DownloadSplit os={os} /><Link className="l-btn l-btn-soft" href={repo} target="_blank" rel="noopener noreferrer"><PixelIcon name="star" size={16} />star on github</Link></div>
-          <p className="l-note">free and open source. nothing is uploaded.</p>
+          <p className="l-badge"><b>free</b><i>·</i><b>open source</b><i>·</i><b>runs in your browser</b></p>
+          <h1 className="pixel">free file tools. <LogoMark size={72} /> no upload, no signup.</h1>
+          <p className="l-sub">compress images, merge and split pdfs, read text from a photo, remove a background, record your screen. all in your browser, on your own device.</p>
+          <div className="l-cta"><Link className="l-btn l-btn-white" href="/home/"><PixelIcon name="home" size={16} />open on the web</Link><DownloadSplit os={os} soft /></div>
+          <p className="l-note">no account, nothing uploaded. open source (MIT) on <Link className="ul" href={repo} target="_blank" rel="noopener noreferrer">github</Link>. desktop app for macos, windows and linux (beta).</p>
         </div>
         <div className="l-panel-wrap"><ScrollPanel><Scene kind="sky" /><div className="l-demo-wrap"><MacDemo /></div></ScrollPanel></div>
       </section>
