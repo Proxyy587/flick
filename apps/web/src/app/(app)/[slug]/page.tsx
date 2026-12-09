@@ -40,7 +40,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   const t = getTool(l.tool);
   if (!t) notFound();
   return (<>
-    <StudioFor id={t.id}><ToolView key={l.slug} id={t.id} preset={l.preset} heading={l.h1} blurb={l.desc} /></StudioFor>
+    <StudioFor id={t.id} preset={l.preset} heading={l.h1} blurb={l.desc}><ToolView key={l.slug} id={t.id} preset={l.preset} heading={l.h1} blurb={l.desc} /></StudioFor>
     <SeoBlock copy={l} subject={l.h1} />
     <JsonLd data={[breadcrumbLd([["Home", "/"], [CATEGORY_META[t.category].name, categoryPath(t.category)], [l.h1, path]]), appLd(l.h1, l.desc, path, "UtilitiesApplication"), howToLd(`How to use: ${l.h1}`, l.steps), faqLd(l.faq)]} />
   </>);
