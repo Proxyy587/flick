@@ -1,7 +1,7 @@
 # Tool roadmap
 Informed by `docs/COMPETITIVE_ANALYSIS.md`. **Done** items exist, work and have tests today. Everything else is planned and is not advertised in the app.
 
-**Done (48):** see README.
+**Done:** 540+ tools, see the app. Added 2026-12-10: Image to Text (OCR), Background Remover, Screen Recorder, Resume Builder, Invoice Generator (studio), Flashcards and Quiz Maker.
 
 **Next (high demand, local, no heavy dependencies)**
 - Images: batch variants, watermark, filters (grayscale, sepia, invert, blur, sharpen), rounded corners, circle crop, add border, favicon/ICO/app-icon generator, image to Base64, images to PDF, PDF to images, SVG to PNG, GIF frame extractor.

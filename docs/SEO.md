@@ -19,8 +19,11 @@ pdf-to-jpg, pdf-to-png, pdf-to-text, jpg-to-png, png-to-jpg, webp-to-jpg, webp-t
 
 Presets reach the tool through the optional `preset`, `heading` and `blurb` props added to `ToolView`.
 
+### Pages for the full tools (`landings-c.ts`, tool copy in `tools-s16.ts`)
+image-to-text, ocr-online, pdf-ocr, hindi-ocr; remove-background, transparent-background-maker, remove-bg-free; screen-recorder, record-screen-and-webcam; resume-builder, cv-maker, ats-resume-builder; invoice-generator, gst-invoice-generator, invoice-template, freelance-invoice-generator; flashcard-maker, quiz-maker, quizlet-alternative, spaced-repetition-flashcards. Studios receive `heading` and `blurb` from the keyword page, so each page has its own h1.
+
 ## Skipped (not supported by the tools today)
-heic-to-jpg (no HEIC decoding), compress-pdf (no PDF compression), compress-png (output would be WebP or JPEG, not PNG), pdf-to-word, ocr, image-to-pdf, a true PDF text/image editor (pdf-editor is an honest page organiser hub), mp3/mp4 tools (media category is empty).
+heic-to-jpg (no HEIC decoding), compress-pdf (no PDF compression), compress-png (output would be WebP or JPEG, not PNG), pdf-to-word, image-to-pdf, a true PDF text/image editor (pdf-editor is an honest page organiser hub), mp3 (the browser cannot encode MP3).
 
 ## Environment
 The real origin is `https://useflick.site` (default in `lib/brand.ts`). Canonicals, sitemap, robots, `llms.txt` and Open Graph URLs all derive from it; set `NEXT_PUBLIC_SITE_URL` only to override it (for example a preview deploy).

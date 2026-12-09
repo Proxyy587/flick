@@ -50,6 +50,6 @@ test("the empty and result views have no accessibility violations", async ({ pag
   const AxeBuilder = (await import("@axe-core/playwright")).default;
   await page.goto("/tools/image-to-text/");
   expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""))).toEqual([]);
-  await page.getByRole("button", { name: "Try a sample receipt" }).click(); await settled(page);
+  await page.getByRole("button", { name: "Try a sample receipt" }).click(); await settled(page); await page.waitForTimeout(400);   // let the scan animation and fades finish
   expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""))).toEqual([]);
 });

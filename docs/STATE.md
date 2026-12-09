@@ -44,6 +44,15 @@ Updated: 2026-12-05 by main session (owner asked to run the whole board without 
 | T-24 | LaTeX Editor (web WASM + desktop local TeX) | fe+desktop | done; web and Rust tests pass; packaged app not hand-tested | – | main |
 | T-25 | Protect/Unlock/Repair PDF, real Compress PDF, Image Compressor keeps format | be | done | – | main |
 
+| T-26 | Landing first-impression fixes (no placeholder text, honest hero/CTA, 12 categories, open-source meta) | fe | done | – | main |
+| T-27 | Image to Text (OCR), 26 languages, searchable PDF | fe | done, browser-tested (4 e2e) | – | main |
+| T-28 | Background Remover (ONNX in a worker, brush, backgrounds, batch) | fe | done, browser-tested (3 e2e) | – | main |
+| T-29 | Screen Recorder (audio mix, webcam bubble, pause, size cap, WebM duration fix) | fe | done; tested with a mocked screen (6 e2e) | – | main |
+| T-30 | Resume Builder + document engine (preview = PDF, Noto fonts, Devanagari) | fe+be | done, browser-tested (5 e2e) | – | main |
+| T-31 | Invoice Generator (GST/CGST/SGST, lakh grouping, words, UPI QR, logo) | fe+be | done, browser-tested (6 e2e) | T-30 | main |
+| T-32 | Flashcards and Quiz Maker (spaced repetition, quiz, match, share link) | fe | done, browser-tested (6 e2e) | – | main |
+| T-33 | Fix: video/audio tools failed in the app (ran in a Worker); WebM with no length | fe | done, browser-audited (7 e2e) | – | main |
+
 Critical path: T-02 → T-05 → T-06/T-07 → T-08 → T-09. T-03 and T-04 are parallel-safe with T-02 (disjoint folders).
 
 ## Decisions log
@@ -58,6 +67,12 @@ Critical path: T-02 → T-05 → T-06/T-07 → T-08 → T-09. T-03 and T-04 are 
 - 2026-12-06: Releases are now PUBLISHED (not draft) by `.github/workflows/release.yml` on a push to main whose `tauri.conf.json` version has no release yet. No version change = no release. Bump with `node scripts/bump-version.mjs patch|minor|major`.
 - 2026-12-06: Cmd+Q closes only the Flick window; the wheel and shortcut keep running. Cmd+Alt+Q or tray "Quit Flick and the wheel" stops everything. All windows hide instead of closing.
 - 2026-12-06: Tools run in a Worker except `MAIN_THREAD_IDS` (browser-info and anything accepting SVG), which need the DOM.
+
+- 2026-12-10: Heavy assets (OCR engine and 26 language models, ONNX runtime and two segmentation models) are served from this site under `/ocr` and `/bg`, copied or downloaded (SHA-256 pinned) by `scripts/copy-*-assets.mjs` at predev/prebuild and git-ignored. The two models are 44 MB (split in two files) and 4.5 MB. Build needs network once for the models (`.cache/models`); `REQUIRE_MODELS=1` makes a missing model fail the build.
+- 2026-12-10: Resume and invoice share a layout engine whose drawing commands feed both the on-screen SVG preview and the PDF export (`packages/tools/src/docs`). Fonts: Noto Sans and Noto Sans Devanagari (OFL) in `apps/web/public/fonts/noto`. Characters outside those fonts are reported, not dropped.
+- 2026-12-10: Studio tools get `{preset, heading, blurb}` from `StudioFor` so keyword pages can preselect (the Hindi OCR page selects Hindi).
+- 2026-12-10: Media tools (`media-a`, `media-b`) run on the main thread: a Worker has no `<video>`, MediaRecorder or Web Audio.
+- 2026-12-10: The old text-based Invoice Generator was replaced by the studio under the same id; Receipt, Quote, Proforma and the other text document tools stay.
 
 ## Open questions
 - Final product name and domain (owner).
@@ -76,6 +91,15 @@ Pivot done: file-first experience. Landing page `/` (Dusk-style layout, own asse
 - Local signed build: `TAURI_SIGNING_PRIVATE_KEY="$(cat ~/.tauri/flick-updater.key)" pnpm tauri build --bundles app` with `~/.cargo/bin` on PATH. Make the DMG with `hdiutil` (Tauri's DMG step asks for Finder automation: do not approve it).
 - Details for users and flow: `docs/DESKTOP.md` section "Releasing and auto-update".
 
+
+## Left to do (2026-12-10, after the new tools)
+- Not hand-tested: the Screen Recorder with a real screen picker, system audio, Safari and Firefox, and in the desktop app (WKWebView has no screen capture: the page says so). Webcam and size cap were tested with mocked streams only.
+- The desktop CSP now allows WebAssembly (`script-src 'self' 'wasm-unsafe-eval' blob:`); OCR and the background remover were only tested in the browser, not in the packaged app.
+- Models are fetched from GitHub releases at build time (`danielgatis/rembg v0.0.0`): if that URL ever goes away, the build needs another source (checksums are pinned).
+- Static hosts: `/ocr` is 52 MB and `/bg` about 60 MB. Check the host's total size limit; each single file is under 25 MB.
+- Not built from the owner's wish list: an ffmpeg-in-the-browser universal converter (CloudConvert-style: ffmpeg.wasm core is GPL with x264 and about 30 MB; the existing Video Converter re-encodes to WebM or MP4 through the browser's own encoder), audio to MP3, a true digital (certificate) PDF signature.
+- Resume Builder: no photo, no multi-column or sidebar template, scripts other than Latin, Greek, Cyrillic and Devanagari fall back to "?" (and the page says which characters).
+- Flashcards: no sync between devices (share by link or file), no images or audio on cards, quiz results do not feed the spaced-repetition schedule.
 
 ## Left to do (2026-12-07)
 - Hand-test the LaTeX editor in the packaged desktop app (Mac, Windows, Linux): local TeX discovery, compile, error jump. Only Rust unit tests on macOS were run, and `cargo test` was not re-run after the last edits.
