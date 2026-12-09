@@ -47,4 +47,19 @@ export const TOOL_SEO_S16: Record<string, PageCopy> = {
     ],
     related: ["trim-video", "video-to-gif", "compress-video", "video-converter"],
   },
+  "resume-builder": {
+    keyword: "resume builder", more: ["free resume builder", "cv maker", "ats resume builder", "resume builder no signup", "resume maker pdf", "zety alternative", "fresher resume"],
+    title: "Free Resume Builder: ATS-Friendly PDF, No Sign-Up", desc: "Build a clean, ATS-friendly resume with a live preview and download it as a PDF. Free, no sign-up, no watermark, no paywall. Stays on your device.",
+    h1: "Free resume builder with no paywall",
+    intro: "Fill in your details, watch the resume update beside you, and download a real, selectable-text PDF. Three clean single-column templates, your choice of accent colour, text size, spacing and paper (A4 or Letter), and sections you can rename, hide and reorder. Nothing is uploaded, there is no account, and the download is not locked behind a payment or stamped with a watermark.",
+    steps: ["Press Load example to see how a finished resume looks, or Start blank.", "Add your details, summary, experience, education and skills. Write one achievement per line and add numbers where you can.", "Pick a template and accent colour, and use Layout to rename, hide or reorder sections.", "Read the suggestions under Fix before you send, then press Download PDF. Save a backup file to edit it again later."],
+    faq: [
+      ["Is it really free, with no watermark?", "Yes. There is no account, no trial, no paywall and no watermark. The PDF is yours."],
+      ["Is my resume stored on a server?", "No. It is saved in your own browser as you type and is never uploaded. Use Save backup to keep a copy as a file."],
+      ["Will applicant-tracking systems read it?", "The templates are single column with real, selectable text and standard headings, which is what these systems parse best. There are no images, tables or text boxes."],
+      ["Can I use Hindi or other Indian languages?", "Latin letters, accents, the rupee sign and Devanagari (Hindi, Marathi) are included. Other scripts appear as a question mark and you are told which characters."],
+      ["How long should my resume be?", "One page if you have less than ten years of experience, two at most otherwise. The preview shows the page count and warns when you go beyond two."],
+    ],
+    related: ["pdf-editor", "invoice-generator", "markdown-to-pdf", "word-counter"],
+  },
 };
