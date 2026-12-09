@@ -32,4 +32,10 @@ const resumeBuilder = defineTool({
   accepts: {}, options: [], processing: "local", needsBrowser: true, studio: true,
   async run() { throw new ToolError("The Resume Builder is a full editor with its own page. Open it from the Tools list."); },
 });
-export const studioTools: ToolDefinition[] = [latexEditor, imageToText, backgroundRemover, screenRecorder, resumeBuilder];
+const invoiceGenerator = defineTool({
+  id: "invoice-generator", name: "Invoice Generator", description: "Make a professional invoice with a live preview: GST or VAT, discounts, logo, rupee amounts in words and a UPI QR code. Free PDF, no account, no watermark.", category: "business", alsoIn: ["pdf", "files"],
+  keywords: ["invoice", "invoice generator", "invoice maker", "gst invoice", "tax invoice", "bill", "billing", "freelance invoice", "proforma", "quotation", "receipt", "upi qr", "free invoice template", "invoice template", "freshbooks alternative", "invoice pdf"],
+  accepts: {}, options: [], processing: "local", needsBrowser: true, studio: true,
+  async run() { throw new ToolError("The Invoice Generator is a full editor with its own page. Open it from the Tools list."); },
+});
+export const studioTools: ToolDefinition[] = [latexEditor, imageToText, backgroundRemover, screenRecorder, resumeBuilder, invoiceGenerator];

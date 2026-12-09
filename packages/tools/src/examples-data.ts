@@ -171,7 +171,6 @@ E["golden-ratio-calculator"] = t("100");
 E["dpi-print-size"] = t("3000x2000", { dpi: 300 });
 
 // --- Business / calculators with text
-E["invoice-generator"] = t(INVOICE_ITEMS);
 for (const id of ["receipt-generator", "quote-generator", "simple-bill-generator", "expense-report-generator", "packing-slip-generator", "timesheet-to-invoice", "purchase-order-generator", "proforma-invoice-generator", "credit-note-generator"]) E[id] = t(INVOICE_ITEMS);
 E["unit-price-comparison"] = t("Brand A, 3.20, 500g\nBrand B, 5.10, 1kg\nBrand C, 2.00, 250g");
 E["average-calculator"] = t(NUMS);

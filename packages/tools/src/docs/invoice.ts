@@ -70,6 +70,9 @@ export function nextNumber(n: string): string {
   return `${m[1]}${String(Number(m[2]) + 1).padStart(m[2]!.length, "0")}${m[3]}`;
 }
 
+/** Quantity times rate for one line, in minor units. Quantity defaults to 1 and a missing rate counts as 0. */
+export const lineAmount = (it: LineItem, cur: string) => toMinor(num(it.qty, 1) * num(it.rate, 0), cur);
+
 /* ---------- totals ---------- */
 export interface TaxLine { label: string; rate: number; amount: number }
 export interface Computed { lines: { amount: number; net: number; rate: number }[]; subtotal: number; discount: number; taxable: number; taxes: TaxLine[]; tax: number; shipping: number; total: number; paid: number; due: number; warnings: string[] }
@@ -205,7 +208,7 @@ export function layoutInvoice(inv: Invoice, st: InvoiceStyle, measure: Measure, 
   rows.push(["Total", money(c.total), true]); if (c.paid) { rows.push(["Paid", `−${money(c.paid)}`]); rows.push(["Balance due", money(c.due), true]); }
   const bw = 230, bx = f.right - bw; f.need(rows.length * 18 + 70);
   for (const [l, v, strong] of rows) {
-    if (strong) { f.add({ k: "rect", x: bx - 6, y: f.y - 2, w: bw + 6, h: 22, fill: l === "Balance due" ? (t === "bold" ? ac : tint(ac, 0.88)) : undefined }); f.space(14); const col = l === "Balance due" && t === "bold" ? white : INK; T(l, bx, 10.5, "b", col); T(v, f.right - 6, 10.5, "b", col, "r"); f.space(9); }
+    if (strong) { f.space(3); f.add({ k: "rect", x: bx - 6, y: f.y - 2, w: bw + 6, h: 22, fill: l === "Balance due" ? (t === "bold" ? ac : tint(ac, 0.88)) : undefined }); f.space(14); const col = l === "Balance due" && t === "bold" ? white : INK; T(l, bx, 10.5, "b", col); T(v, f.right - 6, 10.5, "b", col, "r"); f.space(9); }
     else { f.space(bs + 4); T(l, bx, bs, "r", MUTED); T(v, f.right - 6, bs, "r", INK, "r"); f.space(3); }
   }
   const words = c.total > 0 ? amountInWords(c.due > 0 && c.paid ? c.due : c.total, cur) : "";

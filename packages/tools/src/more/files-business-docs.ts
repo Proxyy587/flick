@@ -106,7 +106,8 @@ export function addDays(iso: string, days: number): string {
 
 const safe = (font: PDFFont, s: string) => {
   let out = "";
-  for (const ch of s.replace(/[\r\n\t]/g, " ")) { try { font.encodeText(ch); out += ch; } catch { out += "?"; } }
+  // The built-in PDF fonts have no rupee sign; "Rs." is the usual written form.
+  for (const ch of s.replace(/₹\s*/g, "Rs. ").replace(/[\r\n\t]/g, " ")) { try { font.encodeText(ch); out += ch; } catch { out += "?"; } }
   return out;
 };
 function wrap(font: PDFFont, size: number, text: string, maxW: number): string[] {

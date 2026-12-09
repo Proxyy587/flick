@@ -87,3 +87,6 @@ describe("layoutInvoice and PDF", () => {
     expect(has(sampleInvoice(TODAY))).toBe(true); expect(has({ ...sampleInvoice(TODAY), currency: "USD" })).toBe(false); expect(has({ ...sampleInvoice(TODAY), paid: "9999999" })).toBe(false);
   });
 });
+
+import { lineAmount } from "./invoice";
+describe("lineAmount", () => { it("multiplies, defaults quantity to 1, and treats a missing rate as 0", () => { expect(lineAmount({ ...emptyItem(), qty: "2.5", rate: "10" }, "USD")).toBe(2500); expect(lineAmount({ ...emptyItem(), qty: "", rate: "7" }, "USD")).toBe(700); expect(lineAmount({ ...emptyItem(), rate: "" }, "USD")).toBe(0); }); });

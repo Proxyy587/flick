@@ -295,9 +295,6 @@ export const hexViewer = defineTool({
 const common = (e: string) => e;
 const ITEMS = "# description | quantity | unit price\nWebsite design | 1 | 1200.00\nHosting (12 months) | 12 | 15.00\nLogo revision | 2 | 75.50";
 const specs: DocSpec[] = [
-  { id: "invoice-generator", name: "Invoice Generator", description: "Make a clean PDF invoice with line items, tax and discount.", keywords: ["invoice", "bill", "pdf", "freelance", "tax", "line items"],
-    title: "Invoice", mode: "priced", totals: "full", numberLabel: "Invoice #", meta: [["Due date", "duedate"]], parties: [["From", "from"], ["Bill to", "to"]],
-    example: common(`number: INV-001\ndate: 2026-01-15\nduedate: 2026-02-14\nfrom: Your Studio; 1 High Street; London\nto: Client Ltd; 9 Park Road; Leeds\ntax: 20\ndiscount: 5%\nnotes: Thank you for your business.\npayment: Bank transfer, sort code 00-00-00, account 12345678\n${ITEMS}`) },
   { id: "receipt-generator", name: "Receipt Generator", description: "Make a printable PDF receipt marked as paid.", keywords: ["receipt", "paid", "payment", "proof of payment", "pdf"],
     title: "Receipt", mode: "priced", totals: "full", numberLabel: "Receipt #", meta: [["Paid by", "paidby"]], parties: [["From", "from"], ["Received from", "to"]], stamp: "PAID",
     example: `number: R-1001\ndate: 2026-01-15\npaidby: Card\nfrom: Corner Cafe; 4 Market Square\nto: A. Customer\ntax: 8\nnotes: Thank you!\nFlat white | 2 | 3.50\nCroissant | 1 | 2.80` },
