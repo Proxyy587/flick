@@ -1,5 +1,9 @@
 # Changelog
 ## [Unreleased]
+### Added (Screen Recorder)
+- **Screen Recorder**: record the screen, a window or a tab in the browser (`getDisplayMedia` + `MediaRecorder`), saved on the device with no watermark or time limit. Computer audio and microphone (mixed), webcam bubble (mirrored, any corner, three sizes, drawn on a canvas driven by a worker clock so it keeps its pace when you look at another window), countdown, pause/resume, quality presets, frame rate, size cap (480/720/1080p), MP4 where the browser can record it. WebM recordings get a duration written in (`fixWebmDuration`) so they show a length and seek. After recording: preview, rename, download, or hand the file to Trim Video, Video to GIF, Compress Video or Video Converter. Clear message where the browser cannot share the screen (phones, the desktop app's webview).
+- Keyword pages `/screen-recorder/` and `/record-screen-and-webcam/`. `Permissions-Policy` now allows camera, microphone and display capture for the site itself.
+- Verified with a mocked screen and webcam in Chromium (headless has no screen to share). NOT verified: a real screen picker, system audio, Safari/Firefox, and the desktop app.
 ### Added (Background Remover)
 - **Background Remover**: one-click cut-out that runs on the device (ONNX Runtime WebAssembly in a worker, no upload, no watermark, no limit). Two models, **Best quality** (silueta, 44 MB) and **Fast** (U²-Net-P, 4.5 MB), served from `/bg` (downloaded and checksum-verified at build by `scripts/copy-bg-assets.mjs`, large model split in two so each file is under 25 MB). Erase/Restore brush with soft edge and unlimited undo, edge cutoff/softness/grow-shrink, backgrounds (transparent, colour, gradient, blurred original, your photo), soft shadow, crop to subject, PNG/WebP/JPG, size cap, copy to clipboard, batch of up to 40 with ZIP download, paste from clipboard.
 - Keyword pages: `/remove-background/`, `/transparent-background-maker/`, `/remove-bg-free/`.
