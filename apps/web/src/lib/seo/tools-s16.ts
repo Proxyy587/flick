@@ -62,4 +62,19 @@ export const TOOL_SEO_S16: Record<string, PageCopy> = {
     ],
     related: ["pdf-editor", "invoice-generator", "markdown-to-pdf", "word-counter"],
   },
+  "invoice-generator": {
+    keyword: "invoice generator", more: ["free invoice generator", "invoice maker", "gst invoice generator", "create an invoice online", "invoice template", "freshbooks alternative"],
+    title: "Free Invoice Generator: GST, Logo, UPI QR, PDF", desc: "Make a professional invoice free: GST or VAT, discount, logo, amount in words and UPI QR. Live preview, instant PDF, no sign-up or watermark.",
+    h1: "Free invoice generator with GST and UPI QR",
+    intro: "Fill in your business, your client and the items, and watch a finished invoice build beside you. Add GST or VAT (split into CGST and SGST if you need to), a discount, shipping, a part payment, your logo and an HSN or SAC column. Rupee invoices can include the amount in words and a Scan to pay UPI code for the balance due. Download the PDF: there is no account, no watermark and no limit, and your details stay in your browser.",
+    steps: ["Add your business details and logo once. They are remembered for next time.", "Enter the client and add items: quantity, rate and, if you use them, HSN codes or a tax rate per line.", "Choose the currency, tax, discount, shipping and any amount already paid. Add payment details and a UPI ID.", "Check the preview, pick a template and colour, then press Download PDF. Use New invoice for the next one: the number goes up by one."],
+    faq: [
+      ["Is it free, and is there a watermark?", "Yes, it is free. There is no watermark, no invoice limit and no account."],
+      ["Does it support GST?", "Yes. Choose GST, set the rate, and optionally split it into CGST and SGST. You can give single items their own rate and show an HSN or SAC column and GSTIN for both parties. Check your own filing rules: this is a document maker, not accounting advice."],
+      ["What is the UPI QR code?", "For rupee invoices with a UPI ID, the PDF includes a QR code that opens a payment for the balance due in any UPI app."],
+      ["Where are my invoices stored?", "Only in your browser, as a draft that autosaves. Nothing is uploaded. Use Save backup to keep a file and Open backup to load it again."],
+      ["Which currencies can I use?", "Rupee, dollar, euro, pound and twenty more. Rupee amounts use lakh and crore grouping and the words use the Indian system."],
+    ],
+    related: ["resume-builder", "qr-code-generator", "receipt-generator", "quote-generator"],
+  },
 };

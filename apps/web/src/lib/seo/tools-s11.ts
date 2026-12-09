@@ -272,15 +272,6 @@ export const TOOL_SEO_S11: Record<string, PageCopy> = {
     faq: [["What notation does it use?", "NdS with an optional plus or minus number, for example 2d6+3. Write coin or flip for a coin toss."], ["How many dice can I roll?", "Up to 100 dice at a time, with 2 to 1000 sides each."], ["Can I flip several coins?", "Yes, for example 10 coins gives heads and tails and a count."], ["Is it fair?", "Yes. It uses your browser's cryptographic random generator and avoids bias."]],
     related: ["random-number-generator", "random-picker", "random-string-generator", "uuid-generator"],
   },
-  "invoice-generator": {
-    keyword: "invoice generator", more: ["free invoice generator", "invoice maker pdf", "create an invoice online", "freelance invoice template", "invoice with tax and discount"],
-    title: "Invoice Generator: Make a PDF Invoice With Tax", desc: "Make a clean PDF invoice with line items, tax and discount from a simple text form. Free, no account, and your client details stay on-device.",
-    h1: "Make a PDF invoice in a minute",
-    intro: "Edit the example text with your details and line items, and the tool builds a PDF invoice with subtotal, discount, tax and total. Set the currency symbol, a default tax rate and a discount as a percent or fixed amount. It is made on your device, so client details are not uploaded.",
-    steps: ["Edit the Details text: invoice number, dates, From, Bill to, and one line item per row as description | quantity | unit price.", "Set the Currency symbol and the Tax rate (%).", "Enter a Discount such as 10% or a fixed amount if you want one.", "Download the PDF."],
-    faq: [["How do I add line items?", "Write each item on its own line as description | quantity | unit price, as in the example."], ["Can I set tax in the text?", "Yes. A tax line in the details overrides the Tax rate option."], ["Is there a logo or template choice?", "No. It makes a plain, clean layout with no logo upload."], ["Is my data uploaded?", "No. The PDF is built on your device."]],
-    related: ["timesheet-to-invoice", "proforma-invoice-generator", "receipt-generator", "quote-generator"],
-  },
   "receipt-generator": {
     keyword: "receipt generator", more: ["receipt maker pdf", "create a payment receipt", "proof of payment template", "paid receipt pdf", "free receipt template"],
     title: "Receipt Generator: Make a PDF Receipt Marked Paid", desc: "Create a printable PDF receipt with a PAID stamp, line items, tax and discount from a simple text form. Free, and built on your device.",

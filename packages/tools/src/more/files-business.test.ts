@@ -122,27 +122,27 @@ describe("document maths", () => {
 });
 
 describe("document PDFs", () => {
-  const docIds = ["invoice-generator", "receipt-generator", "quote-generator", "simple-bill-generator", "expense-report-generator", "packing-slip-generator", "timesheet-to-invoice", "purchase-order-generator", "proforma-invoice-generator", "credit-note-generator"];
+  const docIds = ["receipt-generator", "quote-generator", "simple-bill-generator", "expense-report-generator", "packing-slip-generator", "timesheet-to-invoice", "purchase-order-generator", "proforma-invoice-generator", "credit-note-generator"];
   it.each(docIds)("%s makes a valid PDF from its default example", async (id) => {
     const r = await run(id, {});
     const pdf = await PDFDocument.load(r.files![0]!.bytes);
     expect(pdf.getPageCount()).toBeGreaterThanOrEqual(1);
     expect(r.files![0]!.name.endsWith(".pdf")).toBe(true);
   });
-  it("invoice summary has the right total", async () => {
-    const r = await run("invoice-generator", { text: "Work | 2 | 100\n" }, { taxRate: 10 });
+  it("quote summary has the right total", async () => {
+    const r = await run("quote-generator", { text: "Work | 2 | 100\n" }, { taxRate: 10 });
     expect(r.text).toContain("$220.00");
   });
   it("paginates long lists and survives odd characters", async () => {
     const rows = Array.from({ length: 80 }, (_, i) => `Item ${i} ₹ 日本 | 1 | 1.00`).join("\n");
-    const r = await run("invoice-generator", { text: rows });
+    const r = await run("quote-generator", { text: rows });
     expect((await PDFDocument.load(r.files![0]!.bytes)).getPageCount()).toBeGreaterThan(1);
   });
   it("quote gets a valid-until date", async () => {
     const r = await run("quote-generator", { text: "date: 2026-01-01\nA | 1 | 5" }, { validDays: 10 });
     expect(r.files).toHaveLength(1);
   });
-  it("fails with no items", async () => { await rejects(run("invoice-generator", { text: "number: 1" })); });
+  it("fails with no items", async () => { await rejects(run("quote-generator", { text: "number: 1" })); });
 });
 
 describe("calculators", () => {

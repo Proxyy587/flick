@@ -323,3 +323,7 @@ textarea.pv-field { padding: 2px 4px; resize: none; }
   .doc-body[data-tab="edit"] .doc-view { display: none; } .doc-body[data-tab="preview"] .doc-form { display: none; } .doc-view { border-left: 0; }
 }
 @media (max-width: 480px) { .doc-grid { grid-template-columns: 1fr; } .doc-row, .doc-row3 { grid-template-columns: 1fr 32px; } .doc-row3 > :nth-child(3) { grid-column: 1; } }
+.doc-amt { display: flex; justify-content: space-between; align-items: center; font-size: var(--t-sm); color: var(--ink-2); padding-top: 4px; border-top: 1px dashed var(--edge); } .doc-amt b { font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
+.doc-logo { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; } .doc-logo img { max-height: 40px; max-width: 120px; border-radius: 6px; background: #fff; box-shadow: var(--shadow-card); }
+.doc-inline { display: flex; gap: var(--s-2); align-items: center; } .doc-inline .input { flex: 1; min-width: 0; }
+.doc-totals { display: grid; gap: 4px; margin: 0; padding: var(--s-3); background: var(--app); border-radius: var(--r-3, 12px); font-size: var(--t-sm); } .doc-totals div { display: flex; justify-content: space-between; } .doc-totals dt { color: var(--ink-2); } .doc-totals dd { margin: 0; font-variant-numeric: tabular-nums; } .doc-totals .strong { font-weight: 500; } .doc-totals .strong dt { color: var(--ink); }
