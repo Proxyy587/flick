@@ -14,4 +14,10 @@ const imageToText = defineTool({
   accepts: { mime: ["image/", "application/pdf"], min: 1, max: 60 }, options: [], processing: "local", needsBrowser: true, studio: true,
   async run() { throw new ToolError("Image to Text is a full editor with its own page. Open it from the Tools list."); },
 });
-export const studioTools: ToolDefinition[] = [latexEditor, imageToText];
+const backgroundRemover = defineTool({
+  id: "background-remover", name: "Background Remover", description: "Remove the background from a photo in one click, touch it up with a brush, and save a transparent PNG or put it on a new background.", category: "images", alsoIn: ["design", "social"],
+  keywords: ["remove background", "background remover", "remove bg", "transparent background", "cut out", "cutout", "make background transparent", "erase background", "remove.bg alternative", "photo background", "product photo", "passport photo", "sticker maker"],
+  accepts: { mime: ["image/"], min: 1, max: 40 }, options: [], processing: "local", needsBrowser: true, studio: true,
+  async run() { throw new ToolError("The Background Remover is a full editor with its own page. Open it from the Tools list."); },
+});
+export const studioTools: ToolDefinition[] = [latexEditor, imageToText, backgroundRemover];

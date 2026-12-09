@@ -1,5 +1,8 @@
 # Changelog
 ## [Unreleased]
+### Added (Background Remover)
+- **Background Remover**: one-click cut-out that runs on the device (ONNX Runtime WebAssembly in a worker, no upload, no watermark, no limit). Two models, **Best quality** (silueta, 44 MB) and **Fast** (U²-Net-P, 4.5 MB), served from `/bg` (downloaded and checksum-verified at build by `scripts/copy-bg-assets.mjs`, large model split in two so each file is under 25 MB). Erase/Restore brush with soft edge and unlimited undo, edge cutoff/softness/grow-shrink, backgrounds (transparent, colour, gradient, blurred original, your photo), soft shadow, crop to subject, PNG/WebP/JPG, size cap, copy to clipboard, batch of up to 40 with ZIP download, paste from clipboard.
+- Keyword pages: `/remove-background/`, `/transparent-background-maker/`, `/remove-bg-free/`.
 ### Added (Image to Text, OCR)
 - **Image to Text (OCR)**: read text from photos, screenshots, scans and PDFs on the device (Tesseract in WebAssembly, no upload). 26 languages (English, Hindi, Bengali, Tamil, Telugu, Marathi and more; combine up to three), layout presets, contrast boost and black-and-white clean-up, rotate, multi-page, paste from the clipboard, word boxes with low-confidence highlighting, editable result, join wrapped lines / fix split words, copy, .txt, and **Searchable PDF**. Engine, core and language models are copied to `/ocr` at build (`scripts/copy-ocr-assets.mjs`) so nothing comes from a third party.
 - Keyword pages: `/image-to-text/`, `/ocr-online/`, `/pdf-ocr/`, `/hindi-ocr/` (Hindi preselected). Desktop CSP now allows WebAssembly.

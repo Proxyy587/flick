@@ -16,3 +16,9 @@ Pixel icons and the toolbox logo were drawn for this project. The four halftone 
 - `axe-core`, `@axe-core/playwright` (MPL-2.0) are used only by the accessibility tests.
 - `caniuse-lite` (CC-BY-4.0) is data used by the build.
 `pnpm audit --prod` reported no known vulnerabilities on 2026-12-05.
+
+## Added with OCR and the Background Remover
+- **tesseract.js** and **tesseract.js-core** (Apache-2.0), **@tesseract.js-data/*** language models (tessdata_best, Apache-2.0 / MIT packaging): in-browser OCR, copied to `/ocr` at build.
+- **onnxruntime-web** (MIT): runs the background models in WebAssembly, copied to `/bg/ort` at build.
+- **U²-Net-P (u2netp.onnx)** (Apache-2.0, Qin et al.) and **silueta.onnx** (MIT, Kikedaz) as packaged in the rembg releases (MIT, danielgatis/rembg v0.0.0). Downloaded at build, SHA-256 pinned in `apps/web/scripts/copy-bg-assets.mjs`, served from this site.
+
