@@ -21,7 +21,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!t || !s) notFound();
   const path = toolPath(t.id), canon = toolCanonicalPath(t.id);
   return (<>
-    <StudioFor id={t.id}><ToolView id={t.id} heading={s.h1} /></StudioFor>
+    <StudioFor id={t.id} heading={s.h1} blurb={s.desc}><ToolView id={t.id} heading={s.h1} /></StudioFor>
     <SeoBlock copy={s} subject={t.name} />
     <JsonLd data={[
       breadcrumbLd([["Home", "/"], [CATEGORY_META[t.category].name, categoryPath(t.category)], [t.name, path]]),

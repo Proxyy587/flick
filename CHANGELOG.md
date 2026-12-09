@@ -1,5 +1,8 @@
 # Changelog
 ## [Unreleased]
+### Added (Image to Text, OCR)
+- **Image to Text (OCR)**: read text from photos, screenshots, scans and PDFs on the device (Tesseract in WebAssembly, no upload). 26 languages (English, Hindi, Bengali, Tamil, Telugu, Marathi and more; combine up to three), layout presets, contrast boost and black-and-white clean-up, rotate, multi-page, paste from the clipboard, word boxes with low-confidence highlighting, editable result, join wrapped lines / fix split words, copy, .txt, and **Searchable PDF**. Engine, core and language models are copied to `/ocr` at build (`scripts/copy-ocr-assets.mjs`) so nothing comes from a third party.
+- Keyword pages: `/image-to-text/`, `/ocr-online/`, `/pdf-ocr/`, `/hindi-ocr/` (Hindi preselected). Desktop CSP now allows WebAssembly.
 ### Fixed (first impression)
 - The landing page never shows literal "…" or "0 items" any more: previews show a shimmer while the real tool runs, and the file-manager window shows its four sample files straight away (also with JavaScript off).
 - Headline is now "Free file tools. No upload, no signup."; the page title and meta description say it is free and open source. The hero's main button is **Open on the web**; the desktop download is secondary, and the page says plainly the desktop app is beta for macOS, Windows and Linux.
