@@ -6,3 +6,4 @@ allowBuilds:
   sharp: true
   unrs-resolver: true
   tesseract.js: false   # postinstall only prints a funding message
+  protobufjs: false     # postinstall only prints a version notice

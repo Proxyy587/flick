@@ -15,3 +15,5 @@ apps/web/public/pdfjs
 .next-*
 *.tsbuildinfo
 apps/web/public/ocr
+apps/web/public/bg
+apps/web/.cache

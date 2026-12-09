@@ -17,4 +17,19 @@ export const TOOL_SEO_S16: Record<string, PageCopy> = {
     ],
     related: ["pdf-to-text", "image-compressor", "pdf-merge", "images-to-pdf"],
   },
+  "background-remover": {
+    keyword: "background remover", more: ["remove background from image", "remove bg free", "make background transparent", "transparent png maker", "remove.bg alternative", "cutout tool"],
+    title: "Free Background Remover: No Upload, No Watermark", desc: "Remove the background from any photo free: no watermark, no sign-up, no upload. Touch up with a brush, then save a transparent PNG or a new background.",
+    h1: "Remove image backgrounds for free, with no watermark",
+    intro: "Drop a photo and the subject is cut out automatically in a few seconds. An AI model runs inside your browser, so your pictures are never uploaded and there is no daily limit, watermark or paid tier. Fix any mistakes with the Erase and Restore brush, soften or sharpen the edges, then download a transparent PNG or place the subject on a colour, gradient, blurred copy of the original or another photo.",
+    steps: ["Drop one or more pictures, or paste one from your clipboard.", "Wait while the subject is found. The first time, the model downloads once (4.5 MB for Fast, 44 MB for Best quality).", "Use Erase and Restore to fix any edge, and the Edges sliders to make the outline cleaner.", "Pick a background (or keep it transparent), choose the format and size, and press Download. With several pictures, use Download all."],
+    faq: [
+      ["Is it really free, with no watermark?", "Yes. There is no watermark, no daily limit, no credits and no account. The page is open source (MIT)."],
+      ["Are my photos uploaded?", "No. The model runs on your device. The only download is the model itself, from this site, the first time you use it."],
+      ["Which quality should I choose?", "Best quality is sharper around hair and fine detail but downloads 44 MB once. Fast is 4.5 MB and fine for clear objects and people against a plain background."],
+      ["What works best?", "A clear subject that stands out from its background. Very busy or similar-coloured backgrounds, glass and wispy hair are harder, which is what the Erase and Restore brush is for."],
+      ["Which formats can I save?", "PNG (keeps transparency), WebP and JPG. JPG cannot be transparent, so the background becomes white unless you pick one."],
+    ],
+    related: ["image-compressor", "image-resizer", "image-cropper", "image-converter"],
+  },
 };
