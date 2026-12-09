@@ -32,6 +32,14 @@ async function openVideo(f: FileInput, wantAudio = false): Promise<Opened> {
     dispose();
     throw new ToolError(`${f.name} could not be opened. This browser may not support its video format or codec (try MP4 with H.264, or WebM).`);
   }
+  // WebM files made by MediaRecorder (screen recorders, other tools) have no length written in them, so the browser reports Infinity.
+  // Seeking far past the end makes it read the whole file and learn the real length.
+  if (video.duration === Infinity && video.videoWidth) {
+    try {
+      await new Promise<void>((res, rej) => { const t = setTimeout(() => rej(new Error("timeout")), 20000); const done = () => { if (Number.isFinite(video.duration)) { clearTimeout(t); video.removeEventListener("timeupdate", done); res(); } }; video.addEventListener("timeupdate", done); video.currentTime = 1e101; });
+      video.currentTime = 0; await new Promise<void>((res) => { if (video.currentTime === 0 && video.readyState >= 2) res(); else video.addEventListener("seeked", () => res(), { once: true }); });
+    } catch { /* falls through to the error below */ }
+  }
   if (!Number.isFinite(video.duration) || !video.videoWidth) { dispose(); throw new ToolError(`${f.name} has no readable picture or length (live streams and audio-only files do not work).`); }
   return { video, duration: video.duration, width: video.videoWidth, height: video.videoHeight, dispose };
 }
