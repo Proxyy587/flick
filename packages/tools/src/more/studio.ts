@@ -26,4 +26,10 @@ const screenRecorder = defineTool({
   accepts: {}, options: [], processing: "local", needsBrowser: true, studio: true,
   async run() { throw new ToolError("The Screen Recorder runs in the browser and has its own page. Open it from the Tools list."); },
 });
-export const studioTools: ToolDefinition[] = [latexEditor, imageToText, backgroundRemover, screenRecorder];
+const resumeBuilder = defineTool({
+  id: "resume-builder", name: "Resume Builder", description: "Build a clean, ATS-friendly resume with a live preview and download it as a PDF. Free, no account, no watermark, nothing uploaded.", category: "business", alsoIn: ["text", "pdf"],
+  keywords: ["resume", "cv", "resume builder", "cv maker", "resume maker", "curriculum vitae", "ats resume", "free resume", "job application", "zety alternative", "novoresume alternative", "resume template", "cv template", "fresher resume"],
+  accepts: {}, options: [], processing: "local", needsBrowser: true, studio: true,
+  async run() { throw new ToolError("The Resume Builder is a full editor with its own page. Open it from the Tools list."); },
+});
+export const studioTools: ToolDefinition[] = [latexEditor, imageToText, backgroundRemover, screenRecorder, resumeBuilder];

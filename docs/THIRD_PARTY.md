@@ -21,4 +21,6 @@ Pixel icons and the toolbox logo were drawn for this project. The four halftone 
 - **tesseract.js** and **tesseract.js-core** (Apache-2.0), **@tesseract.js-data/*** language models (tessdata_best, Apache-2.0 / MIT packaging): in-browser OCR, copied to `/ocr` at build.
 - **onnxruntime-web** (MIT): runs the background models in WebAssembly, copied to `/bg/ort` at build.
 - **U²-Net-P (u2netp.onnx)** (Apache-2.0, Qin et al.) and **silueta.onnx** (MIT, Kikedaz) as packaged in the rembg releases (MIT, danielgatis/rembg v0.0.0). Downloaded at build, SHA-256 pinned in `apps/web/scripts/copy-bg-assets.mjs`, served from this site.
+- **Noto Sans** and **Noto Sans Devanagari** (SIL Open Font License 1.1, The Noto Project Authors): embedded in resume and invoice PDFs, files in `apps/web/public/fonts/noto`.
+- **@pdf-lib/fontkit** (MIT) and **regenerator-runtime** (MIT): font embedding and Indic text shaping for those PDFs.
 

@@ -1,0 +1,61 @@
+import { expect, test as base, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+
+const test = base.extend({
+  page: async ({ page }, use) => {
+    const go = page.goto.bind(page);
+    page.goto = (async (u: string, o?: Parameters<Page["goto"]>[1]) => { const r = await go(u, o); await page.waitForSelector("html[data-ready]", { state: "attached" }); return r; }) as Page["goto"];
+    await use(page);
+  },
+});
+const preview = (page: Page) => page.locator("svg.doc-page text").allTextContents().then((t) => t.join("\n"));
+
+test("shows a finished example, follows your typing, and downloads a PDF", async ({ page }) => {
+  await page.goto("/tools/resume-builder/");
+  await expect(page.locator("svg.doc-page").first()).toBeVisible();
+  expect(await preview(page)).toContain("Northwind Labs");
+  await page.getByLabel("Full name").fill("Priya Nair");
+  await expect.poll(() => preview(page)).toContain("Priya Nair");
+  await page.getByRole("button", { name: "Modern" }).click();
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download PDF" }).click()]);
+  expect(dl.suggestedFilename()).toBe("Priya-Nair-resume.pdf"); expect(readFileSync(await dl.path()!).subarray(0, 5).toString()).toBe("%PDF-");
+});
+
+test("remembers your resume after a reload, and a backup file round-trips", async ({ page }) => {
+  await page.goto("/resume-builder/");
+  await page.getByLabel("Full name").fill("Saved Person"); await page.waitForTimeout(700);
+  await page.reload(); await page.waitForSelector("html[data-ready]", { state: "attached" });
+  await expect(page.getByLabel("Full name")).toHaveValue("Saved Person");
+  const [bk] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save backup" }).click()]);
+  const json = readFileSync(await bk.path()!, "utf8"); expect(JSON.parse(json).resume.name).toBe("Saved Person");
+  page.once("dialog", (d) => void d.accept()); await page.getByRole("button", { name: "Start blank" }).click();
+  await expect(page.getByLabel("Full name")).toHaveValue("");
+  await page.locator('input[type="file"]').setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: Buffer.from(json) });
+  await expect(page.getByLabel("Full name")).toHaveValue("Saved Person");
+  await page.locator('input[type="file"]').setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from("{}") });
+  await expect(page.getByText("not a Flick resume")).toBeVisible();
+});
+
+test("a blank resume gets specific advice, hiding and renaming sections works, and the page count is shown", async ({ page }) => {
+  await page.goto("/resume-builder/");
+  page.once("dialog", (d) => void d.accept()); await page.getByRole("button", { name: "Start blank" }).click();
+  await expect(page.getByText("Fix before you send")).toBeVisible();   // it opens by itself when there is something to fix
+  await expect(page.getByText("Add your name")).toBeVisible();
+  await page.getByRole("button", { name: "Load example" }).click(); await page.getByText("Layout", { exact: true }).click();
+  await page.getByLabel("Heading for experience").fill("Work history"); await page.getByLabel("Show Education").uncheck();
+  await expect.poll(() => preview(page)).toContain("WORK HISTORY"); await expect.poll(async () => (await preview(page)).includes("Vellore")).toBe(false);
+  await expect(page.getByText(/^1 page/)).toBeVisible();
+});
+
+test("Hindi and the rupee sign are drawn in the preview", async ({ page }) => {
+  await page.goto("/resume-builder/");
+  await page.getByLabel("Full name").fill("आरव शर्मा"); await page.getByLabel("Job title or headline").fill("Salary ₹12,00,000");
+  await expect.poll(() => preview(page)).toContain("आरव शर्मा"); expect(await preview(page)).toContain("₹12,00,000");
+});
+
+test("the builder has no serious accessibility violations", async ({ page }) => {
+  const AxeBuilder = (await import("@axe-core/playwright")).default;
+  await page.goto("/tools/resume-builder/"); await expect(page.locator("svg.doc-page").first()).toBeVisible();
+  const v = (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations.filter((x) => ["serious", "critical"].includes(x.impact ?? ""));
+  expect(v.map((x) => `${x.id}: ${x.nodes[0]?.html.slice(0, 120)}`)).toEqual([]);
+});
