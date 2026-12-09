@@ -28,6 +28,8 @@ const PRESET: Record<string, Options> = {
 const VERB: Record<string, string> = { compress: "Compressing", convert: "Converting", crop: "Cropping", resize: "Resizing", background: "Adding background to", metadata: "Cleaning", split: "Splitting", extract: "Extracting from", merge: "Merging", rotate: "Rotating", reorder: "Reordering", format: "Formatting", minify: "Minifying", csv: "Converting", yaml: "Converting", validate: "Checking", json: "Converting", hash: "Hashing", zip: "Zipping", "to-jpg": "Converting", "to-png": "Converting", "to-webp": "Converting", "to-txt": "Converting" };
 const EXT_COLOR: Record<Kind, string> = { image: "#2f8f5b", pdf: "#d6453d", json: "#c98a14", csv: "#2f8f5b", text: "#6b7280", zip: "#8a5cf6", other: "#6b7280" };
 
+/** What the window shows before (or without) the generated sample files, so it is never empty. Not clickable. */
+const GHOSTS: [string, Kind][] = [["studio-shoot-04.jpg", "image"], ["quarterly-review.pdf", "pdf"], ["project.json", "json"], ["team.csv", "csv"]];
 interface Entry { id: string; file: FileInput; kind: Kind; thumb?: string; fresh?: boolean }
 const toEntry = (file: FileInput, thumb?: string, fresh = false): Entry => ({ id: `${file.name}-${file.size}-${Math.random().toString(36).slice(2, 6)}`, file, kind: kindFromMime(file.type, file.name), thumb, fresh });
 const fromOut = (o: OutputFile): FileInput => ({ name: o.name, type: o.mime, size: o.bytes.length, bytes: o.bytes });
@@ -117,7 +119,7 @@ export function MacDemo() {
         </aside>
         <div className="mac-body" ref={body} onClick={() => { setSel(null); setMenu(null); }}>
           <div className="mac-grid">
-            {!samples && [0, 1, 2, 3].map((i) => <div key={i} className="skeleton" style={{ width: 92, height: 104, borderRadius: 12 }} />)}
+            {!entries.length && GHOSTS.map(([n, kind]) => <span key={n} className="mac-file" aria-hidden="true" style={{ opacity: samples ? 1 : 0.6 }}><span className="fi-doc" style={{ ["--ext" as string]: EXT_COLOR[kind] }}><i>{ext(n)}</i></span><span className="fn">{n}</span></span>)}
             {entries.map((e) => (
               <button key={e.id} ref={(el) => { refs.current[e.id] = el; }} className="mac-file" data-selected={sel === e.id} data-fresh={e.fresh} aria-pressed={sel === e.id}
                 onClick={(ev) => { ev.stopPropagation(); setSel(e.id); setMenu(null); }} onDoubleClick={() => openWheel(e.id)}
@@ -155,7 +157,7 @@ export function MacDemo() {
           </>) : <p className="pane-empty">Select a file to preview it.</p>}
         </aside>
       </div>
-      <div className="mac-status" aria-live="polite">{note ?? (selected ? `${selected.file.name} selected` : `${entries.length} items`)}</div>
+      <div className="mac-status" aria-live="polite">{note ?? (selected ? `${selected.file.name} selected` : `${entries.length || GHOSTS.length} items`)}</div>
       <div className="mac-keys" aria-label="Shortcut">
         <span>select a file</span><kbd>{mac ? "⌘" : "Ctrl"}</kbd><kbd>⇧</kbd><kbd className="w">space</kbd><span>or</span>
         <button className="mac-open" onClick={() => openWheel()}>open the wheel</button>

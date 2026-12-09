@@ -7,6 +7,7 @@ import { Scene } from "./landing-art";
 import { LogoMark } from "./logo";
 import { BRAND } from "@/lib/brand";
 import { applyTheme, themeStore } from "@/lib/store";
+import { CATEGORIES } from "@gizmobit/core";
 import { CATEGORY_META } from "@/lib/catalog";
 import { pick, useInstallers } from "@/lib/releases";
 
@@ -21,13 +22,14 @@ export function useOs(): Os {
 }
 
 /** Primary download button: starts the .dmg / .exe download straight away. The menu picks another platform. */
-export function DownloadSplit({ os }: { os: Os }) {
+export function DownloadSplit({ os, soft }: { os: Os; soft?: boolean }) {
+  const tone = soft ? "l-btn l-btn-soft" : "l-btn l-btn-white";
   const [menu, setMenu] = useState(false), name = OS.find(([k]) => k === os)![1], links = useInstallers();
   const ext = os === "macos" ? ".dmg" : os === "windows" ? ".exe" : "";
   return (
     <div className="l-split">
-      <a className="l-btn l-btn-white" href={pick(links, os)} rel="noopener"><PixelIcon name="download" size={16} />Download for {name}{ext && ` (${ext})`}</a>
-      <button className="l-btn l-btn-white l-caret" aria-label="Other platforms" aria-expanded={menu} onClick={() => setMenu(!menu)}><PixelIcon name="arrowDown" size={16} /></button>
+      <a className={tone} href={pick(links, os)} rel="noopener"><PixelIcon name="download" size={16} />Download for {name}{ext && ` (${ext})`}</a>
+      <button className={`${tone} l-caret`} aria-label="Other platforms" aria-expanded={menu} onClick={() => setMenu(!menu)}><PixelIcon name="arrowDown" size={16} /></button>
       {menu && <div className="l-menu" role="menu">{OS.map(([k, n]) => <a key={k} role="menuitem" href={pick(links, k)} rel="noopener" onClick={() => setMenu(false)}>{n}</a>)}<Link role="menuitem" href="/download/" onClick={() => setMenu(false)}>All downloads</Link></div>}
     </div>
   );
@@ -64,14 +66,14 @@ export function SiteNav({ current }: { current?: "download" | "tools" }) {
   );
 }
 
-const cats = ["images", "pdf", "developer", "data", "text", "security"] as const;
+const cats = CATEGORIES;
 export function SiteFooter() {
   return (
     <footer className="l-footer">
       <div className="l-footer-in">
         <div className="lf-brand"><span className="l-logo"><LogoMark size={24} /><span>{BRAND.lower}</span></span><p>{BRAND.tagline} Free, local and open source.</p></div>
         <div className="lf-col"><h4>product</h4><Link href="/download/">download</Link><Link href="/home/">open on the web</Link><Link href="/tools/">all tools</Link><Link href="/workflows/">workflows</Link></div>
-        <div className="lf-col"><h4>tools</h4>{cats.map((c) => <Link key={c} href={`/c/${c}/`}>{CATEGORY_META[c].name.toLowerCase()}</Link>)}</div>
+        <div className="lf-col lf-cats"><h4>tools</h4>{cats.map((c) => <Link key={c} href={`/c/${c}/`}>{CATEGORY_META[c].name.toLowerCase()}</Link>)}</div>
         <div className="lf-col"><h4>project</h4><Link href={repo} target="_blank" rel="noopener noreferrer">star on github</Link><Link href={BRAND.support} target="_blank" rel="noopener noreferrer">buy me a coffee</Link><span>MIT licensed</span><Link href="/#privacy">privacy</Link><Link href="/settings/">settings</Link></div>
       </div>
       <p className="lf-fine">MIT licensed. Files you open are processed on your device and never uploaded. The website counts page views with Umami: no cookies, no file data.</p>

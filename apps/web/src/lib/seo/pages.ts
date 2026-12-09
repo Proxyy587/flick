@@ -5,8 +5,8 @@ export interface StaticSeo { title: string; desc: string; h1: string; index: boo
 
 export const STATIC_PAGES: Record<string, StaticSeo> = {
   "/": {
-    title: `${BRAND.name}: Free Image, PDF and Developer Tools`,
-    desc: "Convert and compress images, merge and split PDFs, format JSON and more. Free, no sign-up, and files are processed on your device.",
+    title: `${BRAND.name}: Free File Tools, No Upload, No Signup`,
+    desc: "Free, open-source file tools in your browser: compress images, merge PDFs, convert, OCR, remove backgrounds, record your screen. No upload, no signup.",
     h1: BRAND.tagline, index: true,
   },
   "/tools/": { title: "All Free Online Tools: Images, PDF, Developer, Text", desc: "Browse every tool: image converters and compressors, PDF merge and split, JSON, Base64, hashes, text utilities and more. Free, on your device.", h1: "All tools", index: true },
