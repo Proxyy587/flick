@@ -411,7 +411,7 @@ pub fn run() {
             // Edge dock: a thin always-on-top tab that turns into the wheel when a file is dragged onto it.
             if std::env::var("GIZMOBIT_NO_DOCK").is_err() {
                 let dock = WebviewWindowBuilder::new(app, DOCK, WebviewUrl::App("dock/".into()))
-                    .initialization_script(&host_script()).title("Flick dock").inner_size(DOCK_TAB.0, DOCK_TAB.1).resizable(false).decorations(false)
+                    .initialization_script(&host_script()).title("Flick dock").inner_size(DOCK_TAB.0, DOCK_TAB.1).resizable(false).decorations(false).transparent(true)
                     .always_on_top(true).skip_taskbar(true).focused(false).shadow(false).visible(false).build()?;
                 let _ = dock.set_ignore_cursor_events(false);
             }

@@ -126,9 +126,9 @@
 :root[data-reduced-motion="true"] :is(.wheel-hl, .wheel-content, .pdisc .ring-fill) { transition: none; }
 
 /* ===== desktop edge dock ===== */
-html:has(.dock-tab), html:has(.dock-open), body:has(.dock-tab), body:has(.dock-open) { background: var(--panel); overflow: hidden; }
+html:has(.dock-tab), html:has(.dock-open), body:has(.dock-tab), body:has(.dock-open) { background: transparent !important; overflow: hidden; }   /* the window is transparent: only the wheel itself is drawn */
 .dock-tab { position: fixed; inset: 0; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); border-radius: 8px 0 0 8px; }
-.dock-open { position: fixed; inset: 0; display: grid; place-items: center; background: var(--panel); }
+.dock-open { position: fixed; inset: 0; display: grid; place-items: center; background: transparent; }
 .dock-wheel { width: 400px; height: 400px; }
 
 /* ===== desktop floating editor (transparent window) and the landing demo ===== */
