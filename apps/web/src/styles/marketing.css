@@ -333,3 +333,6 @@ body > .seo-block { box-sizing: border-box; }
 /* hero headline: two lines, the second one is "no upload, no signup." (wraps naturally on narrow screens) */
 .l-hero h1.pixel { max-width: none; font-size: clamp(30px, 6.2vw, 92px); }
 .l-hero h1.pixel .l-h1-2 { flex-basis: 100%; }
+/* nav "open app" pill: text and arrow always on one line */
+.l-nav nav a.l-pill-dark { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; flex: none; }
+.l-nav nav a.l-pill-dark svg { flex: none; width: 14px; height: 14px; }
