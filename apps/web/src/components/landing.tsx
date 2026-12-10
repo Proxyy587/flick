@@ -7,6 +7,7 @@ import { Wheel } from "./wheel";
 import { LogoMark } from "./logo";
 import { MacDemo, useSamples } from "./landing-demo";
 import { Reveal } from "./reveal";
+import { SupportNudge } from "./support-nudge";
 import { Scene } from "./landing-art";
 import { CountUp, DownloadSplit, Eyebrow, FinalCta, OS, ScrollPanel, SiteFooter, SiteNav, repo, useOs, type Os } from "./marketing";
 import { applyTheme } from "@/lib/store";
@@ -148,9 +149,11 @@ export function Landing() {
       <section className="l-hero">
         <div className="l-hero-in">
           <p className="l-badge"><b>free</b><i>·</i><b>open source</b><i>·</i><b>runs in your browser</b></p>
-          <h1 className="pixel">free file tools. <LogoMark size={72} /> no upload, no signup.</h1>
-          <p className="l-sub">compress images, merge and split pdfs, read text from a photo, remove a background, record your screen. all in your browser, on your own device.</p>
-          <div className="l-cta"><Link className="l-btn l-btn-white" href="/home/"><PixelIcon name="home" size={16} />open on the web</Link><DownloadSplit os={os} soft /></div>
+          <h1 className="pixel"><span>free file tools.</span><LogoMark size={72} /><span className="l-h1-2">no upload, no signup.</span></h1>
+          <p className="l-sub">
+            <span className="l-chip"><PixelIcon name="compress" size={16} />compress</span>, <span className="l-chip"><PixelIcon name="merge" size={16} />merge</span> or <span className="l-chip"><PixelIcon name="split" size={16} />split</span> files, <span className="l-chip"><PixelIcon name="convert" size={16} />convert</span> and <span className="l-chip"><PixelIcon name="crop" size={16} />crop</span> images, read text from a photo or record your screen. all on your own device.
+          </p>
+          <div className="l-cta"><DownloadSplit os={os} /><Link className="l-btn l-btn-soft" href="/home/"><PixelIcon name="globe" size={16} />open in browser</Link></div>
           <p className="l-note">no account, nothing uploaded. open source (MIT) on <Link className="ul" href={repo} target="_blank" rel="noopener noreferrer">github</Link>. desktop app for macos, windows and linux (beta).</p>
         </div>
         <div className="l-panel-wrap"><ScrollPanel><Scene kind="sky" /><div className="l-demo-wrap"><MacDemo /></div></ScrollPanel></div>
@@ -165,8 +168,9 @@ export function Landing() {
       <Tape />
       <Managers mac={mac} />
 
-      <FinalCta><h2 className="h2">flick your first file.</h2><p>it could be working in two minutes. free on your own device.</p><div className="l-cta"><DownloadSplit os={os} /><Link className="l-btn l-btn-white-soft" href="/home/">open on the web</Link></div></FinalCta>
+      <FinalCta><h2 className="h2">flick your first file.</h2><p>it could be working in two minutes. free on your own device.</p><div className="l-cta"><DownloadSplit os={os} /><Link className="l-btn l-btn-white-soft" href="/home/"><PixelIcon name="globe" size={16} />open in browser</Link></div></FinalCta>
       <SiteFooter />
+      <SupportNudge />
     </div>
   );
 }

@@ -215,6 +215,14 @@ fn set_hide_dock(app: AppHandle, hidden: bool) {
     write_setting(&app, "hideDock", serde_json::json!(hidden));
     apply_dock_policy(&app, hidden);
 }
+/// "Hold Shift while dragging a file" wheel: on by default, switchable in Settings.
+#[tauri::command]
+fn get_drag_wheel(app: AppHandle) -> bool { read_settings(&app).get("dragWheel").and_then(|x| x.as_bool()).unwrap_or(true) }
+#[tauri::command]
+fn set_drag_wheel(app: AppHandle, enabled: bool) {
+    drag::ENABLED.store(enabled, Ordering::Relaxed);
+    write_setting(&app, "dragWheel", serde_json::json!(enabled));
+}
 #[tauri::command]
 fn set_start_hidden(app: AppHandle, hidden: bool) { write_setting(&app, "startHidden", serde_json::json!(hidden)); }
 
@@ -331,7 +339,7 @@ pub fn run() {
                 })
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![hide_launcher, open_route, debug_report, files::take_pending, files::open_files, files::read_file, editor_layout, hide_editor, files::save_next_to, dock_expand, set_dock_enabled, install_context_actions, get_shortcut, set_shortcut, get_background, set_hide_dock, set_start_hidden, open_permission_settings, open_support, haptics::haptic, latex::latex_compile, latex::latex_info, latex::latex_forget])
+        .invoke_handler(tauri::generate_handler![hide_launcher, open_route, debug_report, files::take_pending, files::open_files, files::read_file, editor_layout, hide_editor, files::save_next_to, dock_expand, set_dock_enabled, get_drag_wheel, set_drag_wheel, install_context_actions, get_shortcut, set_shortcut, get_background, set_hide_dock, set_start_hidden, open_permission_settings, open_support, haptics::haptic, latex::latex_compile, latex::latex_info, latex::latex_forget])
         .on_menu_event(|app, event| match event.id.as_ref() {
             "close-main" => { if let Some(w) = app.get_webview_window("main") { let _ = w.hide(); } }
             "quit-all" => app.exit(0),
@@ -408,6 +416,7 @@ pub fn run() {
                 let _ = dock.set_ignore_cursor_events(false);
             }
 
+            drag::ENABLED.store(get_drag_wheel(app.handle().clone()), Ordering::Relaxed);
             if std::env::var("GIZMOBIT_NO_DRAGWHEEL").is_err() { drag::start(app.handle().clone()); }
 
             // Files from deep links (Finder actions) and from the command line this instance was started with.

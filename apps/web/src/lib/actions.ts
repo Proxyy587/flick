@@ -1,5 +1,6 @@
 import type { Options } from "@gizmobit/core";
 import type { IconName } from "./pixel-icons";
+import { wheelPrefsStore, type WheelPrefs } from "./store";
 
 export type Kind = "image" | "pdf" | "json" | "csv" | "text" | "zip" | "other";
 export interface QuickAction {
@@ -87,6 +88,16 @@ export function wheelFor(kind: Kind, count = 1): WheelSpec {
     ] };
   }
 }
+
+/** The wheel as the user arranged it: hidden moves removed, the rest in their chosen order (new moves go last). Never empty. */
+export function arrange(spec: WheelSpec, prefs: WheelPrefs): WheelSpec {
+  const order = prefs.order[spec.kind] ?? [], rank = (id: string) => { const i = order.indexOf(id); return i < 0 ? 1e6 : i; };
+  const shown = spec.actions.filter((x) => !prefs.hidden.includes(`${spec.kind}.${x.id}`));
+  if (!shown.length) return spec;
+  return { ...spec, actions: [...shown].sort((x, y) => rank(x.id) - rank(y.id)) };
+}
+/** `wheelFor` plus the user's own arrangement (Settings > Wheel). Used wherever a real wheel opens. */
+export const customWheelFor = (kind: Kind, count = 1): WheelSpec => arrange(wheelFor(kind, count), wheelPrefsStore.get());
 
 const FORMAT_EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 export const kindIcon = (k: Kind): IconName => ({ image: "images", pdf: "file", json: "data", csv: "data", text: "text", zip: "files", other: "file" } as Record<Kind, IconName>)[k];

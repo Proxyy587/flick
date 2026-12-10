@@ -25,10 +25,9 @@ export function useOs(): Os {
 export function DownloadSplit({ os, soft }: { os: Os; soft?: boolean }) {
   const tone = soft ? "l-btn l-btn-soft" : "l-btn l-btn-white";
   const [menu, setMenu] = useState(false), name = OS.find(([k]) => k === os)![1], links = useInstallers();
-  const ext = os === "macos" ? ".dmg" : os === "windows" ? ".exe" : "";
   return (
     <div className="l-split">
-      <a className={tone} href={pick(links, os)} rel="noopener"><PixelIcon name="download" size={16} />Download for {name}{ext && ` (${ext})`}</a>
+      <a className={tone} href={pick(links, os)} rel="noopener"><PixelIcon name={os === "macos" ? "apple" : "download"} size={16} />Download for {name === "macOS" ? "Mac" : name}</a>
       <button className={`${tone} l-caret`} aria-label="Other platforms" aria-expanded={menu} onClick={() => setMenu(!menu)}><PixelIcon name="arrowDown" size={16} /></button>
       {menu && <div className="l-menu" role="menu">{OS.map(([k, n]) => <a key={k} role="menuitem" href={pick(links, k)} rel="noopener" onClick={() => setMenu(false)}>{n}</a>)}<Link role="menuitem" href="/download/" onClick={() => setMenu(false)}>All downloads</Link></div>}
     </div>
@@ -58,9 +57,8 @@ export function SiteNav({ current }: { current?: "download" | "tools" }) {
         <Link href="/download/" aria-current={current === "download" ? "page" : undefined}>download</Link>
         <Link href="/tools/" aria-current={current === "tools" ? "page" : undefined}>tools</Link>
         <Link href="/workflows/">workflows</Link>
-        <a href={BRAND.support} target="_blank" rel="noopener noreferrer" className="l-coffee" aria-label="Buy me a coffee"><PixelIcon name="coffee" size={16} /><span>buy me a coffee</span></a>
         <ThemeToggle />
-        <Link href="/home/" className="l-pill-dark">open app</Link>
+        <Link href="/home/" className="l-pill-dark">open app<PixelIcon name="arrowUpRight" size={14} /></Link>
       </nav>
     </header>
   );

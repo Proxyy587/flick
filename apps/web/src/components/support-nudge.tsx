@@ -1,40 +1,40 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PixelIcon } from "./pixel";
-import { RAN_EVENT, onAnswer, onRun, openSupport, supportStore } from "@/lib/support";
+import { askDue, onAnswer, openSupport, supportStore } from "@/lib/support";
 
 const ASKS = [
   { title: "Enjoying Flick?", text: "It's free, open source and nothing leaves your device. A coffee keeps it going." },
   { title: "Flick is made by one person.", text: "If it saved you time, a coffee helps me keep building it." },
   { title: "That was quick, right?", text: "Flick costs nothing and runs on your device. If it helped, a coffee is a lovely thank you." },
 ];
-const SHOW_AFTER_MS = 1600, GIVE_UP_MS = 15_000;
+const SHOW_AFTER_MS = 2500, GIVE_UP_MS = 20_000, CHECK_EVERY_MS = 60_000;
 
-/** A quiet card, bottom right. Shown rarely (see lib/support.ts), dismissible, and gone for good after a click. */
+/** A quiet card, bottom right. Shown once at the start, then once an hour while the app is open (see lib/support.ts). Gone for good after a click. */
 export function SupportNudge() {
   const [ask, setAsk] = useState<(typeof ASKS)[number] | null>(null);
   const timers = useRef<number[]>([]);
+  const open = useRef(false);
   const clear = () => { timers.current.forEach(clearTimeout); timers.current = []; };
 
   const answer = useCallback((how: "support" | "later") => {
-    clear(); setAsk(null);
-    supportStore.set(onAnswer(supportStore.get(), how, Date.now(), Math.random));
+    clear(); open.current = false; setAsk(null);
+    supportStore.set(onAnswer(supportStore.get(), how, Date.now()));
     if (how === "support") void openSupport();
   }, []);
 
   useEffect(() => {
-    const onRan = () => {
-      const r = onRun(supportStore.get(), Date.now(), Math.random);
-      supportStore.set(r.state);
-      if (!r.show) return;
-      clear();
+    const check = () => {
+      if (open.current || document.hidden || !askDue(supportStore.get(), Date.now())) return;
+      open.current = true;
       timers.current.push(window.setTimeout(() => {
         setAsk(ASKS[Math.floor(Math.random() * ASKS.length)]!);
         timers.current.push(window.setTimeout(() => answer("later"), GIVE_UP_MS));   // ignored = same as "not now"
       }, SHOW_AFTER_MS));
     };
-    window.addEventListener(RAN_EVENT, onRan);
-    return () => { window.removeEventListener(RAN_EVENT, onRan); clear(); };
+    check();
+    const iv = window.setInterval(check, CHECK_EVERY_MS);
+    return () => { clearInterval(iv); clear(); open.current = false; };
   }, [answer]);
 
   if (!ask) return null;

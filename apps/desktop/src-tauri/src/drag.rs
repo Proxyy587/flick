@@ -1,5 +1,8 @@
 //! "Drag a file, hold Shift": while a file drag is in progress the wheel appears at the cursor.
-//! macOS only, public API only: NSEvent (mouse buttons, Shift) and the system drag pasteboard.
+//! macOS: public API only (NSEvent mouse buttons and Shift, plus the system drag pasteboard, so it knows a file is really being dragged).
+//! Windows and Linux (X11): the OS offers no "a file is being dragged" signal, so the trigger is "left button down, Shift held, pointer moved
+//! past a small threshold" (see `Press`). The wheel then simply hides again if nothing is dropped on it. Wayland hides global input from apps,
+//! so there the Shift-drag wheel does nothing; the shortcut and the right-click entries still work.
 //! The wheel is the edge dock's webview moved under the cursor, so releasing over a petal is handled by its
 //! existing drop code. See docs/DESKTOP.md for what is and is not verified.
 use std::{sync::atomic::{AtomicBool, Ordering}, time::Duration};
@@ -36,12 +39,69 @@ pub fn start(app: AppHandle) {
     }).ok();
 }
 
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+/// Tracks one left-button press on Windows/Linux and decides when it has become "a drag with Shift held".
+#[derive(Default)]
+pub struct Press { origin: Option<(i32, i32)>, since: Option<std::time::Instant>, shown: bool }
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub const MIN_MOVE_PX: f64 = 12.0;
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub const MIN_HOLD: Duration = Duration::from_millis(120);
+
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+impl Press {
+    /// Feed one poll. Returns Some(true) when the wheel should appear now, Some(false) when the button was released after it appeared.
+    pub fn step(&mut self, down: bool, shift: bool, pos: (i32, i32), now: std::time::Instant) -> Option<bool> {
+        if !down {
+            let was = self.shown; *self = Press::default();
+            return if was { Some(false) } else { None };
+        }
+        let (origin, since) = (*self.origin.get_or_insert(pos), *self.since.get_or_insert(now));
+        if self.shown || !shift { return None; }
+        let moved = (((pos.0 - origin.0) as f64).powi(2) + ((pos.1 - origin.1) as f64).powi(2)).sqrt();
+        if moved >= MIN_MOVE_PX && now.duration_since(since) >= MIN_HOLD { self.shown = true; return Some(true); }
+        None
+    }
+}
+
 #[cfg(not(target_os = "macos"))]
-pub fn start(_app: AppHandle) {}
+pub fn start(app: AppHandle) {
+    use device_query::{DeviceQuery, DeviceState, Keycode};
+    std::thread::Builder::new().name("gizmobit-drag-watch".into()).spawn(move || {
+        // On a Linux session without X11 (Wayland) this can fail or report nothing; then the watcher simply never fires.
+        let Ok(dev) = std::panic::catch_unwind(DeviceState::new) else { return };
+        let mut press = Press::default();
+        loop {
+            if !ENABLED.load(Ordering::Relaxed) { press = Press::default(); std::thread::sleep(poll_interval(false, false)); continue; }
+            let m = dev.get_mouse();
+            let down = m.button_pressed.get(1).copied().unwrap_or(false);
+            let shift = { let k = dev.get_keys(); k.contains(&Keycode::LShift) || k.contains(&Keycode::RShift) };
+            match press.step(down, shift, m.coords, std::time::Instant::now()) {
+                Some(true) => crate::begin_drag_wheel(&app),
+                Some(false) => crate::end_drag_wheel(&app),
+                None => {}
+            }
+            std::thread::sleep(poll_interval(true, down));
+        }
+    }).ok();
+}
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test] fn press_needs_shift_movement_and_time() {
+        let t0 = std::time::Instant::now(); let later = t0 + Duration::from_millis(200);
+        let mut p = Press::default();
+        assert_eq!(p.step(true, false, (0, 0), t0), None);
+        assert_eq!(p.step(true, false, (50, 0), later), None);          // moved, but no Shift
+        assert_eq!(p.step(true, true, (50, 0), later), Some(true));     // Shift now held: appears once
+        assert_eq!(p.step(true, true, (80, 0), later), None);
+        assert_eq!(p.step(false, true, (80, 0), later), Some(false));   // released: put it away
+        let mut q = Press::default();
+        assert_eq!(q.step(true, true, (0, 0), t0), None);
+        assert_eq!(q.step(true, true, (3, 3), later), None);            // a click with a wobble is not a drag
+        assert_eq!(q.step(true, true, (40, 0), t0 + Duration::from_millis(50)), None);   // too soon
+    }
     #[test] fn polls_fast_only_while_the_button_is_down() {
         assert!(poll_interval(true, true) <= Duration::from_millis(30));
         assert!(poll_interval(true, false) >= Duration::from_millis(80));
