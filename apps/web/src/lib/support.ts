@@ -13,17 +13,22 @@ export async function openSupport(): Promise<void> {
   window.open(BRAND.support, "_blank", "noopener,noreferrer");
 }
 
-/* ---- the nudge: once when the app starts, then once an hour while it stays open ----
-   "Not now" (or ignoring it) waits a full hour. Someone who clicks the coffee button is never asked again. */
-export interface SupportState { last: number; done: boolean }
-export const SUPPORT_INITIAL: SupportState = { last: 0, done: false };
-export const ASK_EVERY_MS = 60 * 60_000;
-export const supportStore = createStore<SupportState>("gb:support:v2", SUPPORT_INITIAL);
+/* ---- the nudge: once when the app starts, then it waits longer each time: 15, 30, 45 minutes, then every hour ----
+   "Not now" (or ignoring it) moves to the next, longer wait. Someone who clicks the coffee button is never asked again. */
+export interface SupportState { last: number; asks: number; done: boolean }
+export const SUPPORT_INITIAL: SupportState = { last: 0, asks: 0, done: false };
+export const STEP_MS = 15 * 60_000;
+export const MAX_WAIT_MS = 60 * 60_000;
+export const supportStore = createStore<SupportState>("gb:support:v3", SUPPORT_INITIAL);
 
-/** True when an ask is due: never asked, or the last one was at least an hour ago. */
-export const askDue = (s: SupportState, now: number) => !s.done && now - s.last >= ASK_EVERY_MS;
+/** How long to wait after the nth ask (1-based): 15, 30, 45 minutes, then capped at an hour. */
+export const waitAfter = (asks: number) => Math.min(Math.max(asks, 1) * STEP_MS, MAX_WAIT_MS);
+
+/** True when an ask is due: never asked, or enough time has passed since the last one. */
+export const askDue = (s: SupportState, now: number) =>
+  !s.done && (s.asks === 0 || now - s.last >= waitAfter(s.asks));
 
 /** Record how an ask ended. "support" = they clicked the coffee button; otherwise it was dismissed or ignored. */
 export function onAnswer(s: SupportState, how: "support" | "later", now: number): SupportState {
-  return how === "support" ? { last: now, done: true } : { ...s, last: now };
+  return how === "support" ? { ...s, last: now, asks: s.asks + 1, done: true } : { ...s, last: now, asks: s.asks + 1 };
 }

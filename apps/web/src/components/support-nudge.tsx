@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PixelIcon } from "./pixel";
+import { desktop } from "@/lib/platform";
 import { askDue, onAnswer, openSupport, supportStore } from "@/lib/support";
 
 const ASKS = [
@@ -10,7 +11,7 @@ const ASKS = [
 ];
 const SHOW_AFTER_MS = 2500, GIVE_UP_MS = 20_000, CHECK_EVERY_MS = 60_000;
 
-/** A quiet card, bottom right. Shown once at the start, then once an hour while the app is open (see lib/support.ts). Gone for good after a click. */
+/** Web only. A quiet card, bottom right. Shown once at the start, then after 15, 30, 45 minutes and hourly after that while the app is open (see lib/support.ts). Gone for good after a click. */
 export function SupportNudge() {
   const [ask, setAsk] = useState<(typeof ASKS)[number] | null>(null);
   const timers = useRef<number[]>([]);
@@ -24,6 +25,7 @@ export function SupportNudge() {
   }, []);
 
   useEffect(() => {
+    if (desktop()) return;   // the desktop app only has the coffee icon in the sidebar, no popup
     const check = () => {
       if (open.current || document.hidden || !askDue(supportStore.get(), Date.now())) return;
       open.current = true;
