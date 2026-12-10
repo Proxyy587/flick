@@ -39,6 +39,7 @@
 .l-footer { max-width: 1200px; margin: 0 auto; padding: 72px 20px 40px; }
 .l-footer-in { display: grid; grid-template-columns: 1.4fr 1fr 1.4fr 1fr; gap: 40px; }
 .lf-brand p { margin-top: 14px; max-width: 18rem; color: var(--l-ink-2); font-size: 14px; }
+.lf-ph { display: inline-block; margin-top: 20px; } .lf-ph img { display: block; max-width: 100%; height: auto; }
 .lf-col { display: grid; gap: 10px; align-content: start; font-size: 16px; } .lf-col h4 { font: 400 13px var(--font-mono); color: var(--l-ink-3); margin-bottom: 4px; }
 .lf-col a:hover { opacity: 0.6; } .lf-col span { color: var(--l-ink-2); }
 .lf-fine { margin-top: 56px; font-size: 13px; color: var(--l-ink-3); }

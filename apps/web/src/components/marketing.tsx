@@ -69,7 +69,12 @@ export function SiteFooter() {
   return (
     <footer className="l-footer">
       <div className="l-footer-in">
-        <div className="lf-brand"><span className="l-logo"><LogoMark size={24} /><span>{BRAND.lower}</span></span><p>{BRAND.tagline} Free, local and open source.</p></div>
+        <div className="lf-brand"><span className="l-logo"><LogoMark size={24} /><span>{BRAND.lower}</span></span><p>{BRAND.tagline} Free, local and open source.</p>
+          <a className="lf-ph" href="https://www.producthunt.com/products/flick-13?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-flick-16" target="_blank" rel="noopener noreferrer">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img alt="Flick - Flick: Free Image, PDF and Developer Tools | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1345759&theme=neutral&t=1796885572414" />
+          </a>
+        </div>
         <div className="lf-col"><h4>product</h4><Link href="/download/">download</Link><Link href="/home/">open on the web</Link><Link href="/tools/">all tools</Link><Link href="/workflows/">workflows</Link></div>
         <div className="lf-col lf-cats"><h4>tools</h4>{cats.map((c) => <Link key={c} href={`/c/${c}/`}>{CATEGORY_META[c].name.toLowerCase()}</Link>)}</div>
         <div className="lf-col"><h4>project</h4><Link href={repo} target="_blank" rel="noopener noreferrer">star on github</Link><Link href={BRAND.support} target="_blank" rel="noopener noreferrer">buy me a coffee</Link><span>MIT licensed</span><Link href="/#privacy">privacy</Link><Link href="/settings/">settings</Link></div>

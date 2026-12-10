@@ -1,8 +1,8 @@
 //! Self-update. A signed `latest.json` is published with every release (see .github/workflows/release.yml).
 //!
-//! Policy: a MAJOR version change asks first; minor and patch updates install on their own, but only while the
-//! Flick window is hidden, so nothing restarts under someone who is using the app. The wheel and the shortcut are
-//! back a few seconds after the restart.
+//! Policy: a MAJOR version change asks first; minor and patch updates download and install on their own right away,
+//! even while the Flick window is open. Only the restart waits until the window is hidden, so nothing restarts under
+//! someone who is using the app. The wheel and the shortcut are back a few seconds after the restart.
 use std::time::Duration;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
@@ -32,20 +32,24 @@ fn main_visible(app: &AppHandle) -> bool {
 }
 
 async fn check_once(app: &AppHandle) {
-    let Ok(updater) = app.updater() else { return };
-    let Ok(Some(update)) = updater.check().await else { return }; // offline or no release yet: try again later
-    let consent = needs_consent(&update.current_version, &update.version);
-    if consent {
+    let updater = match app.updater() { Ok(u) => u, Err(e) => { eprintln!("gizmobit: updater unavailable: {e}"); return } };
+    let update = match updater.check().await {
+        Ok(Some(u)) => u,
+        Ok(None) => return,   // already on the latest
+        Err(e) => { eprintln!("gizmobit: update check failed: {e}"); return }   // offline, or the release has no build for this machine yet
+    };
+    if needs_consent(&update.current_version, &update.version) {
         let a = app.clone(); let v = update.version.clone(); let cur = update.current_version.clone();
         let yes = tauri::async_runtime::spawn_blocking(move || {
             a.dialog().message(format!("Flick {v} is available (you have {cur}). It is a big update, so we are asking first. Flick will restart to finish."))
                 .title("Update Flick").buttons(MessageDialogButtons::OkCancelCustom("Update now".into(), "Later".into())).blocking_show()
         }).await.unwrap_or(false);
         if !yes { return; }
-    } else if main_visible(app) {
-        return; // quiet updates wait until the window is hidden; the next check (30 minutes) tries again
     }
-    if update.download_and_install(|_, _| {}, || {}).await.is_ok() { app.restart(); }
+    if let Err(e) = update.download_and_install(|_, _| {}, || {}).await { eprintln!("gizmobit: update install failed: {e}"); return; }
+    // Installed. Restart now if the window is hidden, otherwise as soon as it is (a quiet update never interrupts work).
+    while main_visible(app) { tokio_sleep(Duration::from_secs(5)).await; }
+    app.restart();
 }
 
 #[cfg(test)]

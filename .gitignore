@@ -17,3 +17,6 @@ apps/web/public/pdfjs
 apps/web/public/ocr
 apps/web/public/bg
 apps/web/.cache
+
+# the latex test fixtures are real logs, keep them
+!packages/tools/src/latex/fixtures/*.log
