@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Wheel } from "./wheel";
 import { PixelIcon } from "./pixel";
-import { kindFromMime, kindIcon, outputHint, wheelFor, type Kind } from "@/lib/actions";
+import { kindFromMime, kindIcon, outputHint, customWheelFor, type Kind } from "@/lib/actions";
 import { applyTheme } from "@/lib/store";
 import { basename } from "@/lib/desktop";
 import { desktop } from "@/lib/platform";
@@ -13,8 +13,8 @@ const SIZE = 400;
 /** The screen-edge dock. A thin tab until a file is dragged onto it; then it opens the wheel and the drop picks the move. */
 export function Dock() {
   const [open, setOpen] = useState(false), [kind, setKind] = useState<Kind>("other"), [count, setCount] = useState(1), [active, setActive] = useState(-1);
-  const paths = useRef<string[]>([]), wheelBox = useRef<HTMLDivElement>(null), actionsRef = useRef<ReturnType<typeof wheelFor>["actions"]>([]);
-  const spec = wheelFor(kind, count); actionsRef.current = spec.actions;
+  const paths = useRef<string[]>([]), wheelBox = useRef<HTMLDivElement>(null), actionsRef = useRef<ReturnType<typeof customWheelFor>["actions"]>([]);
+  const spec = customWheelFor(kind, count); actionsRef.current = spec.actions;
 
   const hitTest = (p: { x: number; y: number }) => {
     const r = wheelBox.current?.getBoundingClientRect(); if (!r) return -1;

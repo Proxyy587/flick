@@ -1,5 +1,10 @@
 # Changelog
 ## [Unreleased]
+### Changed (brand, wheel, landing)
+- **New logo and app icons** (macOS, Windows, Linux, web favicon): the wheel itself, a ring of four petals on a blue tile with one petal lit.
+- **Wheel themes** (Glass, Midnight, Paper, Mono, Aurora, Forest, Sunset, Accent) and **customisable moves** per file type (show/hide, reorder, live preview) in Settings > Wheel.
+- **Shift-drag wheel on Windows and Linux (X11)**, not only macOS: left button + Shift + movement. New Settings switch to turn it off. Linux builds need libx11, libxi, libxtst and libxcb dev packages (added to CI and release). Not yet run on real Windows/Linux.
+- Landing: tags (compress, merge, split, convert, crop) under the heading, "Download for Mac" is the primary button, "open in browser" is secondary, custom globe/apple/arrow icons, "open app" has an arrow, headline on two lines. Buy-me-a-coffee left the navbar; a coffee card now appears once at the start and then every hour while the app or page is open (a click stops it for good).
 ### Fixed (video and audio tools)
 - **Every video and audio tool was failing in the web app** with "This browser can't record video files" (Trim, Compress, Video to GIF, Video Converter, Frame Extractor, Resize, Crop, Speed, Extract Audio, the audio tools): they need a `<video>` element, MediaRecorder or Web Audio, which a Worker does not have, and they were being run in one. They now run on the page (`MAIN_THREAD_IDS` includes the `media-a` and `media-b` groups). A new browser audit (`e2e/media-audit.spec.ts`) runs a real clip through them.
 - Video files with no length in them (WebM from MediaRecorder: other screen recorders, browsers) are now readable; the length is found by seeking to the end instead of rejecting the file.

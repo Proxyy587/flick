@@ -4,7 +4,7 @@ import { detectFile, type FileInput } from "@gizmobit/core";
 import { Wheel } from "./wheel";
 import { ActionSheet } from "./sheets";
 import { formatBytes } from "@/lib/format";
-import { kindFromDetected, kindFromMime, kindIcon, outputHint, wheelFor, type Kind, type QuickAction, type WheelSpec } from "@/lib/actions";
+import { kindFromDetected, kindFromMime, kindIcon, outputHint, customWheelFor, wheelFor, type Kind, type QuickAction, type WheelSpec } from "@/lib/actions";
 import { FILES_EVENT, readFiles, stashDropped } from "@/lib/files";
 import { getTool } from "@/lib/catalog";
 import { desktop } from "@/lib/platform";
@@ -96,10 +96,10 @@ export function ActionsHost({ children }: { children: ReactNode }) {
   }, [inEditor]);
 
   const spec: WheelSpec | null = useMemo(() => {
-    if (empty && !session && !drag) return { kind: "other", center: "ANY FILE", actions: wheelFor("other", 1).actions };
+    if (empty && !session && !drag) return { kind: "other", center: "ANY FILE", actions: customWheelFor("other", 1).actions };
     if (session?.sub) return { kind: session.kind, center: "CONVERT", actions: session.sub.menu! };
-    if (session) return wheelFor(session.kind, session.files.length);
-    if (drag) return wheelFor(drag.kind, drag.count);
+    if (session) return customWheelFor(session.kind, session.files.length);
+    if (drag) return customWheelFor(drag.kind, drag.count);
     return null;
   }, [session, drag, empty]);
 
@@ -165,7 +165,7 @@ export function ActionsHost({ children }: { children: ReactNode }) {
               onDropOn={async (i, e) => {
                 const files = [...e.dataTransfer.files]; setDrag(null); depth.current = 0; if (!files.length) return;
                 const s = await open(files); if (!s) return;
-                const real = wheelFor(s.kind, s.files.length), want = spec.actions[i]!;
+                const real = customWheelFor(s.kind, s.files.length), want = spec.actions[i]!;
                 const match = real.actions.find((a) => a.id === want.id); // same move still exists for the real file type?
                 if (match) run(match, s);
               }} />

@@ -208,7 +208,7 @@ body > .seo-block { box-sizing: border-box; }
 .landing > .l-nav nav a[aria-current="page"] { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; }
 .landing > .l-nav nav a.l-coffee { display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; border-radius: 9999px; background: var(--l-inset); }
 .landing > .l-nav nav a.l-coffee:hover { opacity: 1; background: color-mix(in srgb, var(--l-inset) 86%, var(--l-ink)); }
-.landing > .l-nav nav a.l-pill-dark { background: var(--l-ink); color: var(--l-page); padding: 9px 18px; border-radius: 9999px; margin-left: -6px; } .landing > .l-nav nav a.l-pill-dark:hover { opacity: 0.85; color: var(--l-page); }
+.landing > .l-nav nav a.l-pill-dark { display: inline-flex; align-items: center; gap: 6px; background: var(--l-ink); color: var(--l-page); padding: 9px 18px; border-radius: 9999px; margin-left: -6px; } .landing > .l-nav nav a.l-pill-dark:hover { opacity: 0.85; color: var(--l-page); }
 .l-theme { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--l-line); border-radius: 50%; background: none; color: var(--l-ink); cursor: pointer; transition: background 150ms var(--e-out); } .l-theme:hover { background: var(--l-inset); }
 .l-skip { position: absolute; left: 20px; top: -60px; padding: 8px 14px; border-radius: 8px; background: var(--l-ink); color: var(--l-page); z-index: 60; } .l-skip:focus { top: 10px; }
 .l-hero .l-hero-in { padding-top: 56px; }
@@ -329,3 +329,7 @@ body > .seo-block { box-sizing: border-box; }
 
 .lf-cats { grid-template-columns: 1fr 1fr; column-gap: 24px; } .lf-cats h4 { grid-column: 1 / -1; }
 @media (max-width: 560px) { .lf-cats { grid-column: 1 / -1; } }
+
+/* hero headline: two lines, the second one is "no upload, no signup." (wraps naturally on narrow screens) */
+.l-hero h1.pixel { max-width: none; font-size: clamp(30px, 6.2vw, 92px); }
+.l-hero h1.pixel .l-h1-2 { flex-basis: 100%; }

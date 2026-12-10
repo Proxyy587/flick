@@ -9,7 +9,7 @@ import { CATEGORY_META, categories, counts, tools, toolIcon, toolsIn } from "@/l
 import { favoritesStore, recentStore, hapticsStore, themeStore, motionStore, applyTheme, clearAllLocalData } from "@/lib/store";
 import { desktop } from "@/lib/platform";
 import { BRAND } from "@/lib/brand";
-import { BackgroundCard, ShortcutCard, ThemeCard } from "./settings-native";
+import { BackgroundCard, ShortcutCard, ThemeCard, WheelCard } from "./settings-native";
 
 function Rows({ list }: { list: ToolDefinition[] }) {
   return <div className="list">{list.map((t) => <Link key={t.id} href={`/tools/${t.id}/`} className="tool-row"><span className="ico" data-cat={t.category}><PixelIcon name={toolIcon(t)} /></span><div className="grow"><div className="name"><h3>{t.name}</h3></div><p>{t.description}</p></div></Link>)}</div>;
@@ -109,6 +109,7 @@ export function Settings() {
         <div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 500 }}>Motion</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Reduced motion swaps movement for simple fades.</div></div><Seg value={motion} set={(v) => motionStore.set(v)} opts={[["system", "System"], ["reduced", "Reduced"], ["full", "Full"]]} /></div>
       </section>
       {isDesktop && <ShortcutCard />}
+      <WheelCard />
       {isDesktop && <BackgroundCard />}
       {isDesktop && <section className="card stack gap-4">
         <div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 500 }}>Edge dock</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Off by default. A thin tab on the right edge of your screen: drag any file onto it and the wheel opens.</div></div><button role="switch" aria-checked={dock} className="switch" aria-label="Edge dock" onClick={() => toggleDock(!dock)} /></div>
