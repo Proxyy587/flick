@@ -59,3 +59,18 @@ test("the builder has no serious accessibility violations", async ({ page }) => 
   const v = (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations.filter((x) => ["serious", "critical"].includes(x.impact ?? ""));
   expect(v.map((x) => `${x.id}: ${x.nodes[0]?.html.slice(0, 120)}`)).toEqual([]);
 });
+
+test("Bold template, completeness meter, and Fit to one page", async ({ page }) => {
+  await page.goto("/tools/resume-builder/");
+  await expect(page.getByRole("progressbar", { name: "Basics filled in" })).toHaveAttribute("aria-valuenow", "6");
+  await page.getByRole("button", { name: "Bold", exact: true }).click();
+  await expect(page.locator("svg.doc-page").first().locator("rect").first()).toHaveAttribute("width", /59|61/); // the full-width header band
+  await page.getByLabel("Full name").fill("");
+  await expect(page.getByRole("progressbar", { name: "Basics filled in" })).toHaveAttribute("aria-valuenow", "5");
+  // make it run long, then fit it
+  await page.getByText("Layout", { exact: true }).click();
+  await page.getByRole("button", { name: "Relaxed" }).click(); await page.getByRole("button", { name: "Wide" }).click(); await page.getByRole("button", { name: "Large" }).click();
+  await expect(page.getByText(/Runs to 2 pages/)).toBeVisible();
+  await page.getByRole("button", { name: "Fit to one page" }).click();
+  await expect(page.locator("svg.doc-page")).toHaveCount(1);
+});

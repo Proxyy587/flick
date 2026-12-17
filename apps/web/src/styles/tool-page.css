@@ -91,3 +91,7 @@ html .app-ui .doc-sec > summary, html .doc-sec > summary, html .doc-review summa
 @media (max-width: 860px) { .doc-form { padding: 20px 16px 48px; } .doc-view { padding: 20px 12px 48px; } }
 @media (min-width: 1500px) { .doc-body { grid-template-columns: minmax(440px, 580px) minmax(0, 1fr); } }
 .doc-row .icon-btn, .doc-secrow .icon-btn { height: 40px; align-self: end; }
+
+.doc-meter { display: grid; gap: 8px; } .doc-meter-bar { height: 6px; border-radius: 3px; background: var(--control); overflow: hidden; } .doc-meter-bar i { display: block; height: 100%; background: var(--accent, var(--ink)); border-radius: 3px; transition: width 240ms var(--e-out, ease); }
+.doc-fit { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 18px; border-radius: 16px; background: var(--card); box-shadow: var(--shadow-card); font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .doc-meter-bar i { transition: none; } }

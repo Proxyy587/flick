@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { testFonts } from "./testfonts";
 import { runs, tint, lowContrast, wrap, fit, type Cmd, type Page } from "./layout";
-import { DEFAULT_STYLE, emptyResume, layoutResume, sampleResume, dates, normUrl, type ResumeStyle } from "./resume";
+import { DEFAULT_STYLE, completeness, emptyResume, fitOnePage, layoutResume, sampleResume, dates, normUrl, type ResumeStyle } from "./resume";
 import { renderPdf } from "./pdf";
 import { openPdf } from "../pdfjs";
 
@@ -33,7 +33,7 @@ describe("resume helpers", () => {
 describe("layoutResume", () => {
   it("lays out the sample in every template within the margins, on one or two pages", async () => {
     const { measure } = await testFonts();
-    for (const template of ["classic", "modern", "compact"] as const) for (const page of ["a4", "letter"] as const) {
+    for (const template of ["classic", "modern", "compact", "bold", "minimal"] as const) for (const page of ["a4", "letter"] as const) {
       const { pages, sectionsShown } = layoutResume(sampleResume(), style({ template, page }), measure);
       expect(pages.length, `${template}/${page}`).toBeLessThanOrEqual(2); expect(sectionsShown).toEqual(["summary", "experience", "projects", "education", "skills", "certifications", "languages"]);
       for (const p of pages) for (const c of p.cmds) {
@@ -90,5 +90,29 @@ describe("reviewResume", () => {
   it("flags bullets without numbers, long bullets and too many bullets", () => {
     const r = sampleResume(); r.experience = [{ ...r.experience[0]!, bullets: ["Did work", "Did more work", "Handled tasks", "x".repeat(260), "a", "b", "c", "d"].join("\n") }];
     const msgs = reviewResume(r, 1).map((x) => x.text).join("\n"); expect(msgs).toContain("no numbers"); expect(msgs).toContain("very long"); expect(msgs).toContain("8 bullets");
+  });
+});
+
+describe("bold and minimal templates, completeness and fit to one page", () => {
+  it("the bold template draws a band first, and falls back to a dark band for a pale accent", async () => {
+    const { measure } = await testFonts();
+    const l = layoutResume(sampleResume(), style({ template: "bold", accent: "#2f54ff" }), measure);
+    const first = l.pages[0]!.cmds[0]!; expect(first).toMatchObject({ k: "rect", x: 0, y: 0, fill: "#2f54ff" });
+    const pale = layoutResume(sampleResume(), style({ template: "bold", accent: "#fff3b0" }), measure).pages[0]!.cmds[0]!; expect(pale).toMatchObject({ k: "rect", fill: "#1c1b19" });
+    const name = texts(l.pages).indexOf("Aarav Sharma"); expect(name).toBeGreaterThanOrEqual(0);
+  });
+  it("counts the basics", () => {
+    expect(completeness(emptyResume())).toEqual({ done: 0, total: 6, missing: ["your name", "an email", "a summary", "a job or project", "education", "skills"] });
+    expect(completeness(sampleResume())).toMatchObject({ done: 6, missing: [] });
+    expect(completeness({ ...sampleResume(), email: "nope" }).missing).toEqual(["an email"]);
+  });
+  it("fits a long resume to one page by tightening, or says it cannot", async () => {
+    const { measure } = await testFonts(), r = sampleResume();
+    const loose = style({ spacing: "relaxed", margin: "wide", size: "l" });
+    expect(layoutResume(r, loose, measure).pages.length).toBeGreaterThan(1);
+    const fit = fitOnePage(r, loose, measure); expect(fit).not.toBeNull(); expect(layoutResume(r, fit!.style, measure).pages.length).toBe(1); expect(fit!.changed.length).toBeGreaterThan(0);
+    expect(fitOnePage(r, style(), measure)?.changed).toEqual([]);                    // already one page: nothing changed
+    const huge = { ...r, experience: Array.from({ length: 12 }, () => ({ ...r.experience[0]! })) };
+    expect(fitOnePage(huge, loose, measure)).toBeNull();
   });
 });

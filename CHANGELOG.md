@@ -1,5 +1,7 @@
 # Changelog
 ## [Unreleased]
+### Changed (Resume Builder)
+- Two new templates, **Bold** (colour header band) and **Minimal**, a "basics filled in" meter, and **Fit to one page**, which tightens spacing, margins and text size in steps (never cutting content) and says when it cannot.
 ### Added (long-tail tools)
 - **10 new tools:** Compress Image to KB (pages for 20, 50 and 100 KB), Passport Photo Resizer (35x45 mm, 2x2 in, custom; keeps the size in mm when you set a KB cap), GST Calculator (India), HRA Exemption Calculator, GSTIN Validator (checks the real check character), PAN Validator (format), Card Number Validator (Luhn, masked), Remove Line Breaks, Reverse Text, Text Repeater. Each has a search page.
 ### Changed (tool page layout)

@@ -1,4 +1,4 @@
-import { Flow, PAGE_SIZES, fit, tint, wrap, type FontKey, type Measure, type Page, type PageSize } from "./layout";
+import { Flow, PAGE_SIZES, fit, lowContrast, tint, wrap, type FontKey, type Measure, type Page, type PageSize } from "./layout";
 
 export interface Experience { role: string; company: string; location: string; start: string; end: string; current: boolean; bullets: string }
 export interface Education { degree: string; school: string; location: string; start: string; end: string; details: string }
@@ -13,7 +13,7 @@ export interface Resume {
 }
 export type SectionId = "summary" | "experience" | "education" | "skills" | "projects" | "certifications" | "languages" | "custom";
 export interface SectionSetting { id: SectionId; title: string; on: boolean }
-export type Template = "classic" | "modern" | "compact";
+export type Template = "classic" | "modern" | "compact" | "bold" | "minimal";
 export interface ResumeStyle { template: Template; accent: string; size: "s" | "m" | "l"; spacing: "tight" | "normal" | "relaxed"; margin: "narrow" | "normal" | "wide"; page: PageSize; sections: SectionSetting[] }
 
 export const DEFAULT_SECTIONS: SectionSetting[] = [
@@ -68,10 +68,13 @@ export function layoutResume(r: Resume, st: ResumeStyle, measure: Measure): Resu
   if (r.phone.trim()) contact.push({ s: r.phone.trim() });
   if (r.location.trim()) contact.push({ s: r.location.trim() });
   for (const l of r.links) { const label = (l.label || l.url).trim(); if (label) contact.push({ s: label, link: normUrl(l.url || l.label) }); }
-  const nameSize = compact ? 20 : t === "modern" ? 26 : 24, center = t === "classic";
+  const bold = t === "bold", minimal = t === "minimal", tinted = t === "modern" || bold || minimal;
+  // White text needs a dark enough band: a pale custom accent falls back to near-black.
+  const band = bold ? (lowContrast("#ffffff", ac) ? "#1c1b19" : ac) : ac, onBand = bold ? "#ffffff" : INK, onBandMuted = bold ? "#e6e6ee" : MUTED;
+  const nameSize = compact ? 20 : t === "modern" ? 26 : bold ? 28 : 24, center = t === "classic";
   const align: "l" | "c" = center ? "c" : "l", ax = center ? f.left + f.cw / 2 : f.left;
-  f.space(nameSize); T(r.name.trim() || "Your Name", ax, nameSize, "b", t === "modern" ? ac : INK, align);
-  if (r.headline.trim()) { f.space(bs + 6); T(r.headline.trim(), ax, bs + 1.5, "r", MUTED, align); }
+  f.space(nameSize); T(r.name.trim() || "Your Name", ax, nameSize, "b", t === "modern" ? ac : onBand, align);
+  if (r.headline.trim()) { f.space(bs + 6); T(r.headline.trim(), ax, bs + 1.5, "r", minimal ? ac : onBandMuted, align); }
   if (contact.length) {
     f.space(bs + 6);
     // contact items are laid left to right with a middle dot between them, and wrap onto more lines when needed
@@ -79,29 +82,31 @@ export function layoutResume(r: Resume, st: ResumeStyle, measure: Measure): Resu
     const flush = () => {
       if (!row.length) return; const total = row.reduce((a, c, i) => a + measure("r", cs, c.s) + (i ? measure("r", cs, sep) : 0), 0);
       let x = center ? f.left + (f.cw - total) / 2 : f.left;
-      row.forEach((c, i) => { if (i) { T(sep, x, cs, "r", MUTED); x += measure("r", cs, sep); } T(c.s, x, cs, "r", c.link ? (t === "modern" ? ac : INK) : MUTED, "l", c.link); x += measure("r", cs, c.s); });
+      row.forEach((c, i) => { if (i) { T(sep, x, cs, "r", onBandMuted); x += measure("r", cs, sep); } T(c.s, x, cs, "r", c.link ? (bold ? onBand : tinted ? ac : INK) : onBandMuted, "l", c.link); x += measure("r", cs, c.s); });
       row = []; rowW = 0;
     };
     for (const c of contact) { const w = measure("r", cs, c.s) + (row.length ? measure("r", cs, sep) : 0); if (rowW + w > f.cw && row.length) { flush(); f.space(cs * 1.4); } row.push(c); rowW += w; }
     flush();
   }
-  f.space(gap * 0.9);
+  if (bold) { const h = f.y + 16; f.page.cmds.unshift({ k: "rect", x: 0, y: 0, w: W, h, fill: band }); f.space(16 + gap * 0.4); } else f.space(gap * 0.9);
 
   // ----- helpers -----
   const heading = (title: string) => {
     f.need(gap + bs * 3.2); f.space(gap * 0.6);
-    const size = compact ? bs : bs + 0.5, label = t === "modern" ? title.toUpperCase() : compact ? title : title.toUpperCase();
+    const size = compact ? bs : bs + 0.5, label = compact ? title : title.toUpperCase();
     f.space(size);
     if (t === "modern") { T(label, f.left, size, "b", ac); f.add({ k: "line", x1: f.left, y1: f.y + 4, x2: f.right, y2: f.y + 4, color: tint(ac, 0.6), w: 1 }); }
+    else if (bold) { T(label, f.left, size, "b", INK); f.add({ k: "line", x1: f.left, y1: f.y + 5, x2: f.left + 30, y2: f.y + 5, color: ac, w: 2.2 }); }
+    else if (minimal) { T(label, f.left, size - 0.5, "b", ac); }
     else if (compact) { f.add({ k: "rect", x: f.left, y: f.y - size + 1, w: 3, h: size - 1, fill: ac }); T(label, f.left + 8, size, "b", INK); }
     else { T(label, f.left, size, "b", INK); f.add({ k: "line", x1: f.left, y1: f.y + 4, x2: f.right, y2: f.y + 4, color: "#9a9a9a", w: 0.7 }); }
-    f.space(compact ? 8 : 11);
+    f.space(compact ? 8 : minimal ? 9 : 11);
   };
   const para = (s: string, size = bs, color = INK, x = f.left, w = f.cw, font: FontKey = "r") => { for (const l of wrap(measure, font, size, s, w)) { f.need(ln); f.space(size); if (l) T(l, x, size, font, color); f.space(ln - size); } };
   const bullets = (items: string[], x = f.left + 4) => {
     for (const b of items) {
       const ls = wrap(measure, "r", bs, b, f.cw - (x - f.left) - 10); f.need(Math.min(ls.length, 2) * ln);
-      ls.forEach((l, i) => { f.space(bs); if (i === 0) T("•", x, bs, "r", t === "modern" ? ac : INK); T(l, x + 10, bs, "r"); f.space(ln - bs); });
+      ls.forEach((l, i) => { f.space(bs); if (i === 0) T("•", x, bs, "r", tinted ? ac : INK); T(l, x + 10, bs, "r"); f.space(ln - bs); });
     }
   };
   /** Title on the left, dates on the right, then a quieter second line. */
@@ -109,7 +114,7 @@ export function layoutResume(r: Resume, st: ResumeStyle, measure: Measure): Resu
     f.need(ln * 3.2);
     f.space(bs); const rw = right ? measure("r", bs, right) + 10 : 0;
     T(fit(measure, "b", bs + 0.5, title, f.cw - rw), f.left, bs + 0.5, "b", INK); if (right) T(right, f.right, bs, "r", MUTED, "r");
-    f.space(ln - bs + 0); if (sub) { f.space(bs); T(fit(measure, "r", bs, sub, f.cw), f.left, bs, "r", subLink ? (t === "modern" ? ac : MUTED) : MUTED, "l", subLink); f.space(ln - bs); }
+    f.space(ln - bs + 0); if (sub) { f.space(bs); T(fit(measure, "r", bs, sub, f.cw), f.left, bs, "r", subLink ? (tinted ? ac : MUTED) : MUTED, "l", subLink); f.space(ln - bs); }
   };
   const between = () => f.space(ln * 0.35);
 
@@ -161,4 +166,29 @@ export function reviewResume(r: Resume, pageCount: number): Review[] {
   if (!r.skills.some((s) => s.items.trim())) tip("A skills section helps applicant-tracking systems match you to the job.");
   if (pageCount > 2) w(`Your resume runs to ${pageCount} pages. Most recruiters expect one or two.`);
   return out;
+}
+
+/** What a recruiter looks for first. `done` counts the basics that are filled in; nothing here is a score of quality. */
+export function completeness(r: Resume): { done: number; total: number; missing: string[] } {
+  const has = (s: string) => s.trim().length > 0;
+  const checks: [string, boolean][] = [
+    ["your name", has(r.name)], ["an email", /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email.trim())], ["a summary", has(r.summary)],
+    ["a job or project", r.experience.some((e) => has(e.role) || has(e.company)) || r.projects.some((p) => has(p.name))],
+    ["education", r.education.some((e) => has(e.degree) || has(e.school))], ["skills", r.skills.some((x) => has(x.items))],
+  ];
+  return { done: checks.filter(([, ok]) => ok).length, total: checks.length, missing: checks.filter(([, ok]) => !ok).map(([n]) => n) };
+}
+
+/** Tries slightly tighter spacing, then narrower margins, then smaller text, and returns the first style that fits on one page (or null). Content is never cut. */
+export function fitOnePage(r: Resume, st: ResumeStyle, measure: Measure): { style: ResumeStyle; changed: string[] } | null {
+  const spacing = ["relaxed", "normal", "tight"] as const, margin = ["wide", "normal", "narrow"] as const, size = ["l", "m", "s"] as const;
+  const steps: { patch: Partial<ResumeStyle>; label: string }[] = [];
+  let cur = { ...st };
+  for (const [key, order, label] of [["spacing", spacing, "tighter spacing"], ["margin", margin, "narrower margins"], ["size", size, "smaller text"]] as const) {
+    for (let i = order.indexOf(cur[key] as never) + 1; i < order.length; i++) { cur = { ...cur, [key]: order[i] }; steps.push({ patch: { ...cur }, label }); }
+  }
+  if (layoutResume(r, st, measure).pages.length <= 1) return { style: st, changed: [] };
+  const changed: string[] = [];
+  for (const s of steps) { if (!changed.includes(s.label)) changed.push(s.label); if (layoutResume(r, s.patch as ResumeStyle, measure).pages.length <= 1) return { style: s.patch as ResumeStyle, changed }; }
+  return null;
 }

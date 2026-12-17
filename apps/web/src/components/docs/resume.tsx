@@ -2,7 +2,7 @@
 import { useDeferredValue, useMemo, useRef, useState } from "react";
 import { renderPdf } from "@flick/tools/src/docs/pdf";
 import { PAGE_SIZES, type PageSize } from "@flick/tools/src/docs/layout";
-import { ACCENTS, DEFAULT_SECTIONS, DEFAULT_STYLE, emptyEducation, emptyExperience, emptyProject, emptyResume, layoutResume, reviewResume, sampleResume, type Resume, type ResumeStyle, type SectionSetting, type Template } from "@flick/tools/src/docs/resume";
+import { ACCENTS, DEFAULT_SECTIONS, DEFAULT_STYLE, emptyEducation, emptyExperience, emptyProject, emptyResume, completeness, fitOnePage, layoutResume, reviewResume, sampleResume, type Resume, type ResumeStyle, type SectionSetting, type Template } from "@flick/tools/src/docs/resume";
 import { useApp } from "../app";
 import { Area, Card, DocPreview, Field, Section, Seg, Swatches, Text, download, move, safeName, setAt, useFonts, useSaved } from "./shared";
 
@@ -34,6 +34,12 @@ export function ResumeBuilder({ heading, blurb }: { heading?: string; blurb?: st
     if (!f) return; try { const j = JSON.parse(await f.text()); if (j?.app !== "flick-resume" || !j.resume) throw new Error("not ours"); setSaved(heal({ r: j.resume, st: { ...DEFAULT_STYLE, ...j.style } })); toast("Resume loaded"); } catch { toast("That file is not a Flick resume"); }
   };
   const reset = (to: Resume) => { if (JSON.stringify(r) !== JSON.stringify(emptyResume()) && !confirm("Replace what you have written? Download a backup first if you want to keep it.")) return; setR(to); };
+  const basics = useMemo(() => completeness(r), [r]);
+  const fitPage = () => {
+    if (!fonts) return; const f = fitOnePage(r, st, fonts.measure);
+    if (!f) toast("It will not fit on one page even with tight settings. Shorten a few bullets, or keep two pages.");
+    else if (f.changed.length) { setSt(f.style); toast(`Fitted to one page with ${f.changed.join(" and ")}.`); }
+  };
   const sec = (i: number, p: Partial<SectionSetting>) => setSt({ sections: setAt(st.sections, i, p) });
 
   if (!ready || (!fonts && !failed)) return <div className="st st-empty" aria-busy="true"><div className="st-hero"><div className="skeleton" style={{ height: 28, width: "60%" }} /><div className="skeleton" style={{ height: 160 }} /></div></div>;
@@ -42,7 +48,7 @@ export function ResumeBuilder({ heading, blurb }: { heading?: string; blurb?: st
   return (
     <div className="st doc">
       <div className="st-bar doc-bar">
-        <Seg<Template> label="Template" value={st.template} onChange={(v) => setSt({ template: v })} options={[["classic", "Classic"], ["modern", "Modern"], ["compact", "Compact"]]} />
+        <Seg<Template> label="Template" value={st.template} onChange={(v) => setSt({ template: v })} options={[["classic", "Classic"], ["modern", "Modern"], ["compact", "Compact"], ["bold", "Bold"], ["minimal", "Minimal"]]} />
         <Swatches value={st.accent} onChange={(c) => setSt({ accent: c })} colors={ACCENTS} label="Accent colour" />
         <span className="ocr-sp" />
         <div className="doc-tabs" role="tablist" aria-label="View"><button role="tab" aria-selected={tab === "edit"} onClick={() => setTab("edit")}>Edit</button><button role="tab" aria-selected={tab === "preview"} onClick={() => setTab("preview")}>Preview</button></div>
@@ -59,6 +65,10 @@ export function ResumeBuilder({ heading, blurb }: { heading?: string; blurb?: st
             <input ref={file} type="file" hidden accept="application/json,.json" onChange={(e) => { void importJson(e.target.files?.[0]); e.target.value = ""; }} />
           </div>
           <p className="muted doc-hint">Saved in this browser as you type. It is never uploaded.</p>
+          <div className="doc-meter" role="group" aria-label="Basics filled in">
+            <div className="doc-meter-bar" role="progressbar" aria-valuemin={0} aria-valuemax={basics.total} aria-valuenow={basics.done} aria-label="Basics filled in"><i style={{ width: `${(basics.done / basics.total) * 100}%` }} /></div>
+            <span className="doc-hint">{basics.missing.length ? `${basics.done} of ${basics.total} basics. Still to add: ${basics.missing.join(", ")}.` : "All the basics are in."}</span>
+          </div>
 
           <Section title="Your details">
             <div className="doc-grid">
@@ -147,6 +157,7 @@ export function ResumeBuilder({ heading, blurb }: { heading?: string; blurb?: st
         <aside className="doc-view" aria-label="Preview" tabIndex={0}>
           {missing.length > 0 && <div className="notice err"><div><b>These characters are not in the PDF fonts:</b> {missing.join(" ")}. They appear as “?”.</div></div>}
           {review.length > 0 && <details className="doc-review" open={review.some((x) => x.level === "warn")}><summary>{review.filter((x) => x.level === "warn").length ? "Fix before you send" : "Ideas to improve"} ({review.length})</summary><ul>{review.map((x, i) => <li key={i} data-level={x.level}>{x.text}</li>)}</ul></details>}
+          {layout && layout.pages.length > 1 && <div className="doc-fit"><span>Runs to {layout.pages.length} pages. Most recruiters prefer one.</span><button className="btn btn-secondary btn-sm" onClick={fitPage}>Fit to one page</button></div>}
           {layout && <DocPreview pages={layout.pages} label={`Preview of ${r.name || "your resume"}`} />}
           <p className="muted doc-hint doc-foot">{layout?.pages.length ?? 0} page{layout?.pages.length === 1 ? "" : "s"} · single column, real text: applicant-tracking systems can read this PDF.</p>
         </aside>

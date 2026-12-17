@@ -1,7 +1,7 @@
 import { expect, test as base, type Page } from "@playwright/test";
 import { PDFDocument } from "pdf-lib";
 import { unzipSync } from "fflate";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 /** Most-used tools, driven through the real page with realistic files, checking what actually comes out. */
 const test = base.extend({
@@ -106,7 +106,9 @@ test("Images to PDF makes one page per picture", async ({ page }) => {
   const [f] = await save(page); expect((await PDFDocument.load(f!.bytes)).getPageCount()).toBe(2);
 });
 test("PDF to JPG and PDF to PNG render real pages of a graphics-heavy PDF", async ({ page }) => {
-  const pdf = readFileSync("/usr/local/texlive/2026/texmf-dist/doc/latex/asy-overview/asy_overview.pdf");
+  const SRC = "/usr/local/texlive/2026/texmf-dist/doc/latex/asy-overview/asy_overview.pdf";
+  test.skip(!existsSync(SRC), "needs a local TeX Live install (not present on CI)");
+  const pdf = readFileSync(SRC);
   await run(page, "pdf-to-jpg", [{ name: "asy.pdf", type: "application/pdf", buffer: pdf }], { pages: "1-2", scale: 1 });
   const j = await save(page); expect(j.length).toBe(2); for (const f of j) { expect(isJpeg(f.bytes)).toBe(true); expect(f.bytes.length).toBeGreaterThan(5000); }
   await run(page, "pdf-to-png", [{ name: "asy.pdf", type: "application/pdf", buffer: pdf }], { pages: "1", scale: 1 });
