@@ -1,5 +1,5 @@
 import { PDFDocument, degrees } from "pdf-lib";
-import { ToolError, throwIfAborted, type FileInput, type ToolInput } from "@gizmobit/core";
+import { ToolError, throwIfAborted, type FileInput, type ToolInput } from "@flick/core";
 import { defineTool, formatBytes, optN, optS } from "./util";
 import { openPdf } from "./pdfjs";
 
@@ -161,7 +161,7 @@ export const pdfToText = defineTool({
       chars += t.trim().length; parts.push(o.markers ? `--- page ${i} ---\n${t.trim()}` : t.trim());
       ctx.onProgress(i / doc.numPages, `Page ${i} of ${doc.numPages}`);
     }
-    if (chars === 0) throw new ToolError("This PDF has no text layer. It is probably scanned, and reading it would need OCR, which Gizmobit does not have yet.");
+    if (chars === 0) throw new ToolError("This PDF has no text layer. It is probably scanned, and reading it would need OCR, which Flick does not have yet.");
     const text = parts.join("\n\n");
     return { text, files: [{ name: outName(f.name, "").replace(/\.pdf$/i, "") + ".txt", mime: "text/plain", bytes: new TextEncoder().encode(text) }], meta: { pages: doc.numPages, characters: chars } };
   },

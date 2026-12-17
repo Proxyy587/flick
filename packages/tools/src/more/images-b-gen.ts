@@ -1,5 +1,5 @@
 /** Pure generators, mockup frames, icon sets and sprite packing for images-b. No DOM. */
-import { ToolError, type OutputFile } from "@gizmobit/core";
+import { ToolError, type OutputFile } from "@flick/core";
 import {
   addBorderFrame, buildIco, circleCrop, colorHex, composite, containResize, coverResize, cropToRatio, drawLine, dropShadow, encodePng, fillCircle, fillRRect, flatten, makeBitmap,
   parseColor, resize, roundCorners, rrCoverage, type Bitmap, type RGBA, type TextJob,

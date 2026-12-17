@@ -1,5 +1,5 @@
 "use client";
-import type { Annot, FontFamily } from "@gizmobit/tools/src/pdf-edit";
+import type { Annot, FontFamily } from "@flick/tools/src/pdf-edit";
 import { SIcon } from "../studio/icons";
 import { HIGHLIGHT_COLORS, INK_COLORS, type Defaults, type Tool } from "./model";
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { zipSync } from "fflate";
 import { PDFDocument } from "pdf-lib";
-import { ToolError, type FileInput } from "@gizmobit/core";
+import { ToolError, type FileInput } from "@flick/core";
 import { noopCtx } from "../util";
 import { filesBusinessTools, calc, compareBytes, findDuplicates, hexDump, parseSearch, matchSelector, listZip, parseSizeListing, analyzeSizes } from "./files-business";
 import { computeTotals, formatMoney, parseDocText, parseItems, addDays } from "./files-business-docs";

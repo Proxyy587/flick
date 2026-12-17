@@ -1,5 +1,5 @@
 {
-  "name": "@gizmobit/tools",
+  "name": "@flick/tools",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
     "gen:manifest": "GEN_MANIFEST=1 vitest run src/manifest.test.ts"
   },
   "dependencies": {
-    "@gizmobit/core": "workspace:*",
+    "@flick/core": "workspace:*",
     "@neslinesli93/qpdf-wasm": "^0.3.1",
     "@pdf-lib/fontkit": "^1.1.1",
     "fflate": "^0.8.3",

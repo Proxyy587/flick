@@ -1,5 +1,5 @@
-import { loadTool } from "@gizmobit/tools/src/lite";
-import type { Options, ToolInput } from "@gizmobit/core";
+import { loadTool } from "@flick/tools/src/lite";
+import type { Options, ToolInput } from "@flick/core";
 
 const post = (m: unknown, transfer: Transferable[] = []) => (self as unknown as Worker).postMessage(m, transfer);
 

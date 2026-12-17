@@ -1,4 +1,4 @@
-import { ToolError, type ToolDefinition } from "@gizmobit/core";
+import { ToolError, type ToolDefinition } from "@flick/core";
 import { base64ToBytes, defineTool, needText, optB, optN, optS } from "../util";
 import { devBCurlTools } from "./dev-b-curl";
 import { devBMarkupTools } from "./dev-b-markup";

@@ -1,5 +1,5 @@
 /** Pure video maths for the media-b tools. No DOM, so it is tested in Node. */
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 

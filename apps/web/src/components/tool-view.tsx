@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { FileInput, Options, OptionField, OutputFile, ToolDefinition, ToolOutput } from "@gizmobit/core";
+import type { FileInput, Options, OptionField, OutputFile, ToolDefinition, ToolOutput } from "@flick/core";
 import { PixelIcon, Progress, Sprite } from "./pixel";
 import { DropZone } from "./dropzone";
 import { UploadCard, useProgress } from "./dither";
@@ -26,11 +26,13 @@ export function ToolView({ id, preset, heading, blurb }: { id: string; preset?: 
   const [out, setOut] = useState<ToolOutput | null>(null), [err, setErr] = useState<string | null>(null);
   const [running, setRunning] = useState(false), [prog, setProg] = useState(0), [progMsg, setProgMsg] = useState("");
   const run = useRef<Run | null>(null), seq = useRef(0);
+  const [pageOver, setPageOver] = useState(false), [dragIdx, setDragIdx] = useState<number | null>(null), [overIdx, setOverIdx] = useState<number | null>(null);
   const takesText = tool.accepts.text === true, takesFiles = (tool.accepts.mime?.length ?? 0) > 0;
   const needsInput = takesText || takesFiles;
   const live = isLive(tool);
   const shown = useProgress(running && !live, prog);
   const one = files.length === 1 ? files[0]! : null;
+  const reorder = files.length > 1 && (tool.accepts.max ?? 1) > 1;
   const srcBlob = useMemo(() => (one && one.bytes.length > 0 && /^image\/(png|jpeg|gif|webp|bmp|svg\+xml|avif)$/.test(one.type) ? new Blob([one.bytes as BlobPart], { type: one.type }) : null), [one]);
   const showCard = !!one && !live && (running || (!!out && !err));
 
@@ -55,6 +57,26 @@ export function ToolView({ id, preset, heading, blurb }: { id: string; preset?: 
     setFiles((cur) => (replace || tool.accepts.max === 1 ? fs.slice(0, 1) : [...cur, ...fs].slice(0, tool.accepts.max ?? 50)));
     setOut(null);
   }, [takesText, takesFiles, tool, tool.accepts.max, tool.accepts.mime]);
+
+  const move = (from: number, to: number) => {
+    if (from === to || to < 0 || to >= files.length) return;
+    setFiles((cur) => { const n = [...cur]; const [m] = n.splice(from, 1); n.splice(to, 0, m!); return n; });
+    setOut(null);
+  };
+
+  // Drop a file anywhere on the page, not only on the card. Elements that handle the drop themselves call preventDefault first.
+  const addRef = useRef(addFiles); addRef.current = addFiles;
+  useEffect(() => {
+    if (!takesFiles && !takesText) return;
+    const ext = (e: DragEvent) => !!e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+    let depth = 0;
+    const enter = (e: DragEvent) => { if (!ext(e)) return; depth++; setPageOver(true); };
+    const leave = (e: DragEvent) => { if (!ext(e)) return; depth = Math.max(0, depth - 1); if (!depth) setPageOver(false); };
+    const over = (e: DragEvent) => { if (ext(e)) e.preventDefault(); };
+    const drop = (e: DragEvent) => { depth = 0; setPageOver(false); if (e.defaultPrevented || !ext(e)) return; e.preventDefault(); const f = [...(e.dataTransfer?.files ?? [])]; if (f.length) addRef.current(f); };
+    window.addEventListener("dragenter", enter); window.addEventListener("dragleave", leave); window.addEventListener("dragover", over); window.addEventListener("drop", drop);
+    return () => { window.removeEventListener("dragenter", enter); window.removeEventListener("dragleave", leave); window.removeEventListener("dragover", over); window.removeEventListener("drop", drop); };
+  }, [takesFiles, takesText]);
 
   useEffect(() => { pushRecent(tool.id); }, [tool.id]);
   useEffect(() => {
@@ -88,7 +110,7 @@ export function ToolView({ id, preset, heading, blurb }: { id: string; preset?: 
     setErr(null); setOut(null);
     if (example.options) setOpts((o) => ({ ...o, ...example.options }));
     if (example.text !== undefined && takesText) setText(example.text);
-    if (example.file && takesFiles) { const { exampleFile } = await import("@gizmobit/tools/src/example-files"); setFiles((await Promise.all([example.file].flat().map(exampleFile))).slice(0, tool.accepts.max ?? 50)); }
+    if (example.file && takesFiles) { const { exampleFile } = await import("@flick/tools/src/example-files"); setFiles((await Promise.all([example.file].flat().map(exampleFile))).slice(0, tool.accepts.max ?? 50)); }
   };
   const isFav = favs.includes(tool.id);
   const related = useMemo(() => toolsIn(tool.category).filter((t) => t.id !== tool.id).slice(0, 5), [tool]);
@@ -96,6 +118,7 @@ export function ToolView({ id, preset, heading, blurb }: { id: string; preset?: 
 
   return (
     <div className="page stack gap-5">
+      {pageOver && <div className="page-drop" role="status" aria-live="polite"><div><PixelIcon name="upload" size={28} /><strong>Drop to add to {tool.name}</strong></div></div>}
       <nav aria-label="Breadcrumb" className="faint" style={{ fontSize: "var(--t-sm)" }}><Link href={`/c/${tool.category}/`}>{CATEGORY_META[tool.category].name}</Link> / {tool.name}</nav>
       <header className="tool-head">
         <div className="ico" data-cat={tool.category}><PixelIcon name={toolIcon(tool)} size={24} /></div>
@@ -132,12 +155,18 @@ export function ToolView({ id, preset, heading, blurb }: { id: string; preset?: 
           {files.length > 0 && (
             <div className="stack gap-2 chips">
               {files.map((f, i) => (
-                <div className="filerow chip-in" key={`${f.name}-${i}`}>
+                <div className={`filerow chip-in ${reorder ? "sortable" : ""}`} key={`${f.name}-${i}`} data-dragging={dragIdx === i} data-over={overIdx === i && dragIdx !== null && dragIdx !== i}
+                  draggable={reorder} onDragStart={(e) => { setDragIdx(i); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/x-flick-row", String(i)); }}
+                  onDragOver={(e) => { if (dragIdx === null) return; e.preventDefault(); e.stopPropagation(); setOverIdx(i); }}
+                  onDrop={(e) => { if (dragIdx === null) return; e.preventDefault(); e.stopPropagation(); move(dragIdx, i); setDragIdx(null); setOverIdx(null); }}
+                  onDragEnd={() => { setDragIdx(null); setOverIdx(null); }}>
+                  {reorder && <span className="grip" aria-hidden="true">⠿</span>}
                   <Thumb file={f} /><span className="nm" title={f.name}>{f.name}</span><span className="sz">{formatBytes(f.size)}</span>
+                  {reorder && <><button className="icon-btn" aria-label={`Move ${f.name} up`} disabled={i === 0} onClick={() => move(i, i - 1)}>↑</button><button className="icon-btn" aria-label={`Move ${f.name} down`} disabled={i === files.length - 1} onClick={() => move(i, i + 1)}>↓</button></>}
                   <button className="icon-btn" aria-label={`Remove ${f.name}`} onClick={() => { setFiles(files.filter((_, j) => j !== i)); setErr(null); setOut(null); }}><PixelIcon name="x" /></button>
                 </div>
               ))}
-              {files.length > 1 && <div className="row-flex between faint" style={{ fontSize: "var(--t-xs)" }}><span>{files.length} files</span><button className="btn btn-ghost btn-sm" onClick={() => { setFiles([]); setOut(null); setErr(null); }}>Remove all</button></div>}
+              {files.length > 1 && <div className="row-flex between faint" style={{ fontSize: "var(--t-xs)" }}><span>{files.length} files{reorder ? " · drag to reorder, the order is kept" : ""}</span><button className="btn btn-ghost btn-sm" onClick={() => { setFiles([]); setOut(null); setErr(null); }}>Remove all</button></div>}
             </div>
           )}
         </section>

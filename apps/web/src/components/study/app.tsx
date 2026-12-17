@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { STARTER_DECKS, SHARE_LIMIT, cardsFromCsv, decodeDeck, deckStats, encodeDeck, newCard, parseCards, toCsv, toTsv, uid, type Card, type Deck, type Memory, type Sep } from "@gizmobit/tools/src/study/study-lib";
+import { STARTER_DECKS, SHARE_LIMIT, cardsFromCsv, decodeDeck, deckStats, encodeDeck, newCard, parseCards, toCsv, toTsv, uid, type Card, type Deck, type Memory, type Sep } from "@flick/tools/src/study/study-lib";
 import { useApp } from "../app";
 import { Section, useSaved } from "../docs/shared";
 import { Flashcards, Match, Quiz } from "./modes";

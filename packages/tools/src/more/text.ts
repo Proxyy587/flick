@@ -1,4 +1,4 @@
-import { ToolError, type OptionField, type Options, type ToolDefinition } from "@gizmobit/core";
+import { ToolError, type OptionField, type Options, type ToolDefinition } from "@flick/core";
 import { defineTool, getText, needText, optB, optN, optS } from "../util";
 import { convertCase } from "../text";
 import {

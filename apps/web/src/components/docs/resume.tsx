@@ -1,8 +1,8 @@
 "use client";
 import { useDeferredValue, useMemo, useRef, useState } from "react";
-import { renderPdf } from "@gizmobit/tools/src/docs/pdf";
-import { PAGE_SIZES, type PageSize } from "@gizmobit/tools/src/docs/layout";
-import { ACCENTS, DEFAULT_SECTIONS, DEFAULT_STYLE, emptyEducation, emptyExperience, emptyProject, emptyResume, layoutResume, reviewResume, sampleResume, type Resume, type ResumeStyle, type SectionSetting, type Template } from "@gizmobit/tools/src/docs/resume";
+import { renderPdf } from "@flick/tools/src/docs/pdf";
+import { PAGE_SIZES, type PageSize } from "@flick/tools/src/docs/layout";
+import { ACCENTS, DEFAULT_SECTIONS, DEFAULT_STYLE, emptyEducation, emptyExperience, emptyProject, emptyResume, layoutResume, reviewResume, sampleResume, type Resume, type ResumeStyle, type SectionSetting, type Template } from "@flick/tools/src/docs/resume";
 import { useApp } from "../app";
 import { Area, Card, DocPreview, Field, Section, Seg, Swatches, Text, download, move, safeName, setAt, useFonts, useSaved } from "./shared";
 

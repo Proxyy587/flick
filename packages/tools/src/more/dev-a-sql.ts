@@ -1,4 +1,4 @@
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 import { defineTool, needText, optB, optS } from "../util";
 
 export type SqlTok = { t: "word" | "num" | "str" | "qid" | "param" | "op" | "punct" | "lc" | "bc"; v: string };

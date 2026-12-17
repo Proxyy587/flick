@@ -1,6 +1,6 @@
 # Catalog expansion brief (read fully before writing code)
 
-Goal: grow Gizmobit from 51 to roughly 550 real tools. You own ONE batch (a manifest file in `docs/catalog/`). Work only in your own files.
+Goal: grow Flick from 51 to roughly 550 real tools. You own ONE batch (a manifest file in `docs/catalog/`). Work only in your own files.
 
 ## Files you may create
 - `packages/tools/src/more/<key>.ts` exporting `export const <camelKey>Tools: ToolDefinition[]` (key = your batch key, e.g. `images-a`). Helper files must be named `packages/tools/src/more/<key>-*.ts`.

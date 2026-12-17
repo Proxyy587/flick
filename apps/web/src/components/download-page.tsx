@@ -15,7 +15,7 @@ const CARDS: Record<Os, { name: string; state: "tested" | "untested"; label: str
   windows: { name: "Windows", state: "untested", label: "built in CI, untested", blurb: "Download the .exe and double-click it. The installer does the rest.", points: ["same tools and the same window", "context-menu entries come with the installer", "report what breaks and it gets fixed"] },
   linux: { name: "Linux", state: "untested", label: "built in CI, untested", blurb: "Download the AppImage, make it executable, and run it. A .deb is on the releases page.", points: ["same tools and the same window", "file-manager actions are planned", "report what breaks and it gets fixed"] },
 };
-const BUILD = [`git clone ${repo}.git`, "cd flick", "pnpm install", "pnpm --filter @gizmobit/desktop tauri build"];
+const BUILD = [`git clone ${repo}.git`, "cd flick", "pnpm install", "pnpm --filter @flick/desktop tauri build"];
 const FAQ = [
   ["Is it free?", `Yes. ${BRAND.name} is MIT licensed, with no account and no trial timer.`],
   ["Does it upload my files?", "No. Every tool runs on your device, in the app or in your browser. The app makes no network calls for tools."],

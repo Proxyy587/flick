@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { buildQueue, freshMemory, grade, makeQuiz, matchTiles, nextLabel, schedule, shuffle, type Card, type Deck, type Grade, type Memory, type QType, type Question, type Tile, type Verdict } from "@gizmobit/tools/src/study/study-lib";
+import { buildQueue, freshMemory, grade, makeQuiz, matchTiles, nextLabel, schedule, shuffle, type Card, type Deck, type Grade, type Memory, type QType, type Question, type Tile, type Verdict } from "@flick/tools/src/study/study-lib";
 
 type Mem = Record<string, Memory>;
 const GRADES: [Grade, string, string][] = [["again", "Again", "1"], ["hard", "Hard", "2"], ["good", "Good", "3"], ["easy", "Easy", "4"]];

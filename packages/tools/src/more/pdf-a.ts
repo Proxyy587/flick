@@ -1,7 +1,7 @@
 import {
   PDFCheckBox, PDFDocument, PDFDropdown, PDFName, PDFOptionList, PDFRadioGroup, PDFTextField, StandardFonts, rgb,
 } from "pdf-lib";
-import { ToolError, throwIfAborted, type OptionField, type OutputFile, type ToolOutput, type ToolDefinition } from "@gizmobit/core";
+import { ToolError, throwIfAborted, type OptionField, type OutputFile, type ToolOutput, type ToolDefinition } from "@flick/core";
 import { defineTool, formatBytes, optB, optN, optS } from "../util";
 import { parseRanges } from "../pdf";
 import { openPdf } from "../pdfjs";

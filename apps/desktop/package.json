@@ -1,5 +1,5 @@
 {
-  "name": "@gizmobit/desktop",
+  "name": "@flick/desktop",
   "version": "0.1.1",
   "private": true,
   "scripts": { "tauri": "tauri", "dev": "tauri dev", "build": "tauri build" },

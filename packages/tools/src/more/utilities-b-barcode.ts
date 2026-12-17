@@ -1,4 +1,4 @@
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 
 export type BarcodeKind = "code128" | "ean13" | "upca" | "ean8" | "code39";
 

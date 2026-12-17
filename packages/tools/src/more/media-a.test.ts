@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 import { noopCtx } from "../util";
 import {
   audioInspector, audioJoiner, audioTrimmer, audioVolume, audioChannels, audioSpeed, audioTempo, audioPitch, audioNormalize, audioSilence, audioReverse,

@@ -1,4 +1,4 @@
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 
 export type Ecl = "L" | "M" | "Q" | "H";
 const ECL_BITS: Record<Ecl, number> = { L: 1, M: 0, Q: 3, H: 2 };

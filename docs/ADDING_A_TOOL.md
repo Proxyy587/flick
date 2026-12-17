@@ -5,7 +5,7 @@ A tool is one object with a pure `run` function. The UI, search, drop detection,
 ```ts
 // packages/tools/src/text.ts
 import { defineTool, needText, optS } from "./util";
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 
 export const reverseText = defineTool({
   id: "reverse-text",                 // kebab-case, unique; becomes /tools/reverse-text/
@@ -33,7 +33,7 @@ export const reverseText = defineTool({
 
 ## A tool with its own editor (a studio)
 Some tools are a whole screen, not an options form (OCR, Background Remover, Screen Recorder, Resume, Invoice, Flashcards, PDF and LaTeX editors).
-1. Define it in `packages/tools/src/more/studio.ts` with `studio: true` and a `run` that only throws a friendly error, then `pnpm --filter @gizmobit/tools gen:manifest`.
+1. Define it in `packages/tools/src/more/studio.ts` with `studio: true` and a `run` that only throws a friendly error, then `pnpm --filter @flick/tools gen:manifest`.
 2. Put the maths in `packages/tools/src/<name>/` as pure functions with vitest tests; the component only draws and wires.
 3. Add the component to `apps/web/src/components/studios.tsx` (it receives `{ preset, heading, blurb }`).
 4. Copy: a page entry in `lib/seo/tools-s16.ts` and keyword pages in `lib/seo/landings-c.ts` (title <= 60, description <= 155, checked by `seo.test.ts`).

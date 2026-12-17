@@ -7,7 +7,7 @@ import { Scene } from "./landing-art";
 import { LogoMark } from "./logo";
 import { BRAND } from "@/lib/brand";
 import { applyTheme, themeStore } from "@/lib/store";
-import { CATEGORIES } from "@gizmobit/core";
+import { CATEGORIES } from "@flick/core";
 import { CATEGORY_META } from "@/lib/catalog";
 import { pick, useInstallers } from "@/lib/releases";
 

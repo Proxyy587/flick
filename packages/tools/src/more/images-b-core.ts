@@ -1,5 +1,5 @@
 /** Pure pixel maths for the images-b batch. No DOM: everything here runs and is tested in Node. */
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 import { unzlibSync, zlibSync } from "fflate";
 
 export interface Bitmap { w: number; h: number; data: Uint8ClampedArray }

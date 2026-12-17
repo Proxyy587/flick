@@ -1,5 +1,5 @@
 import { PDFDocument, rgb } from "pdf-lib";
-import { ToolError, throwIfAborted, type FileInput, type OptionField, type Options, type ToolContext, type ToolDefinition, type ToolInput } from "@gizmobit/core";
+import { ToolError, throwIfAborted, type FileInput, type OptionField, type Options, type ToolContext, type ToolDefinition, type ToolInput } from "@flick/core";
 import { MAX_TEXT, defineTool, formatBytes, needText, optB, optN, optS } from "../util";
 import { MAX_PDF_BYTES, parseRanges } from "../pdf";
 import { openPdf } from "../pdfjs";
@@ -141,7 +141,7 @@ function pdfFilesAny(i: ToolInput): FileInput {
 const SCALES = [1, 0.85, 0.72, 0.6, 0.5, 0.42, 0.35, 0.3];
 export async function renderDeck(deck: Deck, title: string): Promise<{ bytes: Uint8Array; pages: number; slides: number; spilled: number; replaced: number; badChars: string[] }> {
   const doc = await PDFDocument.create();
-  doc.setProducer("Gizmobit"); doc.setTitle(toPrintable(title).text);
+  doc.setProducer("Flick"); doc.setTitle(toPrintable(title).text);
   const fonts = await new FontSet(doc, "sans").load();
   const page: [number, number] = [deck.width, deck.height], m = Math.max(24, Math.min(deck.width, deck.height) * 0.07);
   const tally = new Set<string>();
@@ -227,7 +227,7 @@ async function readPdfLines(f: FileInput, ctx: ToolContext): Promise<{ pages: Pd
     ctx.onProgress(i / doc.numPages, `Page ${i} of ${doc.numPages}`);
     page.cleanup();
   }
-  if (!texts.some(Boolean)) throw new ToolError("This PDF has no text layer. It is probably scanned, and reading it would need OCR, which Gizmobit does not have yet.");
+  if (!texts.some(Boolean)) throw new ToolError("This PDF has no text layer. It is probably scanned, and reading it would need OCR, which Flick does not have yet.");
   return { pages, texts };
 }
 
@@ -399,7 +399,7 @@ export const pdfNUp = defineTool({
     const sheet: [number, number] = land ? [Math.max(pw, ph), Math.min(pw, ph)] : [Math.min(pw, ph), Math.max(pw, ph)];
     const cells = gridCells(sheet[0], sheet[1], grid.cols, grid.rows, optN(o, "margin") * MM, optN(o, "gap") * MM, optS(o, "order") === "down");
     const out = await PDFDocument.create();
-    out.setProducer("Gizmobit");
+    out.setProducer("Flick");
     const pages = src.getPages();
     for (let s = 0; s < pages.length; s += per) {
       throwIfAborted(ctx);
@@ -432,7 +432,7 @@ export const pdfBooklet = defineTool({
     const f = pdfFiles(input)[0]!, src = await loadPdfFile(f), pages = src.getPages();
     const sides = bookletOrder(pages.length, optB(o, "rtl"));
     const out = await PDFDocument.create();
-    out.setProducer("Gizmobit");
+    out.setProducer("Flick");
     let sheet: [number, number];
     if (optS(o, "sheet") === "same") {
       const sizes = pages.map((p) => { const r = p.getRotation().angle % 180 ? [p.getCropBox().height, p.getCropBox().width] : [p.getCropBox().width, p.getCropBox().height]; return r as [number, number]; });
@@ -551,7 +551,7 @@ export const pdfResizePages = defineTool({
   async run(input, o, ctx) {
     const f = pdfFiles(input)[0]!, src = await loadPdfFile(f), pages = src.getPages();
     const out = await PDFDocument.create();
-    out.setProducer("Gizmobit");
+    out.setProducer("Flick");
     for (const [i, p] of pages.entries()) {
       throwIfAborted(ctx);
       const e = await embedSource(out, p), size = targetSheet(pageSizeOf(o), optS(o, "orient"), e.w, e.h);
@@ -583,7 +583,7 @@ export const pdfAddMargins = defineTool({
     const m = { t: optN(o, "top") * u, r: optN(o, "right") * u, b: optN(o, "bottom") * u, l: optN(o, "left") * u };
     if (Object.values(m).some((x) => x < 0 || !Number.isFinite(x)) || m.t + m.r + m.b + m.l <= 0) throw new ToolError("Enter a margin greater than zero for at least one side.");
     const out = await PDFDocument.create();
-    out.setProducer("Gizmobit");
+    out.setProducer("Flick");
     for (const [i, p] of pages.entries()) {
       throwIfAborted(ctx);
       const e = await embedSource(out, p);
@@ -610,7 +610,7 @@ export const pdfMergeFrontBack = defineTool({
     const fronts = a.getPageIndices().map((i) => ({ doc: a, i })), backs = b.getPageIndices().map((i) => ({ doc: b, i }));
     const order = interleave(fronts, backs, optB(o, "reverse"));
     const out = await PDFDocument.create();
-    out.setProducer("Gizmobit");
+    out.setProducer("Flick");
     for (const s of order) { const [p] = await out.copyPages(s.doc, [s.i]); out.addPage(p!); }
     const bytes = await out.save();
     return { files: [pdfOut(outName(fs[0]!.name, "-merged"), bytes)], text: `Order: the first file is used for fronts, the second for backs${optB(o, "reverse") ? " (read from the last page to the first)" : ""}. If the pages come out wrong, swap the two files or flip the reverse option.`, meta: { pages: order.length, size: formatBytes(bytes.length) } };

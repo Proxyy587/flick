@@ -1,4 +1,4 @@
-import { Registry, ToolError, type ToolDefinition } from "@gizmobit/core";
+import { Registry, ToolError, type ToolDefinition } from "@flick/core";
 import { MANIFEST } from "./manifest.generated";
 import { MODULES } from "./modules";
 

@@ -1,4 +1,4 @@
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 
 /** Colour maths shared by the design batch. r/g/b are 0-255, a is 0-1. */
 export interface Color { r: number; g: number; b: number; a: number }

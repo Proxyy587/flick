@@ -1,4 +1,4 @@
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 import YAML from "yaml";
 import { defineTool, needText, optB, optS } from "../util";
 

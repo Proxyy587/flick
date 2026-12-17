@@ -1,5 +1,5 @@
-import { CATEGORIES, type Category, type ToolDefinition } from "@gizmobit/core";
-import { liteRegistry as registry } from "@gizmobit/tools/src/lite";
+import { CATEGORIES, type Category, type ToolDefinition } from "@flick/core";
+import { liteRegistry as registry } from "@flick/tools/src/lite";
 import type { IconName } from "./pixel-icons";
 
 export const CATEGORY_META: Record<Category, { name: string; blurb: string; icon: IconName }> = {

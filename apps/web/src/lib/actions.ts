@@ -1,4 +1,4 @@
-import type { Options } from "@gizmobit/core";
+import type { Options } from "@flick/core";
 import type { IconName } from "./pixel-icons";
 import { wheelPrefsStore, type WheelPrefs } from "./store";
 

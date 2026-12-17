@@ -373,9 +373,9 @@ test.describe("workflows", () => {
     await page.goto("/workflows/");
     await page.getByRole("button", { name: /JSON to tidy YAML/ }).click();
     const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export" }).click()]);
-    expect(dl.suggestedFilename()).toMatch(/json-to-tidy-yaml\.gizmobit-workflow\.json$/);
+    expect(dl.suggestedFilename()).toMatch(/json-to-tidy-yaml\.flick-workflow\.json$/);
     const body = await (await import("node:fs/promises")).readFile((await dl.path())!, "utf8");
-    expect(JSON.parse(body)).toMatchObject({ format: "gizmobit-workflow", version: 1 });
+    expect(JSON.parse(body)).toMatchObject({ format: "flick-workflow", version: 1 });
     await page.getByRole("button", { name: "Back" }).click();
     await page.getByRole("button", { name: "Import" }).click();
     await page.getByLabel("Workflow JSON").fill("{\"format\":\"gizmobit-workflow\",\"version\":1,\"steps\":[{\"tool\":\"rm-rf\"}]}");

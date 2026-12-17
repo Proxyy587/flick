@@ -4,7 +4,7 @@ import {
   decodePDFRawStream, degrees, rgb, type PDFFont,
 } from "pdf-lib";
 import { zlibSync } from "fflate";
-import { ToolError, type FileInput, type OutputFile, type ToolInput } from "@gizmobit/core";
+import { ToolError, type FileInput, type OutputFile, type ToolInput } from "@flick/core";
 import { parseRanges, MAX_PDF_BYTES } from "../pdf";
 
 // ---------- loading ----------

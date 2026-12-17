@@ -1,6 +1,6 @@
 /** Page-geometry helpers for the PDF page tools (pure maths plus pdf-lib placement). */
 import { PDFDocument, PDFEmbeddedPage, PDFPage, degrees } from "pdf-lib";
-import { ToolError, type FileInput } from "@gizmobit/core";
+import { ToolError, type FileInput } from "@flick/core";
 
 export interface Box { x: number; y: number; w: number; h: number }
 

@@ -1,4 +1,4 @@
-import type { ExampleFileKind, FileInput } from "@gizmobit/core";
+import type { ExampleFileKind, FileInput } from "@flick/core";
 import { zipSync } from "fflate";
 import { makeBitmap, encodePng } from "./more/images-b-core";
 import { makeAudio, writeWav } from "./more/media-a-wav";

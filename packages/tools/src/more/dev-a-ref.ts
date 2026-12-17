@@ -1,4 +1,4 @@
-import { ToolError, type ToolOutput } from "@gizmobit/core";
+import { ToolError, type ToolOutput } from "@flick/core";
 import { defineTool, getText, optS } from "../util";
 
 /* ================= Regex patterns ================= */

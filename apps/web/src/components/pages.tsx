@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import type { Category, ToolDefinition } from "@gizmobit/core";
+import type { Category, ToolDefinition } from "@flick/core";
 import { Sprite, PixelIcon } from "./pixel";
 import { ToolList } from "./home";
 import { byPopularity, popularTools, searchPopular } from "@/lib/popular";

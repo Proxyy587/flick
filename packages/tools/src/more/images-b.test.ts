@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { unzipSync } from "fflate";
-import { ToolError, type FileInput, type ToolDefinition } from "@gizmobit/core";
+import { ToolError, type FileInput, type ToolDefinition } from "@flick/core";
 import { noopCtx } from "../util";
 import {
   addBorderFrame, buildIco, chromaKey, circleCrop, cropToRatio, decodePng, encodePng, extractSignature, fitText, flip, imageToAscii, makeBitmap, parseColor, parseSizes, removeSolidBackground, removeWhite, resize,

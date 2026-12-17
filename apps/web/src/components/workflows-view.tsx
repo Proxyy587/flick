@@ -1,8 +1,8 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { FileInput, ToolOutput } from "@gizmobit/core";
+import type { FileInput, ToolOutput } from "@flick/core";
 import { searchPopular } from "@/lib/popular";
-import { TEMPLATES, canFollow, exportWorkflow, fromShareToken, importWorkflow, newStep, runWorkflow, takesFiles, takesText, toShareToken, validate, type StepState, type Workflow } from "@gizmobit/workflows";
+import { TEMPLATES, canFollow, exportWorkflow, fromShareToken, importWorkflow, newStep, runWorkflow, takesFiles, takesText, toShareToken, validate, type StepState, type Workflow } from "@flick/workflows";
 import { PixelIcon, Progress, Sprite } from "./pixel";
 import { DropZone } from "./dropzone";
 import { Field, Result } from "./tool-view";
@@ -110,7 +110,7 @@ function Builder({ initial, isSaved, onBack, onSave, onDuplicate }: { initial: W
   }, [w, text, files, first]);
   const cancel = () => { ac.current?.abort(); cur.current?.cancel(); };
 
-  const exportIt = async () => { await platform.saveFile(`${w.name.replace(/[^\w-]+/g, "-").toLowerCase() || "workflow"}.gizmobit-workflow.json`, "application/json", new TextEncoder().encode(exportWorkflow(w))); };
+  const exportIt = async () => { await platform.saveFile(`${w.name.replace(/[^\w-]+/g, "-").toLowerCase() || "workflow"}.flick-workflow.json`, "application/json", new TextEncoder().encode(exportWorkflow(w))); };
   const share = async () => { const url = `${location.origin}/workflows/#w=${toShareToken(w)}`; await platform.copyText(url); toast("Link copied. It carries the steps, never your files."); };
 
   return (

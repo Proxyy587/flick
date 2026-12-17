@@ -1,4 +1,4 @@
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 
 /** Tiny SVG tokenizer, sanitizer, optimizer and inspector. String-based, so it runs anywhere. */
 export type Tok =

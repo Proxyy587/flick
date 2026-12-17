@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 import { noopCtx } from "../util";
 import { imagesATools, paletteToCss, removeImageMetadata, imageDimensions, colorBlindnessSimulator } from "./images-a";
 import * as P from "./images-a-pixels";

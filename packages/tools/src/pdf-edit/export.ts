@@ -4,7 +4,7 @@ import {
   StandardFonts, appendBezierCurve, concatTransformationMatrix, degrees, moveTo, lineTo, popGraphicsState, pushGraphicsState, rgb, setGraphicsState, setLineCap, setLineJoin, setLineWidth,
   setStrokingColor, stroke,
 } from "pdf-lib";
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 import { BASELINE, LINE_HEIGHT, arrowWings, lineX, needsRaster, wrapText } from "./layout";
 import { dropUnreachable } from "./cleanup";
 import { viewMatrix, viewSize, type PageGeom } from "./geometry";

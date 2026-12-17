@@ -1,6 +1,6 @@
 /** Small text-layout engine for the "make a PDF from text-like input" tools (standard PDF fonts only). */
 import { PDFDocument, PDFFont, StandardFonts, rgb } from "pdf-lib";
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 
 export interface Style { bold?: boolean; italic?: boolean; mono?: boolean }
 export interface Run extends Style { text: string }
@@ -176,7 +176,7 @@ export async function renderBlocksToPdf(o: RenderOpts): Promise<Rendered> {
     bullet: b.bullet ? toPrintable(b.bullet).text : undefined,
   }));
   const doc = await PDFDocument.create();
-  doc.setProducer("Gizmobit");
+  doc.setProducer("Flick");
   if (o.title) doc.setTitle(toPrintable(o.title).text);
   const fonts = await new FontSet(doc, o.family ?? "sans").load();
   const m = Math.max(24, o.marginPt);

@@ -1,5 +1,5 @@
 /** Browser glue shared by the images-a tools: decode, draw, encode, run over many files. */
-import { ToolError, throwIfAborted, type FileInput, type OptionField, type OutputFile, type ToolContext, type ToolInput } from "@gizmobit/core";
+import { ToolError, throwIfAborted, type FileInput, type OptionField, type OutputFile, type ToolContext, type ToolInput } from "@flick/core";
 import { MAX_PIXELS, readImageFacts } from "../image-math";
 import { formatBytes, optS } from "../util";
 

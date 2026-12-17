@@ -1,15 +1,15 @@
 {
-  "name": "gizmobit",
+  "name": "flick",
   "private": true,
   "version": "0.0.0",
   "packageManager": "pnpm@12.26.0",
   "scripts": {
-    "dev": "turbo run dev --filter=@gizmobit/web",
+    "dev": "turbo run dev --filter=@flick/web",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "lint": "turbo run lint",
-    "e2e": "pnpm --filter @gizmobit/web build && playwright test"
+    "e2e": "pnpm --filter @flick/web build && playwright test"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

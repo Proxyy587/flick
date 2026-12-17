@@ -1,5 +1,5 @@
 /** GIF89a encoder (median-cut palette + LZW) and decoder (LZW, interlace, disposal). Pure, Node-testable. */
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 import { makeBitmap, MAXPX, type Bitmap } from "./images-b-core";
 
 export interface Quantized { palette: Uint8Array; indices: Uint8Array; transparentIndex: number }

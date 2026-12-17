@@ -1,4 +1,4 @@
-import type { ToolDefinition } from "@gizmobit/core";
+import type { ToolDefinition } from "@flick/core";
 
 /** Every group of tools as a lazy import, so the browser only downloads the code of the tool you open. The manifest (manifest.generated.ts) says which group each tool lives in. */
 type Loader = () => Promise<ToolDefinition[]>;

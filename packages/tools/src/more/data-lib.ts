@@ -1,4 +1,4 @@
-import { ToolError, type ToolInput } from "@gizmobit/core";
+import { ToolError, type ToolInput } from "@flick/core";
 import { MAX_TEXT } from "../util";
 import { csvCell, parseCsv } from "../developer";
 

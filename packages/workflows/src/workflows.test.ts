@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PDFDocument } from "pdf-lib";
-import { ToolError, type FileInput, type ToolInput } from "@gizmobit/core";
-import { registry, noopCtx } from "@gizmobit/tools";
+import { ToolError, type FileInput, type ToolInput } from "@flick/core";
+import { registry, noopCtx } from "@flick/tools";
 import { newStep, runWorkflow, validate, canFollow, produces, TEMPLATES, exportWorkflow, importWorkflow, toShareToken, fromShareToken, type Workflow, type StepState } from "./index";
 
 const direct = (tool: string, input: ToolInput, options: never, onProgress: (f: number) => void) => registry.get(tool)!.run(input, options, { ...noopCtx(), onProgress });
@@ -105,5 +105,10 @@ describe("import / export / share", () => {
     const r = importWorkflow(j);
     expect(r.name).toHaveLength(80);
     expect(r.steps[0]!.options).toEqual({ quality: 100, format: "keep", maxWidth: 0 });
+  });
+  it("exports as flick-workflow and still imports files exported before the rename", () => {
+    expect(JSON.parse(exportWorkflow({ name: "n", steps: [newStep("base64")] } as Workflow)).format).toBe("flick-workflow");
+    const old = importWorkflow(JSON.stringify({ format: "gizmobit-workflow", version: 1, name: "Old", steps: [{ tool: "base64", options: { mode: "encode" } }] }));
+    expect(old.name).toBe("Old"); expect(old.steps).toHaveLength(1);
   });
 });

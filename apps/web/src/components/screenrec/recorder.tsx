@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { QUALITIES, bitrateFor, clock, fitHeight, fixWebmDuration, recFormats, recordingName, webcamRect, type CamSize, type Corner, type Quality, type RecFormat } from "@gizmobit/tools/src/screenrec/rec-lib";
+import { QUALITIES, bitrateFor, clock, fitHeight, fixWebmDuration, recFormats, recordingName, webcamRect, type CamSize, type Corner, type Quality, type RecFormat } from "@flick/tools/src/screenrec/rec-lib";
 import { useApp } from "../app";
 import { platform } from "@/lib/platform";
 import { setPending } from "@/lib/files";

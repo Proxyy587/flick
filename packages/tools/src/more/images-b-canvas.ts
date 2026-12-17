@@ -1,5 +1,5 @@
 /** Browser-only adapter for images-b: decode and encode through canvas, draw text. Everything else is pure. */
-import { ToolError, type FileInput } from "@gizmobit/core";
+import { ToolError, type FileInput } from "@flick/core";
 import { decodeGif } from "./images-b-gif";
 import { decodePng, encodePng, flatten, isGif, isPng, MAXPX, pngSize, type Bitmap, type RGBA, type TextJob } from "./images-b-core";
 import { normalizeSvg, svgSize } from "./images-b-gen";

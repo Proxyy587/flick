@@ -1,4 +1,4 @@
-import { ToolError, throwIfAborted, type FileInput, type OptionField, type OutputFile, type ToolContext, type ToolDefinition, type ToolInput } from "@gizmobit/core";
+import { ToolError, throwIfAborted, type FileInput, type OptionField, type OutputFile, type ToolContext, type ToolDefinition, type ToolInput } from "@flick/core";
 import { defineTool, formatBytes, optB, optN, optS } from "../util";
 import { zipOutputs } from "../files";
 import { encodeGif } from "./media-b-gif";

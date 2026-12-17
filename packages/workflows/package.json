@@ -1,5 +1,5 @@
 {
-  "name": "@gizmobit/workflows",
+  "name": "@flick/workflows",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -10,8 +10,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@gizmobit/core": "workspace:*",
-    "@gizmobit/tools": "workspace:*"
+    "@flick/core": "workspace:*",
+    "@flick/tools": "workspace:*"
   },
   "devDependencies": {
     "pdf-lib": "^1.17.1",

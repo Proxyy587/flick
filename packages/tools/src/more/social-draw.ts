@@ -1,4 +1,4 @@
-import { ToolError, type FileInput } from "@gizmobit/core";
+import { ToolError, type FileInput } from "@flick/core";
 import { MAX_PIXELS, readImageFacts } from "../image-math";
 
 // ---------- pure maths (unit tested) ----------

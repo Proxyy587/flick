@@ -1,5 +1,5 @@
 /** Pure image maths. No DOM. Tested in Node; the canvas adapter in image.ts feeds it real pixels. */
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 
 export const MAX_PIXELS = 100_000_000; // 100 MP guard against decompression bombs
 

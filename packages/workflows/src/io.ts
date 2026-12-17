@@ -1,8 +1,10 @@
-import { ToolError, type Options } from "@gizmobit/core";
-import { registry } from "@gizmobit/tools";
+import { ToolError, type Options } from "@flick/core";
+import { registry } from "@flick/tools";
 import { MAX_STEPS, newStep, validate, type Workflow } from "./engine";
 
-export const FORMAT = "gizmobit-workflow";
+export const FORMAT = "flick-workflow";
+/** Files exported before the rename still import. */
+const LEGACY_FORMAT = "gizmobit-workflow";
 const MAX_BYTES = 100_000;
 
 export function exportWorkflow(w: Workflow): string {
@@ -15,8 +17,8 @@ export function importWorkflow(raw: string): Workflow {
   let j: unknown;
   try { j = JSON.parse(raw); } catch { throw new ToolError("That isn’t a workflow file (not valid JSON)."); }
   const o = j as { format?: unknown; version?: unknown; name?: unknown; steps?: unknown };
-  if (!o || typeof o !== "object" || o.format !== FORMAT) throw new ToolError("That isn’t a Gizmobit workflow.");
-  if (o.version !== 1) throw new ToolError("This workflow was made by a newer version of Gizmobit.");
+  if (!o || typeof o !== "object" || (o.format !== FORMAT && o.format !== LEGACY_FORMAT)) throw new ToolError("That isn’t a Flick workflow.");
+  if (o.version !== 1) throw new ToolError("This workflow was made by a newer version of Flick.");
   if (!Array.isArray(o.steps) || o.steps.length === 0) throw new ToolError("The workflow has no steps.");
   if (o.steps.length > MAX_STEPS) throw new ToolError(`A workflow can have at most ${MAX_STEPS} steps.`);
   const steps = o.steps.map((s, i) => {

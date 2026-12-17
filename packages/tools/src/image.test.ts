@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 import { calcResize, centerCropRect, extractPalette, readImageFacts } from "./image-math";
 import { registry } from "./index";
 

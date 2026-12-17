@@ -1,4 +1,4 @@
-import { ToolError, type ToolDefinition } from "@gizmobit/core";
+import { ToolError, type ToolDefinition } from "@flick/core";
 import { defineTool } from "../util";
 
 /** Full-screen editors. They have their own page in the app; `run` only explains that. */

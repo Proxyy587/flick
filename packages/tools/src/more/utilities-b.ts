@@ -1,4 +1,4 @@
-import { ToolError, type OptionField, type ToolDefinition, type ToolOutput } from "@gizmobit/core";
+import { ToolError, type OptionField, type ToolDefinition, type ToolOutput } from "@flick/core";
 import { defineTool, getText, needText, optB, optN, optS } from "../util";
 import { toHsl } from "../utilities";
 import { qrAscii, qrEncode, qrSvg, vcardPayload, wifiPayload, type Ecl } from "./utilities-b-qr";

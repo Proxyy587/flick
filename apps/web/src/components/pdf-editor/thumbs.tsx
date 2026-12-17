@@ -1,6 +1,6 @@
 "use client";
 import { memo, useEffect, useRef, useState } from "react";
-import type { PageSpec } from "@gizmobit/tools/src/pdf-edit";
+import type { PageSpec } from "@flick/tools/src/pdf-edit";
 import { SIcon } from "../studio/icons";
 import type { Source } from "./source";
 

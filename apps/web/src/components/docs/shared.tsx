@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { loadFonts, type Fonts } from "@gizmobit/tools/src/docs/pdf";
-import type { Cmd, Page } from "@gizmobit/tools/src/docs/layout";
+import { loadFonts, type Fonts } from "@flick/tools/src/docs/pdf";
+import type { Cmd, Page } from "@flick/tools/src/docs/layout";
 import { SIcon } from "../studio/icons";
 
 /* ---------- fonts ---------- */

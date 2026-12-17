@@ -1,4 +1,4 @@
-# STATE: Gizmobit
+# STATE: Flick
 Updated: 2026-12-05 by main session (owner asked to run the whole board without stopping).
 
 ## Read order (new agent: do this first)
@@ -52,12 +52,14 @@ Updated: 2026-12-05 by main session (owner asked to run the whole board without 
 | T-31 | Invoice Generator (GST/CGST/SGST, lakh grouping, words, UPI QR, logo) | fe+be | done, browser-tested (6 e2e) | T-30 | main |
 | T-32 | Flashcards and Quiz Maker (spaced repetition, quiz, match, share link) | fe | done, browser-tested (6 e2e) | – | main |
 | T-33 | Fix: video/audio tools failed in the app (ran in a Worker); WebM with no length | fe | done, browser-audited (7 e2e) | – | main |
+| T-34 | Rename Gizmobit to Flick in code and docs (bundle id, binary, deep-link scheme kept); legacy workflow files still import | all | done | – | main |
+| T-35 | 14 PDF keyword pages; drag-to-reorder files, page-wide drop overlay, magnetic dropzone icon; growth plan + backlog in `docs/GROWTH.md` | fe+seo | done, browser-tested (7 e2e) | – | main |
 
 Critical path: T-02 → T-05 → T-06/T-07 → T-08 → T-09. T-03 and T-04 are parallel-safe with T-02 (disjoint folders).
 
 ## Decisions log
-- 2026-12-05: Name "Gizmobit" (working; domains unverified, none bought).
-- 2026-12-05: One `@gizmobit/tools` package instead of per-category packages (less overhead; folders per category).
+- 2026-12-05: Name "Flick" (working; domains unverified, none bought).
+- 2026-12-05: One `@flick/tools` package instead of per-category packages (less overhead; folders per category).
 - 2026-12-05: Next.js static export so the same build is the web site and the Tauri frontend.
 - 2026-12-05: Beta ships no network tools and no analytics.
 - 2026-12-06: The website (not the desktop app, not localhost) counts page views with Umami Cloud: cookie-free, honours Do Not Track (data-do-not-track), no file data. Disclosed in the footer. `_headers` CSP allows cloud.umami.is (script) and gateway.umami.is (beacon) only. Turn off with `NEXT_PUBLIC_UMAMI_ID=""`.

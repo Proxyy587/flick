@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PDFDocument } from "pdf-lib";
-import { ToolError, type FileInput } from "@gizmobit/core";
+import { ToolError, type FileInput } from "@flick/core";
 import { registry, noopCtx, zipOutputs, uniqueName } from "./index";
 import { parseRanges } from "./pdf";
 import { applyRename } from "./files";

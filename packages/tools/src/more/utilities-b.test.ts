@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 import { noopCtx } from "../util";
 import * as B from "./utilities-b";
 import { utilitiesBTools } from "./utilities-b";

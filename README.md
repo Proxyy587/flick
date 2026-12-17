@@ -28,8 +28,8 @@ pnpm install
 pnpm dev                                   # web app on http://localhost:3100
 pnpm test && pnpm typecheck                # unit tests and types
 pnpm e2e                                   # build + Playwright against the static export
-pnpm --filter @gizmobit/desktop tauri dev  # desktop app (needs Rust + platform deps)
-pnpm --filter @gizmobit/desktop tauri build
+pnpm --filter @flick/desktop tauri dev  # desktop app (needs Rust + platform deps)
+pnpm --filter @flick/desktop tauri build
 ```
 Requirements: Node 24, pnpm, and for the desktop app [Rust](https://rustup.rs) plus [Tauri's prerequisites](https://tauri.app/start/prerequisites/).
 

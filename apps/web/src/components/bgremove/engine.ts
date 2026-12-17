@@ -1,5 +1,5 @@
 "use client";
-import { BG_MODELS, MODEL_SIZE, resizeAlpha, toAlpha, toTensor, type BgModel } from "@gizmobit/tools/src/bgremove/bg-lib";
+import { BG_MODELS, MODEL_SIZE, resizeAlpha, toAlpha, toTensor, type BgModel } from "@flick/tools/src/bgremove/bg-lib";
 
 /** Client for the background-removal worker: one model loaded at a time, one picture at a time. */
 let worker: Worker | null = null, loaded: BgModel["id"] | null = null, loading: Promise<void> | null = null;

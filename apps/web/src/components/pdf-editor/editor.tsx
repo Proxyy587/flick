@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PDFDocument } from "pdf-lib";
-import { exportPdf, listFormFields, type Annot, type EditDoc, type FieldValue, type FormFieldInfo, type PageSpec } from "@gizmobit/tools/src/pdf-edit";
+import { exportPdf, listFormFields, type Annot, type EditDoc, type FieldValue, type FormFieldInfo, type PageSpec } from "@flick/tools/src/pdf-edit";
 import { DropZone } from "../dropzone";
 import { useApp } from "../app";
 import { SIcon, type StudioIcon } from "../studio/icons";
@@ -57,7 +57,7 @@ export function PdfEditor() {
       sources.forEach((s) => (s?.pdf as { destroy?: () => void } | undefined)?.destroy?.());
       setSources([src]); hist.reset({ pages: specsOf(src, 0), annots: [] }); setFields(ff); setValues({}); setSelected(null); setEditing(null); setToolState("select"); setStamp(null); setDirty(false); setCurrent(0); setFit(true); setFlatten(false);
     } catch (e) {
-      const { hasEncryptEntry } = await import("@gizmobit/tools/src/more/pdf-qpdf");
+      const { hasEncryptEntry } = await import("@flick/tools/src/more/pdf-qpdf");
       if (hasEncryptEntry(file.bytes)) { setLocked({ name: file.name, bytes: file.bytes }); setPwErr(""); } else setError((e as Error).message);
     }
     finally { setBusy(null); }
@@ -65,7 +65,7 @@ export function PdfEditor() {
   const submitPassword = async (pw: string) => {
     if (!locked) return;
     setBusy("Unlocking"); setPwErr("");
-    try { const { unlock } = await import("@gizmobit/tools/src/more/pdf-qpdf"), r = await unlock(locked.bytes, pw), name = locked.name; setLocked(null); await openFile({ name, bytes: r.bytes }); }
+    try { const { unlock } = await import("@flick/tools/src/more/pdf-qpdf"), r = await unlock(locked.bytes, pw), name = locked.name; setLocked(null); await openFile({ name, bytes: r.bytes }); }
     catch (e) { setPwErr((e as Error).message); setBusy(null); }
   };
   const openFiles = useCallback(async (list: File[], force = false) => {

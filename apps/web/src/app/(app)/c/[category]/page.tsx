@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import type { Category } from "@gizmobit/core";
+import type { Category } from "@flick/core";
 import { ToolIndex } from "@/components/pages";
 import { SeoPopular } from "@/components/seo-block";
 import { JsonLd } from "@/components/seo-json-ld";

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import type { FileInput, Options, ToolOutput } from "@gizmobit/core";
+import type { FileInput, Options, ToolOutput } from "@flick/core";
 import { PixelIcon } from "./pixel";
 import { Wheel } from "./wheel";
 import { LogoMark } from "./logo";

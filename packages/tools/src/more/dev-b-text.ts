@@ -1,4 +1,4 @@
-import { ToolError, type ToolOutput } from "@gizmobit/core";
+import { ToolError, type ToolOutput } from "@flick/core";
 import { parseCsv } from "../developer";
 import { defineTool, getText, needText, optB, optN, optS } from "../util";
 

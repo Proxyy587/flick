@@ -1,4 +1,4 @@
-import type { Category, ToolDefinition } from "@gizmobit/core";
+import type { Category, ToolDefinition } from "@flick/core";
 import { formatBytes } from "./format";
 
 const MB = 1024 * 1024, GB = 1024 * MB;

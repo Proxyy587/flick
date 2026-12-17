@@ -1,5 +1,5 @@
 /** Header-level image work with no decoding: metadata stripping and dimensions. */
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 import { readImageFacts } from "../image-math";
 
 const ascii = (b: Uint8Array, s: number, e: number) => String.fromCharCode(...b.subarray(s, e));

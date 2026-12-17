@@ -1,5 +1,5 @@
 {
-  "name": "@gizmobit/web",
+  "name": "@flick/web",
   "version": "0.0.0",
   "private": true,
   "scripts": {
@@ -20,9 +20,9 @@
     "@codemirror/search": "^6.7.3",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
-    "@gizmobit/core": "workspace:*",
-    "@gizmobit/tools": "workspace:*",
-    "@gizmobit/workflows": "workspace:*",
+    "@flick/core": "workspace:*",
+    "@flick/tools": "workspace:*",
+    "@flick/workflows": "workspace:*",
     "@lezer/highlight": "^1.2.5",
     "@siglum/engine": "^0.2.2",
     "@tesseract.js-data/ara": "^1.0.0",

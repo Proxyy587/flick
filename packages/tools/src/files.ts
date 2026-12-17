@@ -1,5 +1,5 @@
 import { zipSync } from "fflate";
-import { ToolError, detectFile, type OutputFile } from "@gizmobit/core";
+import { ToolError, detectFile, type OutputFile } from "@flick/core";
 import { defineTool, formatBytes, optB, optN, optS, toHex } from "./util";
 import { createHasher, type HashAlg } from "./stream-hash";
 import { readRange, slices } from "./stream-read";

@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { detectFile, type FileInput } from "@gizmobit/core";
+import { detectFile, type FileInput } from "@flick/core";
 import { Wheel } from "./wheel";
 import { ActionSheet } from "./sheets";
 import { formatBytes } from "@/lib/format";

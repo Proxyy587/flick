@@ -1,5 +1,5 @@
 # Code of conduct
-We want Gizmobit to be a place where anyone can contribute without being harassed.
+We want Flick to be a place where anyone can contribute without being harassed.
 - Be respectful. Disagree with ideas, not people.
 - No harassment, discrimination, personal attacks or unwelcome sexual attention.
 - Assume good faith; explain your reasoning; accept review gracefully.

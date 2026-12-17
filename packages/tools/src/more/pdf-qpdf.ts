@@ -1,5 +1,5 @@
 /** Password, repair and permission tools, built on qpdf (Apache-2.0) compiled to WebAssembly. Runs on the device like every other tool. */
-import { ToolError, type ToolDefinition, type ToolInput } from "@gizmobit/core";
+import { ToolError, type ToolDefinition, type ToolInput } from "@flick/core";
 import { defineTool, formatBytes, optB, optS } from "../util";
 import { PDFDocument } from "pdf-lib";
 import { onePdf, pdfOut } from "./pdf-a-core";

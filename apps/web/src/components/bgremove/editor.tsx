@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { zipOutputs } from "@gizmobit/tools/src/files";
-import { BG_MODELS, DEFAULT_REFINE, GRADIENTS, PaintLayer, SWATCHES, exportSize, mergeAlpha, refineAlpha, stemOf, subjectBounds, workSize, type BgModel, type Refine } from "@gizmobit/tools/src/bgremove/bg-lib";
+import { zipOutputs } from "@flick/tools/src/files";
+import { BG_MODELS, DEFAULT_REFINE, GRADIENTS, PaintLayer, SWATCHES, exportSize, mergeAlpha, refineAlpha, stemOf, subjectBounds, workSize, type BgModel, type Refine } from "@flick/tools/src/bgremove/bg-lib";
 import { DropZone } from "../dropzone";
 import { useApp } from "../app";
 import { SIcon } from "../studio/icons";

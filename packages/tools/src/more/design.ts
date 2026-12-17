@@ -1,4 +1,4 @@
-import { ToolError, type FileInput, type OptionField, type Options, type ToolDefinition, type ToolInput } from "@gizmobit/core";
+import { ToolError, type FileInput, type OptionField, type Options, type ToolDefinition, type ToolInput } from "@flick/core";
 import { defineTool, getText, optB, optN, optS, MAX_TEXT } from "../util";
 import {
   contrastRatio, flatten, fmt, mix, parseAnyColor, readableOn, rgbToHsl, rotateHue, round, seeded,
@@ -268,7 +268,7 @@ export const fontPreview = defineTool({
     const g = globalThis as unknown as { FontFace?: new (n: string, d: BufferSource) => { load(): Promise<unknown> }; fonts?: { add(f: unknown): void }; document?: { fonts?: { add(f: unknown): void } }; };
     const set = g.fonts ?? g.document?.fonts;
     if (!g.FontFace || !set || typeof OffscreenCanvas === "undefined") throw new ToolError("This browser can't load fonts here. Try a recent Chrome, Edge, Firefox or Safari.");
-    const face = new g.FontFace("GizmobitPreview", f.bytes.slice().buffer);
+    const face = new g.FontFace("FlickPreview", f.bytes.slice().buffer);
     try { await face.load(); } catch { throw new ToolError("That font file could not be read. It may be damaged."); }
     set.add(face);
     const W = Math.round(numIn(o, "width", "Width", 600, 3000)), sample = optS(o, "sample").trim() || "The quick brown fox jumps over the lazy dog";
@@ -280,8 +280,8 @@ export const fontPreview = defineTool({
     ctx.fillStyle = "#111111";
     for (const l of lay.lines) {
       let size = l.size;
-      ctx.font = `${size}px "GizmobitPreview"`;
-      while (ctx.measureText(l.text).width > W - 96 && size > 8) { size -= 2; ctx.font = `${size}px "GizmobitPreview"`; }
+      ctx.font = `${size}px "FlickPreview"`;
+      while (ctx.measureText(l.text).width > W - 96 && size > 8) { size -= 2; ctx.font = `${size}px "FlickPreview"`; }
       ctx.fillText(l.text, 48, l.y);
     }
     const blob = await c.convertToBlob({ type: "image/png" });

@@ -1,8 +1,8 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PDFDocument } from "pdf-lib";
-import { openPdf } from "@gizmobit/tools/src/pdfjs";
-import { LAYOUTS, MAX_LANGS, OCR_LANGS, cleanLangs, combine, confidenceLabel, countWords, langByCode, stemOf, tidyText, type WordBox } from "@gizmobit/tools/src/ocr/ocr-lib";
+import { openPdf } from "@flick/tools/src/pdfjs";
+import { LAYOUTS, MAX_LANGS, OCR_LANGS, cleanLangs, combine, confidenceLabel, countWords, langByCode, stemOf, tidyText, type WordBox } from "@flick/tools/src/ocr/ocr-lib";
 import { DropZone } from "../dropzone";
 import { useApp } from "../app";
 import { SIcon } from "../studio/icons";

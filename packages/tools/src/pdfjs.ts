@@ -1,5 +1,5 @@
 /** pdf.js loader shared by the PDF reading tools (text extraction, page rendering). Apache-2.0. */
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 
 type PdfJs = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
 let lib: Promise<PdfJs> | null = null;

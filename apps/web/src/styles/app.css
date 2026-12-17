@@ -243,3 +243,14 @@ body:has(.wheel-layer) .drag-pill, html[data-surface] .drag-pill { display: none
 }
 @media (prefers-reduced-motion: reduce) { .chip-in, .pv-stage img, .pv-page, .pv-tile img, .dropzone[data-done="true"] .dz-ico { animation: none; } .dropzone, .dz-ico, .cat-card { transition: none; } }
 :root[data-reduced-motion="true"] .chip-in, :root[data-reduced-motion="true"] .pv-stage img, :root[data-reduced-motion="true"] .pv-page, :root[data-reduced-motion="true"] .pv-tile img { animation: none; }
+
+/* Reorderable file rows, page-wide drop overlay, magnetic icon */
+.filerow.sortable { cursor: grab; transition: transform 140ms var(--e-out), box-shadow 140ms var(--e-out), opacity 140ms; }
+.filerow.sortable:active { cursor: grabbing; }
+.filerow[data-dragging="true"] { opacity: 0.45; }
+.filerow[data-over="true"] { box-shadow: 0 -2px 0 0 var(--ink); transform: translateY(2px); }
+.filerow .grip { color: var(--ink-3); font-size: 16px; line-height: 1; user-select: none; }
+.page-drop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: color-mix(in srgb, var(--paper) 78%, transparent); backdrop-filter: blur(3px); pointer-events: none; animation: chip-in var(--d-slower) var(--e-pop) both; }
+.page-drop > div { display: grid; justify-items: center; gap: var(--s-3); padding: 40px 56px; border-radius: 28px; border: 2px dashed var(--ink); background: var(--paper); font-size: var(--t-md); }
+.dz-ico.mag, .dropzone .dz-ico { will-change: transform; }
+@media (prefers-reduced-motion: reduce) { .page-drop, .filerow.sortable { animation: none; transition: none; } }

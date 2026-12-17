@@ -1,4 +1,4 @@
-import { searchTools, type ToolDefinition } from "@gizmobit/core";
+import { searchTools, type ToolDefinition } from "@flick/core";
 
 /** Curated by how often people search for each job, most wanted first. Ids that are not in the registry are ignored, so this list can run ahead of the catalog. */
 export const POPULAR_IDS = [

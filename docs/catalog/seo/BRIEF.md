@@ -1,6 +1,6 @@
 # Per-tool SEO copy brief (read fully)
 
-You write the search-facing page copy for a slice of tools in Gizmobit (a free, private, on-device toolbox; brand name "Flick" in the UI). Your slice is `docs/catalog/seo/slice-NN.json` (an array of tools: id, name, category, description, keywords, what it takes, options). `all-ids.json` lists every tool id (id, name, category) for `related`.
+You write the search-facing page copy for a slice of tools in Flick (a free, private, on-device toolbox; brand name "Flick" in the UI). Your slice is `docs/catalog/seo/slice-NN.json` (an array of tools: id, name, category, description, keywords, what it takes, options). `all-ids.json` lists every tool id (id, name, category) for `related`.
 
 ## Output
 Replace the stub `apps/web/src/lib/seo/tools-sNN.ts` (NN = your slice) with `export const TOOL_SEO_SNN: Record<string, PageCopy> = { "<tool-id>": {...}, ... }` containing EVERY tool in your slice. `PageCopy` is in `apps/web/src/lib/seo/types.ts`; see `tools-a.ts` for three finished examples in the right voice. Edit only your own `tools-sNN.ts`. No git.

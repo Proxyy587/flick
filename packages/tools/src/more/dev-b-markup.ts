@@ -1,4 +1,4 @@
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 import { defineTool, needText, optB, optS } from "../util";
 
 /* ================= shared string helper ================= */

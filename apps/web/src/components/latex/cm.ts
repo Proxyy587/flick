@@ -9,7 +9,7 @@ import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap, s
 import { highlightSelectionMatches, searchKeymap } from "@codemirror/search";
 import { lintGutter, setDiagnostics, type Diagnostic as CmDiagnostic } from "@codemirror/lint";
 import { tags as t } from "@lezer/highlight";
-import type { Diagnostic } from "@gizmobit/tools/src/latex/log";
+import type { Diagnostic } from "@flick/tools/src/latex/log";
 import { BIB_STYLES, COMMANDS, ENVIRONMENTS, PACKAGES } from "./snippets";
 
 export interface Symbols { labels: string[]; cites: { key: string; title?: string; author?: string }[]; files: { path: string; kind: "tex" | "image" | "bib" | "other" }[] }

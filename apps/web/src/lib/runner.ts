@@ -1,6 +1,6 @@
 "use client";
-import type { Options, ToolInput, ToolOutput } from "@gizmobit/core";
-import { MAIN_THREAD_IDS, loadTool } from "@gizmobit/tools/src/lite";
+import type { Options, ToolInput, ToolOutput } from "@flick/core";
+import { MAIN_THREAD_IDS, loadTool } from "@flick/tools/src/lite";
 
 export interface Run { promise: Promise<ToolOutput>; cancel: () => void }
 export class ToolRunError extends Error { constructor(m: string, public kind: string) { super(m); this.name = kind; } }

@@ -1,8 +1,8 @@
 "use client";
 /** Two ways to turn a project into a PDF: the TeX installed on this computer (desktop app), or a WebAssembly TeX that runs in the page (web). */
 import { desktop } from "@/lib/platform";
-import { parseLatexLog, type Diagnostic } from "@gizmobit/tools/src/latex/log";
-import type { Files } from "@gizmobit/tools/src/latex/project";
+import { parseLatexLog, type Diagnostic } from "@flick/tools/src/latex/log";
+import type { Files } from "@flick/tools/src/latex/project";
 
 export type Engine = "pdflatex" | "xelatex" | "lualatex";
 export interface CompileInput { id: string; files: Files; main: string; engine: Engine }

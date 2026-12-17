@@ -1,7 +1,7 @@
 "use client";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from "react";
-import { loadPdfJs } from "@gizmobit/tools/src/pdfjs";
-import { CSS_FONT, LINE_HEIGHT, arrowWings, smoothPath, type Annot, type FieldValue, type FormFieldInfo, type InkAnnot, type PageSpec, type TextAnnot } from "@gizmobit/tools/src/pdf-edit";
+import { loadPdfJs } from "@flick/tools/src/pdfjs";
+import { CSS_FONT, LINE_HEIGHT, arrowWings, smoothPath, type Annot, type FieldValue, type FormFieldInfo, type InkAnnot, type PageSpec, type TextAnnot } from "@flick/tools/src/pdf-edit";
 import { boundsOf, clamp, moveAnnot, thin, uid, type Defaults, type Tool } from "./model";
 import { sampleColors, textLines, type Source, type TextLine } from "./source";
 

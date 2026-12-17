@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { loadPdfJs, openPdf } from "@gizmobit/tools/src/pdfjs";
+import { loadPdfJs, openPdf } from "@flick/tools/src/pdfjs";
 import { SIcon } from "../studio/icons";
 
 type Doc = Awaited<ReturnType<typeof openPdf>>;

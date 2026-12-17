@@ -1,4 +1,4 @@
-import { ToolError, throwIfAborted, type FileInput, type OutputFile, type ToolInput } from "@gizmobit/core";
+import { ToolError, throwIfAborted, type FileInput, type OutputFile, type ToolInput } from "@flick/core";
 import { calcResize, centerCropRect, extractPalette, readImageFacts, MAX_PIXELS } from "./image-math";
 import { defineTool, formatBytes, optB, optN, optS } from "./util";
 import { colorsForQuality, encodeIndexedPng, quantize } from "./image-quant";

@@ -1,5 +1,5 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
-import { ToolError, type Options, type ToolInput } from "@gizmobit/core";
+import { ToolError, type Options, type ToolInput } from "@flick/core";
 import { defineTool, getText, optN, optS } from "../util";
 
 export type RowMode = "priced" | "unpriced" | "expense";

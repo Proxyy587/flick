@@ -1,4 +1,4 @@
-import type { FileInput } from "@gizmobit/core";
+import type { FileInput } from "@flick/core";
 import type { IconName } from "./pixel-icons";
 
 export interface Sample { file: FileInput; thumb?: string; icon: IconName }

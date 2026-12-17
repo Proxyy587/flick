@@ -1,5 +1,11 @@
 # Changelog
 ## [Unreleased]
+### Changed (rename, tools UX, SEO)
+- **Gizmobit is now Flick** in all code and docs (`@flick/*` packages). Workflows export as `.flick-workflow.json`; older `gizmobit-workflow` files still import. Bundle id, binary name and `gizmobit://` links are unchanged so installed apps keep updating.
+- **Multi-file tools** (Merge PDF, Images to PDF, ...): drag files to reorder, or use the up/down buttons; the order is kept in the output.
+- **Drop a file anywhere** on a tool page: a full-page overlay appears and the file is added. The drop card's icon now leans toward the pointer.
+- **14 new search pages** for PDF jobs that already worked: compress, jpg to pdf, protect, unlock, watermark, page numbers, crop, sign, html to pdf, word to pdf, powerpoint to pdf, repair, compare, redact. Word/PowerPoint copy says plainly they are text-only.
+- Growth plan and a backlog of small and famous tools to add: `docs/GROWTH.md`.
 ### Changed (brand, wheel, landing)
 - **New logo and app icons** (macOS, Windows, Linux, web favicon): the wheel itself, a ring of four petals on a blue tile with one petal lit.
 - **Wheel themes** (Glass, Midnight, Paper, Mono, Aurora, Forest, Sunset, Accent) and **customisable moves** per file type (show/hide, reorder, live preview) in Settings > Wheel.

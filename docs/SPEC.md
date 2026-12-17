@@ -1,4 +1,4 @@
-# Gizmobit beta spec
+# Flick beta spec
 
 ## One line
 A free, open-source (MIT) toolbox of everyday file, image, PDF, developer and text tools that runs on the web and as a native app on macOS, Windows and Linux. Files are processed on the device.

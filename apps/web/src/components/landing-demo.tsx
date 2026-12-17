@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { FileInput, Options, OutputFile } from "@gizmobit/core";
+import type { FileInput, Options, OutputFile } from "@flick/core";
 import { PixelIcon } from "./pixel";
 import { Wheel } from "./wheel";
 import { LogoMark } from "./logo";

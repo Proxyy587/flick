@@ -4,9 +4,9 @@
   "version": "0.1.1",
   "identifier": "dev.gizmobit.app",
   "build": {
-    "beforeDevCommand": "pnpm --filter @gizmobit/web dev",
+    "beforeDevCommand": "pnpm --filter @flick/web dev",
     "devUrl": "http://localhost:3100",
-    "beforeBuildCommand": "pnpm --filter @gizmobit/web build",
+    "beforeBuildCommand": "pnpm --filter @flick/web build",
     "frontendDist": "../../web/out"
   },
   "app": {

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import type { Diagnostic } from "@gizmobit/tools/src/latex/log";
+import type { Diagnostic } from "@flick/tools/src/latex/log";
 import { SIcon } from "../studio/icons";
 
 export function LogPanel({ diagnostics, log, message, open, onToggle, onJump, status, tool, ms, hasPdf }: {

@@ -1,4 +1,4 @@
-import { liteRegistry as registry } from "@gizmobit/tools/src/lite";
+import { liteRegistry as registry } from "@flick/tools/src/lite";
 import type { PageCopy } from "./types";
 import { TOOL_SEO_A } from "./tools-a";
 import { TOOL_SEO_B } from "./tools-b";

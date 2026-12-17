@@ -1,4 +1,4 @@
-import { ToolError, throwIfAborted, type FileInput, type OptionField, type Options, type OutputFile, type ToolDefinition } from "@gizmobit/core";
+import { ToolError, throwIfAborted, type FileInput, type OptionField, type Options, type OutputFile, type ToolDefinition } from "@flick/core";
 import { zipOutputs } from "../files";
 import { BACKDROPS } from "../image";
 import { calcResize, centerCropRect, extractPalette } from "../image-math";

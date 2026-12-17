@@ -1,4 +1,4 @@
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 import { defineTool, getText, optS } from "../util";
 
 /* ================= HTTP headers ================= */

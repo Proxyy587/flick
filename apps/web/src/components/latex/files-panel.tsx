@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useRef, useState } from "react";
-import { baseOf, cleanPath, type Files } from "@gizmobit/tools/src/latex/project";
-import type { Heading } from "@gizmobit/tools/src/latex/symbols";
+import { baseOf, cleanPath, type Files } from "@flick/tools/src/latex/project";
+import type { Heading } from "@flick/tools/src/latex/symbols";
 import { SIcon } from "../studio/icons";
 
 interface Node { path: string; name: string; depth: number; dir: boolean }

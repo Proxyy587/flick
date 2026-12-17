@@ -1,5 +1,5 @@
 "use client";
-import type { FileInput } from "@gizmobit/core";
+import type { FileInput } from "@flick/core";
 import { desktop } from "./platform";
 
 export interface Delivery { paths: string[]; action?: string | null }

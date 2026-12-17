@@ -1,8 +1,8 @@
 "use client";
 import { useDeferredValue, useMemo, useRef, useState } from "react";
-import { renderPdf, type Img } from "@gizmobit/tools/src/docs/pdf";
-import { PAGE_SIZES, type PageSize } from "@gizmobit/tools/src/docs/layout";
-import { CURRENCIES, DEFAULT_INVOICE_STYLE, addDays, computeInvoice, emptyInvoice, lineAmount, emptyItem, fmtMoney, layoutInvoice, nextNumber, sampleInvoice, type Invoice, type InvoiceStyle, type InvoiceTemplate, type LogoInfo, type Party, type TaxMode } from "@gizmobit/tools/src/docs/invoice";
+import { renderPdf, type Img } from "@flick/tools/src/docs/pdf";
+import { PAGE_SIZES, type PageSize } from "@flick/tools/src/docs/layout";
+import { CURRENCIES, DEFAULT_INVOICE_STYLE, addDays, computeInvoice, emptyInvoice, lineAmount, emptyItem, fmtMoney, layoutInvoice, nextNumber, sampleInvoice, type Invoice, type InvoiceStyle, type InvoiceTemplate, type LogoInfo, type Party, type TaxMode } from "@flick/tools/src/docs/invoice";
 import { useApp } from "../app";
 import { Area, Card, DocPreview, Field, Section, Seg, Swatches, Text, download, move, safeName, setAt, useFonts, useSaved } from "./shared";
 

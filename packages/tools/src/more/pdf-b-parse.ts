@@ -1,6 +1,6 @@
 /** Parsers that turn Markdown, HTML, DOCX and PPTX text into layout blocks. All regex based, no DOM. */
 import { unzipSync, strFromU8 } from "fflate";
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 import type { Block, Run, Style } from "./pdf-b-layout";
 
 const H_SCALE = [2, 1.6, 1.3, 1.15, 1.05, 1];

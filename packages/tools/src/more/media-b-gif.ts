@@ -1,5 +1,5 @@
 /** Small animated-GIF encoder: median-cut palette shared by all frames, LZW, looping. No DOM. */
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 
 export interface GifFrame { rgba: Uint8ClampedArray | Uint8Array; delayMs: number }
 

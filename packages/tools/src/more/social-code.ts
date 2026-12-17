@@ -1,4 +1,4 @@
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 
 export type Kind = "plain" | "keyword" | "string" | "comment" | "number" | "fn" | "type" | "prop" | "tag" | "attr" | "punct";
 export interface Token { text: string; kind: Kind }

@@ -1,7 +1,7 @@
 "use client";
 /** Wraps tesseract.js. The worker, WebAssembly core and language models are all served from this site (/ocr/...), never from a third party. */
 import type { Worker as TessWorker } from "tesseract.js";
-import { prepare, targetScale, type Prep, type WordBox, wordBoxes } from "@gizmobit/tools/src/ocr/ocr-lib";
+import { prepare, targetScale, type Prep, type WordBox, wordBoxes } from "@flick/tools/src/ocr/ocr-lib";
 
 export interface Settings { langs: string[]; psm: string; prep: Prep }
 export interface PageResult { text: string; confidence: number; words: WordBox[]; width: number; height: number; pdf: Uint8Array | null }

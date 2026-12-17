@@ -1,4 +1,4 @@
-import type { FileInput } from "@gizmobit/core";
+import type { FileInput } from "@flick/core";
 
 export const SLICE = 8 * 1024 * 1024;
 

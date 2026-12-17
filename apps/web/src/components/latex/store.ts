@@ -1,6 +1,6 @@
 "use client";
 /** The current LaTeX project is kept in IndexedDB so a reload or crash loses nothing. Per-device convenience only: it can be blocked or empty, and everything works without it. */
-import type { Files } from "@gizmobit/tools/src/latex/project";
+import type { Files } from "@flick/tools/src/latex/project";
 import type { Engine } from "./engine";
 
 export interface Saved { id: string; name: string; files: Files; main: string; engine: Engine; current: string; savedAt: number }

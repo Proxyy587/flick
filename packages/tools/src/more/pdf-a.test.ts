@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { unzlibSync } from "fflate";
-import { ToolError, type FileInput } from "@gizmobit/core";
+import { ToolError, type FileInput } from "@flick/core";
 import { noopCtx } from "../util";
 import {
   pdfATools, remainingPages, duplicatePlan, parseAnnotations, pageLines,

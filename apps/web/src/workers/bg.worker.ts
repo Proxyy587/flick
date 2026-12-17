@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 import * as ort from "onnxruntime-web/wasm";
-import { MODEL_SIZE } from "@gizmobit/tools/src/bgremove/bg-lib";
+import { MODEL_SIZE } from "@flick/tools/src/bgremove/bg-lib";
 
 /** Runs the background-removal model off the main thread. Everything it loads comes from this site. */
 const post = (m: unknown, t: Transferable[] = []) => (self as unknown as Worker).postMessage(m, t);

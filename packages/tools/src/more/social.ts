@@ -1,4 +1,4 @@
-import { ToolError, type Options, type OptionField, type OutputFile, type ToolDefinition, type ToolInput } from "@gizmobit/core";
+import { ToolError, type Options, type OptionField, type OutputFile, type ToolDefinition, type ToolInput } from "@flick/core";
 import { uniqueName } from "../files";
 import { defineTool, getText, needText, optB, optN, optS } from "../util";
 import { canvasToPng, coverRect, containRect, loadBitmap, parseHex, renderCard, SIZES, sizeByKey, slugName, drawGuides, type SizeSpec } from "./social-draw";

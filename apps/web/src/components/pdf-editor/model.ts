@@ -1,4 +1,4 @@
-import type { Annot, AnnotKind, FontFamily, Align } from "@gizmobit/tools/src/pdf-edit";
+import type { Annot, AnnotKind, FontFamily, Align } from "@flick/tools/src/pdf-edit";
 
 export type Tool = "select" | "edit" | "text" | "cover" | "redact" | "highlight" | "underline" | "strike" | "pen" | "rect" | "ellipse" | "line" | "arrow" | "image" | "sign";
 export interface Defaults {

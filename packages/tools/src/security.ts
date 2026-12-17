@@ -1,4 +1,4 @@
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 import { base64ToBytes, bytesToBase64, defineTool, needText, optB, optN, optS } from "./util";
 
 const randInt = (max: number) => { const lim = Math.floor(0x100000000 / max) * max; let x: number; do { x = crypto.getRandomValues(new Uint32Array(1))[0]!; } while (x >= lim); return x % max; };

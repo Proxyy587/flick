@@ -1,4 +1,4 @@
-import type { ToolDefinition } from "@gizmobit/core";
+import type { ToolDefinition } from "@flick/core";
 import { codecTools } from "./dev-a-codec";
 import { cronHelper } from "./dev-a-cron";
 import { refTools } from "./dev-a-ref";

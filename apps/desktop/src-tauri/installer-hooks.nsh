@@ -5,12 +5,12 @@
   WriteRegStr HKCU "Software\Classes\SystemFileAssociations\${KEY}\shell\Gizmobit.${ACTION}\command" "" '"$INSTDIR\gizmobit.exe" --action ${ACTION} "%1"'
 !macroend
 !macro NSIS_HOOK_POSTINSTALL
-  !insertmacro GZ_VERB "image" "Open in Gizmobit" "wheel"
-  !insertmacro GZ_VERB "image" "Compress with Gizmobit" "compress"
-  !insertmacro GZ_VERB "image" "Crop with Gizmobit" "crop"
-  !insertmacro GZ_VERB ".pdf" "Open in Gizmobit" "wheel"
-  !insertmacro GZ_VERB ".pdf" "PDF to text with Gizmobit" "to-txt"
-  !insertmacro GZ_VERB ".json" "Open in Gizmobit" "wheel"
+  !insertmacro GZ_VERB "image" "Open in Flick" "wheel"
+  !insertmacro GZ_VERB "image" "Compress with Flick" "compress"
+  !insertmacro GZ_VERB "image" "Crop with Flick" "crop"
+  !insertmacro GZ_VERB ".pdf" "Open in Flick" "wheel"
+  !insertmacro GZ_VERB ".pdf" "PDF to text with Flick" "to-txt"
+  !insertmacro GZ_VERB ".json" "Open in Flick" "wheel"
 !macroend
 !macro NSIS_HOOK_PREUNINSTALL
   DeleteRegKey HKCU "Software\Classes\SystemFileAssociations\image\shell\Gizmobit.wheel"

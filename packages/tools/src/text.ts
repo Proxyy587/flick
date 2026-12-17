@@ -1,4 +1,4 @@
-import { ToolError, type ToolDefinition } from "@gizmobit/core";
+import { ToolError, type ToolDefinition } from "@flick/core";
 import { defineTool, getText, needText, optB, optS } from "./util";
 
 const words = (s: string) => s.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[_\-./]+/g, " ").trim().split(/\s+/).filter(Boolean);

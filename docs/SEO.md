@@ -12,18 +12,21 @@ Static export, so everything below is rendered to HTML at build time. Run the pr
 Keyword pages (`/<slug>/`) are self-canonical. `/tools/<id>/` canonicalises to the tool's `primary` keyword page when it has one, otherwise to itself. Only self-canonical, indexable URLs are in the sitemap. App-only screens (home, favorites, recent, settings, launcher, editor, dock) are `noindex`; a category with no tools would be `noindex`.
 
 ## Adding a page
-Add copy to a `landings-*.ts` file (slug, tool id, optional `preset`, title <= 60, description <= 155, unique h1) or a tool entry in `tools-*.ts`. Run `pnpm --filter @gizmobit/web test`. New registry tools fail the test until they get copy.
+Add copy to a `landings-*.ts` file (slug, tool id, optional `preset`, title <= 60, description <= 155, unique h1) or a tool entry in `tools-*.ts`. Run `pnpm --filter @flick/web test`. New registry tools fail the test until they get copy.
 
 ## Keyword pages and presets
 pdf-to-jpg, pdf-to-png, pdf-to-text, jpg-to-png, png-to-jpg, webp-to-jpg, webp-to-png, jpg-to-webp, png-to-webp, compress-image, resize-image, crop-image, rotate-image, flip-image, remove-exif-data, merge-pdf, split-pdf, rotate-pdf, extract-pdf-pages, reorder-pdf-pages, remove-pdf-metadata, json-formatter, json-minifier, json-validator, jwt-decoder, base64-encode, base64-decode, uuid-generator, sha256-generator, password-generator, csv-to-json, json-to-csv, yaml-to-json, json-to-yaml, unix-timestamp-converter, diff-checker, regex-tester, word-counter, pdf-editor (hub, no single tool).
 
 Presets reach the tool through the optional `preset`, `heading` and `blurb` props added to `ToolView`.
 
+### PDF job pages (`landings-d.ts`)
+compress-pdf, jpg-to-pdf, protect-pdf, unlock-pdf, watermark-pdf, add-page-numbers-to-pdf, crop-pdf, sign-pdf, html-to-pdf, word-to-pdf, powerpoint-to-pdf, repair-pdf, compare-pdf, redact-pdf. Word and PowerPoint to PDF are text-only and the copy says so. Growth direction and the long-tail tool backlog live in `docs/GROWTH.md`.
+
 ### Pages for the full tools (`landings-c.ts`, tool copy in `tools-s16.ts`)
 image-to-text, ocr-online, pdf-ocr, hindi-ocr; remove-background, transparent-background-maker, remove-bg-free; screen-recorder, record-screen-and-webcam; resume-builder, cv-maker, ats-resume-builder; invoice-generator, gst-invoice-generator, invoice-template, freelance-invoice-generator; flashcard-maker, quiz-maker, quizlet-alternative, spaced-repetition-flashcards. Studios receive `heading` and `blurb` from the keyword page, so each page has its own h1.
 
 ## Skipped (not supported by the tools today)
-heic-to-jpg (no HEIC decoding), compress-pdf (no PDF compression), compress-png (output would be WebP or JPEG, not PNG), pdf-to-word, image-to-pdf, a true PDF text/image editor (pdf-editor is an honest page organiser hub), mp3 (the browser cannot encode MP3).
+heic-to-jpg (no HEIC decoding), compress-png (output would be WebP or JPEG, not PNG), pdf-to-word, a true PDF text/image editor (pdf-editor is an honest page organiser hub), mp3 (the browser cannot encode MP3).
 
 ## Environment
 The real origin is `https://useflick.site` (default in `lib/brand.ts`). Canonicals, sitemap, robots, `llms.txt` and Open Graph URLs all derive from it; set `NEXT_PUBLIC_SITE_URL` only to override it (for example a preview deploy).

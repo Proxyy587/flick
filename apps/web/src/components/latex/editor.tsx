@@ -2,10 +2,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { baseOf, cleanPath, decodeText, detectMain, fromZip, isTextPath, toZip, uniquePath, ZipError, type Files } from "@gizmobit/tools/src/latex/project";
-import { bibKeys, labelsIn, missingFiles, outline, wordCount } from "@gizmobit/tools/src/latex/symbols";
-import { TEMPLATES, templateById, type Template } from "@gizmobit/tools/src/latex/templates";
-import type { Diagnostic } from "@gizmobit/tools/src/latex/log";
+import { baseOf, cleanPath, decodeText, detectMain, fromZip, isTextPath, toZip, uniquePath, ZipError, type Files } from "@flick/tools/src/latex/project";
+import { bibKeys, labelsIn, missingFiles, outline, wordCount } from "@flick/tools/src/latex/symbols";
+import { TEMPLATES, templateById, type Template } from "@flick/tools/src/latex/templates";
+import type { Diagnostic } from "@flick/tools/src/latex/log";
 import { useApp } from "../app";
 import { SIcon } from "../studio/icons";
 import { platform } from "@/lib/platform";

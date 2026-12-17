@@ -1,5 +1,5 @@
 import YAML from "yaml";
-import { ToolError, type Accepts, type Category, type OptionField, type Options, type ToolDefinition, type ToolInput, type ToolOutput } from "@gizmobit/core";
+import { ToolError, type Accepts, type Category, type OptionField, type Options, type ToolDefinition, type ToolInput, type ToolOutput } from "@flick/core";
 import { defineTool, formatBytes, getText, optB, optN, optS } from "../util";
 import { csvCell } from "../developer";
 import {

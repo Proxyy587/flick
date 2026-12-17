@@ -1,4 +1,4 @@
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 import YAML from "yaml";
 import { base64ToBytes, bytesToBase64, defineTool, getText, needText, optB, optS, optN, toHex } from "./util";
 

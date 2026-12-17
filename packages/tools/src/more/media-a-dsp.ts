@@ -1,4 +1,4 @@
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 import {
   changeSampleRate, frames, fromDb, hann, makeAudio, mapChannels, mixToMono, peakOf, resampleByRatio, sliceAudio, toChannelCount,
   type Audio,

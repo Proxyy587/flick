@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 import { registry, noopCtx } from "./index";
 import { parseCsv, lineDiff } from "./developer";
 import { convertCase, slug } from "./text";
@@ -121,7 +121,7 @@ describe("text tools", () => {
     expect((await run("slug-generator", "A B\nC D", { sep: "_" })).text).toBe("a_b\nc_d");
   });
   it("word counter counts correctly, including empty", async () => {
-    const r = await run("word-counter", "Hello world. This is Gizmobit!");
+    const r = await run("word-counter", "Hello world. This is Flick!");
     expect(r.meta).toMatchObject({ words: 5, sentences: 2, lines: 1 });
     expect((await run("word-counter", "")).meta).toMatchObject({ words: 0, lines: 0 });
   });

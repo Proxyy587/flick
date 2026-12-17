@@ -1,5 +1,5 @@
 import { zlibSync } from "fflate";
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 
 /** Decoded audio: one Float32Array per channel, samples in -1..1. */
 export interface Audio { sampleRate: number; channels: Float32Array[] }
@@ -49,7 +49,7 @@ export function readWav(bytes: Uint8Array): Audio & { facts: WavFacts } {
   if (ch < 1 || rate < 1) throw new ToolError("This WAV file has an invalid header.");
   const isFloat = tag === 3;
   if (!(tag === 1 || isFloat) || ![8, 16, 24, 32, 64].includes(bits) || (isFloat && bits !== 32 && bits !== 64) || (!isFloat && bits === 64)) {
-    throw new ToolError(`This WAV uses an encoding Gizmobit cannot read (format ${tag}, ${bits}-bit). Convert it to PCM first.`);
+    throw new ToolError(`This WAV uses an encoding Flick cannot read (format ${tag}, ${bits}-bit). Convert it to PCM first.`);
   }
   const bps = bits / 8, n = Math.floor(dataLen / (bps * ch));
   const out = makeAudio(rate, ch, n);

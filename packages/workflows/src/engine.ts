@@ -1,5 +1,5 @@
-import { ToolError, detectFile, type FileInput, type Options, type ToolDefinition, type ToolInput, type ToolOutput } from "@gizmobit/core";
-import { registry } from "@gizmobit/tools";
+import { ToolError, detectFile, type FileInput, type Options, type ToolDefinition, type ToolInput, type ToolOutput } from "@flick/core";
+import { registry } from "@flick/tools";
 
 export interface WorkflowStep { id: string; tool: string; options: Options }
 export interface Workflow { id: string; name: string; steps: WorkflowStep[] }

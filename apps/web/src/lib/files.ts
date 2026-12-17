@@ -1,9 +1,9 @@
 "use client";
-import type { FileInput, OutputFile } from "@gizmobit/core";
-import { zipOutputs } from "@gizmobit/tools/src/files";
+import type { FileInput, OutputFile } from "@flick/core";
+import { zipOutputs } from "@flick/tools/src/files";
 import { platform } from "./platform";
 
-import type { ToolDefinition } from "@gizmobit/core";
+import type { ToolDefinition } from "@flick/core";
 import { LAZY_BYTES, tooBig } from "./limits";
 
 export const MAX_FILE_BYTES = 512 * 1024 * 1024;

@@ -1,5 +1,5 @@
 import { unzipSync, zipSync } from "fflate";
-import { ToolError, detectFile, type FileInput, type OptionField, type ToolDefinition, type ToolOutput } from "@gizmobit/core";
+import { ToolError, detectFile, type FileInput, type OptionField, type ToolDefinition, type ToolOutput } from "@flick/core";
 import { defineTool, formatBytes, getText, optN, optS, toHex } from "../util";
 import { uniqueName } from "../files";
 import { createHasher } from "../stream-hash";

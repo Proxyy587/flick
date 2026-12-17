@@ -1,4 +1,4 @@
-import type { Category } from "@gizmobit/core";
+import type { Category } from "@flick/core";
 import { BRAND } from "../brand";
 
 export interface StaticSeo { title: string; desc: string; h1: string; index: boolean }

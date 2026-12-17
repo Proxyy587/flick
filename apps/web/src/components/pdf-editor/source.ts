@@ -1,8 +1,8 @@
 "use client";
 /** Loading PDFs for the editor (pdf.js on the main thread) and reading what is on a page: sizes, text lines, colours. */
-import { ToolError } from "@gizmobit/core";
-import { loadPdfJs, openPdf } from "@gizmobit/tools/src/pdfjs";
-import type { FontFamily } from "@gizmobit/tools/src/pdf-edit";
+import { ToolError } from "@flick/core";
+import { loadPdfJs, openPdf } from "@flick/tools/src/pdfjs";
+import type { FontFamily } from "@flick/tools/src/pdf-edit";
 
 export type PdfDoc = Awaited<ReturnType<typeof openPdf>>;
 export type PdfPage = Awaited<ReturnType<PdfDoc["getPage"]>>;

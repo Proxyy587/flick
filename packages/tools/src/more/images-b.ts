@@ -1,5 +1,5 @@
 import { PDFDocument } from "pdf-lib";
-import { ToolError, throwIfAborted, type FileInput, type OptionField, type Options, type OutputFile, type ToolContext, type ToolDefinition, type ToolInput, type ToolOutput } from "@gizmobit/core";
+import { ToolError, throwIfAborted, type FileInput, type OptionField, type Options, type OutputFile, type ToolContext, type ToolDefinition, type ToolInput, type ToolOutput } from "@flick/core";
 import { defineTool, formatBytes, optB, optN, optS } from "../util";
 import { zipOutputs } from "../files";
 import {

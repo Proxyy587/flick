@@ -1,4 +1,4 @@
-import { ToolError, type Category, type OptionField, type Options, type ToolDefinition, type ToolInput, type ToolOutput } from "@gizmobit/core";
+import { ToolError, type Category, type OptionField, type Options, type ToolDefinition, type ToolInput, type ToolOutput } from "@flick/core";
 import { defineTool, getText, needText, optB, optN, optS } from "../util";
 import {
   CURRENCIES, MAX_WORD_DIGITS, ageBetween, amortise, amountInWords, clock, evaluateLines, fixed, fmt, fracDecimal, fracMixed, fracOp, fracStr,

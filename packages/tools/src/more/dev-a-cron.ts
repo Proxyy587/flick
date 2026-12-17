@@ -1,4 +1,4 @@
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 import { defineTool, needText, optB, optN } from "../util";
 
 export interface CronSpec {

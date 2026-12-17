@@ -1,4 +1,4 @@
-import { ToolError, type OutputFile } from "@gizmobit/core";
+import { ToolError, type OutputFile } from "@flick/core";
 import { uniqueName } from "../files";
 import { base64ToBytes, bytesToBase64, defineTool, formatBytes, getText, needText, optB, optN, optS, toHex } from "../util";
 import { WORDS } from "./security-words";

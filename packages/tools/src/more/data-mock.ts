@@ -1,4 +1,4 @@
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 import type { SqlType } from "./data-lib";
 
 export interface Rng { next(): number; int(a: number, b: number): number; float(a: number, b: number, dp?: number): number; pick<T>(arr: readonly T[]): T; bool(): boolean }

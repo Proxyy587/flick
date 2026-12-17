@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CATEGORIES, ToolError } from "@gizmobit/core";
+import { CATEGORIES, ToolError } from "@flick/core";
 import { noopCtx } from "../util";
 import { textMoreTools, STYLES, applyStyle, toPlainText, diffLines, readability, countSyllables } from "./text";
 import { parseMarkdown, htmlToMarkdown, formatMarkdown, markdownToc, extractMarkdownLinks, stripHtml } from "./text-md";

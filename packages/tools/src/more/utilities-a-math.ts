@@ -1,4 +1,4 @@
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 
 /* ---------- number helpers ---------- */
 export const fmt = (x: number, sig = 10): string => {

@@ -1,4 +1,4 @@
-import { Registry } from "@gizmobit/core";
+import { Registry } from "@flick/core";
 import { withExamples } from "./examples-data";
 import { developerTools } from "./developer";
 import { textTools } from "./text";

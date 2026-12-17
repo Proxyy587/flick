@@ -1,4 +1,4 @@
-import type { Category, ToolDefinition } from "@gizmobit/core";
+import type { Category, ToolDefinition } from "@flick/core";
 import type { PageCopy } from "./types";
 
 /** Copy for tools that have no hand-written page. Built only from what the tool definition really says, so it can never promise more than the tool does. */

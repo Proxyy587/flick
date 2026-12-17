@@ -1,4 +1,4 @@
-import { ToolError, type Options, type ToolContext, type ToolDefinition, type ToolInput } from "@gizmobit/core";
+import { ToolError, type Options, type ToolContext, type ToolDefinition, type ToolInput } from "@flick/core";
 
 export const MAX_TEXT = 5_000_000;
 

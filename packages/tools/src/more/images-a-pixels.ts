@@ -1,5 +1,5 @@
 /** Pure pixel and layout maths for the images-a batch. No DOM: everything works on RGBA byte arrays. */
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 import { MAX_PIXELS } from "../image-math";
 
 export type Rgba = Uint8ClampedArray;

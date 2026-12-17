@@ -13,7 +13,7 @@ Anything marked **unverified** was not observed directly.
 
 ### Dusk licence finding
 The source repo is `DuskBotAI/duskbot` (not `dusk-labs/dusk`). Its licence is **PolyForm Noncommercial 1.0.0**, with
-commercial use needing a separate licence. Gizmobit is MIT, so **no Dusk code or art may be copied or adapted into this repo**.
+commercial use needing a separate licence. Flick is MIT, so **no Dusk code or art may be copied or adapted into this repo**.
 A reference clone lives outside the repo at `~/Developer/Projects/_refs/dusk-ref` for personal study only and is never vendored.
 Our pixel engine is written from scratch.
 

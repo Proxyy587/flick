@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PDFDocument, StandardFonts, degrees } from "pdf-lib";
 import { zipSync, strToU8 } from "fflate";
-import { ToolError, type FileInput } from "@gizmobit/core";
+import { ToolError, type FileInput } from "@flick/core";
 import { noopCtx } from "../util";
 import { openPdf } from "../pdfjs";
 import * as T from "./pdf-b";
@@ -11,7 +11,7 @@ import { decodeEntities, htmlToBlocks, inlineRuns, markdownToBlocks, parseSlideX
 import { bookletOrder, contentBounds, fitBox, gridCells, interleave, nUpGrid, parityPages } from "./pdf-b-pages";
 
 const file = (name: string, type: string, bytes: Uint8Array): FileInput => ({ name, type, size: bytes.length, bytes });
-const run = (t: { options: { key: string; default: unknown }[]; run: (i: never, o: never, c: never) => Promise<import("@gizmobit/core").ToolOutput> }, input: { text?: string; files?: FileInput[] }, o: Record<string, string | number | boolean> = {}) =>
+const run = (t: { options: { key: string; default: unknown }[]; run: (i: never, o: never, c: never) => Promise<import("@flick/core").ToolOutput> }, input: { text?: string; files?: FileInput[] }, o: Record<string, string | number | boolean> = {}) =>
   t.run(input as never, { ...Object.fromEntries(t.options.map((f) => [f.key, f.default])), ...o } as never, noopCtx() as never);
 
 async function makePdf(pages: string[] | number, name = "doc.pdf", size: [number, number] = [200, 300]): Promise<FileInput> {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ToolError } from "@gizmobit/core";
+import { ToolError } from "@flick/core";
 import { noopCtx } from "../util";
 import { devATools } from "./dev-a";
 import { PATTERNS, runPattern, lookupHttp, extToMime, mimeToExts, parseUserAgent, formatBrowserInfo } from "./dev-a-ref";

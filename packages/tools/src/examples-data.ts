@@ -1,19 +1,19 @@
-import type { ToolExample } from "@gizmobit/core";
+import type { ToolExample } from "@flick/core";
 
 /** "Try an example" content for every tool, kept in one place so it is easy to review. Each runs in src/examples.test.ts. */
-const JSON_DOC = JSON.stringify({ name: "Gizmobit", version: "1.2.0", private: false, tags: ["tools", "offline"], author: { name: "Ada", email: "ada@example.com" }, scripts: [{ id: 1, cmd: "build" }, { id: 2, cmd: "test" }] }, null, 2);
+const JSON_DOC = JSON.stringify({ name: "Flick", version: "1.2.0", private: false, tags: ["tools", "offline"], author: { name: "Ada", email: "ada@example.com" }, scripts: [{ id: 1, cmd: "build" }, { id: 2, cmd: "test" }] }, null, 2);
 const JSON_ARR = JSON.stringify([{ id: 1, name: "Ada", city: "Lisbon", score: 91 }, { id: 2, name: "Lin", city: "Taipei", score: 84 }, { id: 3, name: "Sam", city: "Austin", score: 77 }], null, 2);
-const JSON_B = JSON.stringify({ name: "Gizmobit", version: "1.3.0", private: false, tags: ["tools", "desktop"], author: { name: "Ada", email: "ada@example.com" } }, null, 2);
+const JSON_B = JSON.stringify({ name: "Flick", version: "1.3.0", private: false, tags: ["tools", "desktop"], author: { name: "Ada", email: "ada@example.com" } }, null, 2);
 const CSV = "name,role,city,score\nAda,design,Lisbon,91\nLin,engineering,Taipei,84\nSam,support,Austin,77\nMo,engineering,Cairo,88\nAda,design,Lisbon,91\n";
 const CSV_NUM = "month,visits,signups\nJan,1200,80\nFeb,1500,110\nMar,1350,95\nApr,1900,160\nMay,2100,175\n";
-const PROSE = "Gizmobit runs every tool on your own device. Nothing is uploaded, so your files stay private. Open a tool, drop a file, and the result appears in seconds. It is fast, it is free, and it works offline too! Email hello@example.com or ada@example.org, call +1 415 555 0132, or visit https://example.com/tools?utm_source=news&utm_medium=email&ref=7 for more. Follow #opensource and #privacy, thanks @gizmobit and @ada_dev. We shipped 12 tools in 2026, 3.5 per week.";
-const MD = "# Gizmobit\n\nA **fast** toolbox that works *offline*.\n\n## Features\n\n* Runs on your device\n* No uploads\n* Free and open source\n\n### Install\n\n1. Download the app\n2. Open a file\n\n> Privacy first.\n\n```js\nconsole.log(\"hello\");\n```\n\nSee [the site](https://example.com) and ![logo](https://example.com/logo.png).\n";
+const PROSE = "Flick runs every tool on your own device. Nothing is uploaded, so your files stay private. Open a tool, drop a file, and the result appears in seconds. It is fast, it is free, and it works offline too! Email hello@example.com or ada@example.org, call +1 415 555 0132, or visit https://example.com/tools?utm_source=news&utm_medium=email&ref=7 for more. Follow #opensource and #privacy, thanks @gizmobit and @ada_dev. We shipped 12 tools in 2026, 3.5 per week.";
+const MD = "# Flick\n\nA **fast** toolbox that works *offline*.\n\n## Features\n\n* Runs on your device\n* No uploads\n* Free and open source\n\n### Install\n\n1. Download the app\n2. Open a file\n\n> Privacy first.\n\n```js\nconsole.log(\"hello\");\n```\n\nSee [the site](https://example.com) and ![logo](https://example.com/logo.png).\n";
 const HTML = "<!doctype html><html><head><title>Demo</title><style>body{margin:0;color:#333}h1{font-size:2rem}</style></head><body><!-- greeting --><h1>Hello, world</h1><p>This is a <strong>demo</strong> page with a <a href=\"https://example.com\">link</a>.</p><ul><li>One</li><li>Two</li></ul><script>alert(1)</script></body></html>";
 const CSS = "/* theme */ body{margin:0;font:16px/1.5 system-ui;color:#222}.card{padding:16px;border:1px solid #ddd;border-radius:8px}.card:hover{box-shadow:0 2px 8px rgba(0,0,0,.15)}@media (max-width:600px){.card{padding:8px}}";
 const SVG = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120\" height=\"80\" viewBox=\"0 0 120 80\"><!-- editor data --><title>Demo</title><rect id=\"bg\" x=\"0.000\" y=\"0.000\" width=\"120\" height=\"80\" fill=\"#fde68a\"/><circle cx=\"60.0000\" cy=\"40.0000\" r=\"22.5000\" fill=\"#f97316\"/></svg>";
 const SQL = "select u.id, u.name, count(o.id) as orders from users u left join orders o on o.user_id = u.id where u.active = 1 and o.created_at > '2026-01-01' group by u.id, u.name order by orders desc limit 10;";
 const XML = "<?xml version=\"1.0\"?><catalog><book id=\"1\"><title>Dune</title><price>9.99</price></book><book id=\"2\"><title>Emma</title><price>7.50</price></book></catalog>";
-const YAML = "name: gizmobit\nversion: 1.2.0\nfeatures:\n  - offline\n  - private\nauthor:\n  name: Ada\n  email: ada@example.com\n";
+const YAML = "name: flick\nversion: 1.2.0\nfeatures:\n  - offline\n  - private\nauthor:\n  name: Ada\n  email: ada@example.com\n";
 const JWT = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c";
 const LINES = "banana\napple\ncherry\napple\n\nDate\nbanana\nelderberry\n";
 const NAMES = "hello world example\nthe quick brown fox\nuser_profile_page\nAPI response code";
@@ -42,14 +42,14 @@ E["json-unflatten"] = t(JSON.stringify({ "user.name": "Ada", "user.langs.0": "en
 E["json-escape"] = t("Line one\nShe said \"hi\"\tand left.");
 E["json-unescape"] = t("Line one\\nShe said \\\"hi\\\"\\tand left.");
 E["json-diff"] = t(`${JSON_DOC}\n---\n${JSON_B}`);
-E["base64"] = t("Hello, Gizmobit! Ünïcode works too.");
+E["base64"] = t("Hello, Flick! Ünïcode works too.");
 E["base64-decoder"] = t("SGVsbG8sIEdpem1vYml0ISBVbmljb2RlIHdvcmtzIHRvby4=");
 E["url-encoder"] = t("https://example.com/search?q=tools & more&lang=pt-BR");
 E["url-decoder"] = t("https://example.com/search?q=tools%20%26%20more&lang=pt-BR");
 E["html-entities"] = t("<p class=\"x\">Fish & Chips © 2026</p>");
 E["html-encoder"] = t("<p class=\"x\">Fish & Chips</p>");
 E["html-decoder"] = t("&lt;p&gt;Fish &amp; Chips &copy; 2026&lt;/p&gt;");
-E["hash-generator"] = t("Hello, Gizmobit");
+E["hash-generator"] = t("Hello, Flick");
 E["jwt-decoder"] = t(JWT);
 E["token-inspector"] = t(JWT);
 E["jwt-signer"] = t(JSON.stringify({ sub: "42", name: "Ada" }), { key: "demo-secret-change-me", iat: true, expMinutes: 60 });
@@ -71,15 +71,15 @@ E["cron-expression-helper"] = t("*/15 9-17 * * 1-5");
 E["http-status-codes"] = t("404");
 E["mime-type-lookup"] = t("pdf");
 E["user-agent-inspector"] = t("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15");
-E["hex-encoder"] = t("Hello, Gizmobit");
+E["hex-encoder"] = t("Hello, Flick");
 E["hex-decoder"] = t("48 65 6c 6c 6f 2c 20 47 69 7a 6d 6f 62 69 74");
 E["text-binary-converter"] = t("Hi!");
 E["text-ascii-codes"] = t("Hello");
 E["text-octal-converter"] = t("Hello");
 E["unicode-escape-converter"] = t("Café ☕ naïve 日本語");
 E["text-unicode-code-points"] = t("Aé☕");
-E["base32-encode-decode"] = t("Hello, Gizmobit");
-E["rot13"] = t("Hello, Gizmobit!");
+E["base32-encode-decode"] = t("Hello, Flick");
+E["rot13"] = t("Hello, Flick!");
 E["morse-code-translator"] = t("SOS HELP");
 E["unicode-character-inspector"] = t("Aé☕😀");
 E["url-parser"] = t("https://user@example.com:8080/path/to/page?id=42&tag=a&tag=b#section-2");
@@ -218,16 +218,16 @@ E["dtmf-tone-generator"] = t("555-0132");
 E["metronome-click-track"] = { options: { bars: 2 } };
 E["ratio-calculator"] = t("8:12");
 E["favicon-generator"] = { file: "png" };
-E["hex-viewer"] = t("Hello, Gizmobit! 0123456789");
+E["hex-viewer"] = t("Hello, Flick! 0123456789");
 E["file-size-analyzer"] = t("2048 photos/a.jpg\n5242880 photos/b.png\n1048576 docs/report.pdf\n300 docs/notes.txt\n734003200 video/clip.mp4");
-E["social-image-maker"] = t("Ship faster with Gizmobit");
-for (const id of ["instagram-post-maker", "instagram-story-maker", "x-post-image-maker", "x-header-maker", "linkedin-post-image-maker", "linkedin-banner-maker", "youtube-thumbnail-maker", "youtube-banner-maker", "open-graph-image-maker"]) E[id] = t("Ship faster with Gizmobit");
+E["social-image-maker"] = t("Ship faster with Flick");
+for (const id of ["instagram-post-maker", "instagram-story-maker", "x-post-image-maker", "x-header-maker", "linkedin-post-image-maker", "linkedin-banner-maker", "youtube-thumbnail-maker", "youtube-banner-maker", "open-graph-image-maker"]) E[id] = t("Ship faster with Flick");
 E["code-to-image"] = t("function greet(name) {\n  return `Hello, ${name}!`;\n}\nconsole.log(greet(\"Ada\"));", { lang: "js" });
 E["passphrase-generator"] = {};
 E["password-generator"] = {};
 E["text-binary-converter"] = t("Hi!");
 
-import type { ExampleFileKind, ToolDefinition } from "@gizmobit/core";
+import type { ExampleFileKind, ToolDefinition } from "@flick/core";
 
 function kindFor(t: ToolDefinition): ExampleFileKind | undefined {
   const m = t.accepts.mime ?? [];
@@ -286,7 +286,7 @@ Object.assign(EXAMPLES, {
 Object.assign(EXAMPLES, {
   "meme-generator": { file: "png", options: { top: "WHEN THE TOOL", bottom: "JUST WORKS" } },
   "add-caption-to-image": { file: "png", options: { text: "A sample caption" } },
-  "add-text-to-image": { file: "png", options: { text: "Hello, Gizmobit" } },
+  "add-text-to-image": { file: "png", options: { text: "Hello, Flick" } },
   "pdf-redact": { file: "pdf", options: { terms: "Sample" } },
   "app-icon-generator": { file: "png-large" },
 } satisfies Record<string, ToolExample>);

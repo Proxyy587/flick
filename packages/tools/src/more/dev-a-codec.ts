@@ -1,4 +1,4 @@
-import { ToolError, type OptionField } from "@gizmobit/core";
+import { ToolError, type OptionField } from "@flick/core";
 import { base64ToBytes, defineTool, needText, optB, optN, optS } from "../util";
 
 const enc = new TextEncoder();
