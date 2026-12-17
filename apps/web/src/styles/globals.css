@@ -9,6 +9,7 @@
 @import "./app.css";
 @import "./app-v2.css";
 @import "./studio.css";
+@import "./tool-page.css";
 
 @custom-variant dark (&:is(.dark *));
 

@@ -1,0 +1,93 @@
+/* Tool pages: input on the left, result on the right (wide screens); roomy spacing; pointer cursors. Loaded last. */
+
+/* ---- cursors: anything you can click shows a pointer, even in the desktop app. Text you can select keeps the text cursor only outside clickable rows. ---- */
+html .app-ui a[href], html .app-ui a[href] *, html .app-ui .tool-row, html .app-ui .tool-row *, html .app-ui .cat-card, html .app-ui .cat-card *,
+html .app-ui .quick a, html .app-ui .quick a *, html .app-ui button:not(:disabled), html .app-ui button:not(:disabled) *, html .app-ui [role="button"],
+html .app-ui [role="switch"], html .app-ui label.btn, html .app-ui summary, html .app-ui select, html .app-ui .dropzone, html .app-ui .dropzone * { cursor: pointer; }
+html .app-ui .tool-row p, html .app-ui .tool-row h3, html .app-ui .cat-card h3 { user-select: none; -webkit-user-select: none; }
+html .app-ui .filerow.sortable, html .app-ui .filerow.sortable * { cursor: grab; }
+html .app-ui .filerow.sortable button:not(:disabled), html .app-ui .filerow.sortable button:not(:disabled) * { cursor: pointer; }
+html .app-ui input[type="text"], html .app-ui input[type="number"], html .app-ui textarea { cursor: text; }
+
+/* ---- page rhythm ---- */
+.app-ui .page.tool-page { max-width: 1280px; padding: 48px 48px 128px; gap: 36px; }
+.app-ui .tool-page .tool-head { gap: 20px; padding-bottom: 28px; border-bottom: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); }
+.app-ui .tool-page .tool-head .grow { gap: 10px; flex: 1; min-width: 0; }
+.app-ui .tool-page .tool-head .grow > p { max-width: 68ch; }
+.app-ui .tool-page .tool-head > .icon-btn { align-self: flex-start; margin-left: auto; }
+.app-ui .tool-page .page-title { font-size: 34px; line-height: 1.08; }
+.app-ui .tool-page .tool-head p { font-size: 16px; line-height: 1.55; }
+.app-ui .tool-page .badge { height: 26px; padding: 0 10px; }
+.app-ui .tool-page nav[aria-label="Breadcrumb"] { font-size: 13px; }
+
+.tool-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
+.tool-in, .tool-out { min-width: 0; display: flex; flex-direction: column; gap: 28px; }
+.app-ui .tool-in .card, .app-ui .tool-out .card { padding: 28px; }
+.app-ui .tool-in .options { gap: 22px 24px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.app-ui .tool-in .field { gap: 8px; }
+.app-ui .tool-in .field > label { font-size: 13px; }
+.app-ui .tool-in .input, .app-ui .tool-in .select { height: 42px; }
+.app-ui .tool-in .textarea { min-height: 280px; padding: 16px 18px; line-height: 1.6; font-size: 14px; }
+.app-ui .tool-in .more-opts { margin-top: 20px; padding-top: 16px; border-top: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); }
+.app-ui .tool-in .more-opts summary { padding: 6px 0; font-size: 13px; }
+.app-ui .tool-in .more-opts .options { margin-top: 16px; }
+.app-ui .tool-in > .row-flex { gap: 14px 16px; padding-top: 4px; }
+.app-ui .tool-in .btn-primary { height: 46px; padding: 0 26px; font-size: 15px; }
+.app-ui .tool-in .chips, .app-ui .tool-out .stack { gap: 10px; }
+.app-ui .filerow { min-height: 56px; gap: 14px; padding: 8px 14px; }
+.app-ui .tool-out .result { gap: 22px; }
+
+/* empty state on the result side */
+.out-empty { display: grid; place-content: center; justify-items: center; gap: 10px; min-height: 340px; padding: 40px 32px; text-align: center; color: var(--ink-3); border-radius: 28px; border: 1.5px dashed color-mix(in srgb, var(--ink) 18%, transparent); background: color-mix(in srgb, var(--ink) 2%, transparent); }
+.out-empty strong { font-weight: 500; font-size: 17px; color: var(--ink-2); letter-spacing: -0.02em; }
+.out-empty span { font-size: 14px; max-width: 30ch; line-height: 1.5; }
+.out-empty svg { opacity: 0.55; margin-bottom: 4px; }
+
+/* side by side on wide screens; the result stays in view while you scroll the input */
+@media (min-width: 1100px) {
+  .tool-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; }
+  .tool-out { position: sticky; top: 72px; max-height: calc(100vh - 96px); overflow-y: auto; padding: 4px; margin: -4px; scrollbar-gutter: stable; }
+  .app-ui .tool-in .textarea { min-height: 340px; }
+}
+@media (min-width: 1500px) { .app-ui .page.tool-page { max-width: 1440px; } }
+
+@media (max-width: 1099px) { .app-ui .page.tool-page { padding: 32px 28px 112px; } }
+@media (max-width: 720px) {
+  .app-ui .page.tool-page { padding: 24px 16px 96px; gap: 28px; }
+  .app-ui .tool-page .page-title { font-size: 28px; }
+  .app-ui .tool-page .tool-head { padding-bottom: 20px; flex-wrap: wrap; }
+  .app-ui .tool-in .card, .app-ui .tool-out .card { padding: 20px; }
+  .out-empty { min-height: 200px; padding: 28px 20px; }
+  .app-ui .tool-in .btn-primary { width: 100%; justify-content: center; }
+  .app-ui .tool-in .options { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .tool-out { scroll-behavior: auto; } }
+
+/* ---- Resume builder and invoice generator: more air, clearer hierarchy ---- */
+.doc-body { grid-template-columns: minmax(400px, 540px) minmax(0, 1fr); }
+.doc-form { padding: 28px 28px 56px; gap: 16px; scroll-padding-top: 24px; }
+.doc-view { padding: 36px 32px 64px; gap: 20px; background: color-mix(in srgb, var(--ink) 5%, var(--app)); }
+.doc-pages { gap: 28px; }
+.doc-page { border-radius: 4px; box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 12px 40px -12px rgb(0 0 0 / 0.28); }
+.doc-sec { border-radius: 18px; transition: box-shadow var(--d-fast, 120ms) var(--e-out, ease); }
+.doc-sec[open] { box-shadow: var(--shadow-card), 0 0 0 1px color-mix(in srgb, var(--ink) 6%, transparent); }
+.doc-sec > summary { padding: 16px 20px; font-size: 15px; min-height: 56px; letter-spacing: -0.01em; }
+.doc-sec > summary:hover { background: color-mix(in srgb, var(--ink) 3%, transparent); }
+.doc-sec > .doc-hint { padding: 0 20px; margin-top: -2px; line-height: 1.5; }
+.doc-sec-body { padding: 8px 20px 22px; gap: 18px; }
+.doc-grid { gap: 16px 14px; }
+.doc-field { gap: 7px; font-size: 13px; }
+.doc-field .input, .doc-field .select { height: 40px; }
+.doc-area { min-height: 76px; padding-block: 10px; line-height: 1.55; }
+.doc-card { padding: 16px; gap: 14px; border-radius: 16px; }
+.doc-card-bar { gap: 4px; min-height: 32px; } .doc-card-bar b { font-size: 14px; }
+.doc-row { gap: 12px; }
+.doc-secs { gap: 8px; } .doc-secrow { gap: 8px; min-height: 40px; }
+.doc-actions { gap: 10px; }
+.doc-review { padding: 16px 20px; border-radius: 16px; font-size: 14px; }
+.doc-review ul { gap: 8px; margin-top: 12px; }
+.doc-totals { padding: 16px; gap: 8px; border-radius: 14px; }
+html .app-ui .doc-sec > summary, html .doc-sec > summary, html .doc-review summary, html .doc-tabs button { cursor: pointer; }
+@media (max-width: 860px) { .doc-form { padding: 20px 16px 48px; } .doc-view { padding: 20px 12px 48px; } }
+@media (min-width: 1500px) { .doc-body { grid-template-columns: minmax(440px, 580px) minmax(0, 1fr); } }
+.doc-row .icon-btn, .doc-secrow .icon-btn { height: 40px; align-self: end; }

@@ -21,6 +21,9 @@ We keep building **many more small tools**. Not all now; this is the standing di
 - Renamed Gizmobit to Flick everywhere in code and docs (see "Rename notes").
 - 13 new keyword pages for tools that already worked but had no landing page: compress pdf, jpg to pdf, protect pdf, unlock pdf, watermark pdf, add page numbers to pdf, crop pdf, sign pdf, html to pdf, word to pdf, powerpoint to pdf, repair pdf, compare pdf, redact pdf.
 
+## Done 2026-12-18 (second pass): long-tail tools
+10 new tools (`packages/tools/src/more/longtail*.ts`, tested) and 13 keyword pages (`landings-e.ts`): Remove Line Breaks, Reverse Text, Text Repeater, PAN Validator (format only), GSTIN Validator (real check character), Card Number Validator (Luhn, masked output), GST Calculator India (CGST/SGST/IGST), HRA Exemption Calculator (old regime), Compress Image to KB (pages for 20, 50, 100 KB), Passport Photo Resizer (mm at DPI, optional KB cap that never changes the size in mm).
+
 ## Backlog: famous PDF tools we do not have yet (from the ilovepdf list)
 Higher priority first. "Honest" means we only ship it when output is correct, not a text-only approximation.
 - PDF to Word (DOCX), PDF to PowerPoint, PDF to Excel (hard; layout recovery. Start with text and tables.)
@@ -41,7 +44,7 @@ Developer: hex viewer (exists), hex to text, binary to text, ascii table, html e
 Text: remove line breaks, text to speech clipping, reading time, repeat text, reverse text, text to binary, morse code, roman numerals, number to words (Indian format), whitespace remover.
 Files: file hash compare, zip size estimator, rename files in bulk, split big file, join split files, csv splitter, csv merger, csv deduplicate, excel column letter converter.
 Audio/video: mp3 trimmer (needs encoder), video to mp3, mute video, video speed changer, extract audio, gif speed changer, gif to mp4.
-India-focused (low competition, high intent): GST calculator, EMI calculator (exists), HRA calculator, PAN validator, IFSC lookup (needs data), number to words in rupees, SIP calculator, Aadhaar-size photo maker, passport photo maker, signature resize to KB, compress image to 50 KB, resize photo to 3.5 x 4.5 cm. The "compress to X KB" and "photo size for exam form" searches are huge and mostly served by spammy sites.
+India-focused (low competition, high intent): IFSC lookup (needs data), signature resize to KB (preset of the KB tool), exam-form photo presets (verify each exam's rules before naming one), rent receipt generator, salary slip generator, TDS calculator, PF calculator, GST invoice number checker. Built already: GST, HRA, PAN, GSTIN, passport photo, compress to KB, EMI, SIP, number to words. The "compress to X KB" and "photo size for exam form" searches are huge and mostly served by spammy sites.
 
 ## Twitter plan (low effort, repeatable)
 - Post a 10 to 15 second screen recording per famous tool, same format: drop a file, result, "no upload". One a day for two weeks.

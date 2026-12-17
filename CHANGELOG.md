@@ -1,5 +1,12 @@
 # Changelog
 ## [Unreleased]
+### Added (long-tail tools)
+- **10 new tools:** Compress Image to KB (pages for 20, 50 and 100 KB), Passport Photo Resizer (35x45 mm, 2x2 in, custom; keeps the size in mm when you set a KB cap), GST Calculator (India), HRA Exemption Calculator, GSTIN Validator (checks the real check character), PAN Validator (format), Card Number Validator (Luhn, masked), Remove Line Breaks, Reverse Text, Text Repeater. Each has a search page.
+### Changed (tool page layout)
+- **Input on the left, result on the right** on screens 1100px and wider; the result stays in view while you scroll, with an empty state before you run. On smaller screens it stacks and scrolls to the result.
+- More space everywhere on tool pages (header, cards, options, buttons), and the favourite star sits at the right.
+- **Pointer cursor** on everything clickable, including the text inside tool rows (it used to show a text cursor), and in the desktop app.
+- Resume Builder and Invoice Generator: roomier form, clearer sections, softer paper shadow.
 ### Changed (rename, tools UX, SEO)
 - **Gizmobit is now Flick** in all code and docs (`@flick/*` packages). Workflows export as `.flick-workflow.json`; older `gizmobit-workflow` files still import. Bundle id, binary name and `gizmobit://` links are unchanged so installed apps keep updating.
 - **Multi-file tools** (Merge PDF, Images to PDF, ...): drag files to reorder, or use the up/down buttons; the order is kept in the output.

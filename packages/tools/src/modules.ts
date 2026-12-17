@@ -28,4 +28,5 @@ export const MODULES: Record<string, Loader> = {
   "media-b": () => import("./more/media-b").then((m) => m.mediaBTools),
   "pdf-qpdf": () => import("./more/pdf-qpdf").then((m) => m.pdfQpdfTools),
   studio: () => import("./more/studio").then((m) => m.studioTools),
+  longtail: () => import("./more/longtail").then((m) => m.longtailTools),
 };

@@ -290,3 +290,14 @@ Object.assign(EXAMPLES, {
   "pdf-redact": { file: "pdf", options: { terms: "Sample" } },
   "app-icon-generator": { file: "png-large" },
 } satisfies Record<string, ToolExample>);
+
+Object.assign(EXAMPLES, {
+  "remove-line-breaks": { text: "This sentence was copied from a PDF\nand it broke into short lines\nwhere nobody wanted a break.\n\nA second paragraph\nstarts here." },
+  "reverse-text": { text: "Hello, Flick! 👋 Reverse me." },
+  "text-repeater": { text: "ha", options: { times: 5, sep: "none" } },
+  "pan-validator": { text: "ABCPE1234F\nAAACR5055K\nabcde12345\nABCZE1234F" },
+  "gstin-validator": { text: "27AAPFU0939F1ZV\n29ABCPE1234F1Z7\n27AAPFU0939F1ZX" },
+  "luhn-checker": { text: "4111 1111 1111 1111\n5555 5555 5555 4444\n4111 1111 1111 1112" },
+  "gst-calculator": { options: { amount: 1180, rate: "18", mode: "remove", interstate: false } },
+  "hra-calculator": { options: { basic: 600000, hra: 240000, rent: 180000, metro: true } },
+});

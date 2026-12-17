@@ -50,3 +50,30 @@ for (const slug of ["compress-pdf", "jpg-to-pdf", "protect-pdf", "word-to-pdf", 
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp(`/${slug}/$`));
   });
 }
+
+test("on a wide screen the result sits beside the input and is visible without scrolling", async ({ page }) => {
+  await page.goto("/tools/json-formatter/");
+  await page.getByRole("button", { name: "Try an example" }).click();
+  await page.getByRole("button", { name: /^Run/ }).click();
+  const input = page.getByRole("region", { name: "Input" }), result = page.getByRole("region", { name: "Result" });
+  await expect(result).toBeVisible();
+  const a = (await input.boundingBox())!, b = (await result.boundingBox())!;
+  expect(b.x).toBeGreaterThan(a.x + a.width - 4);   // to the right, not below
+  expect(b.y).toBeLessThan(860);                     // on screen with no scrolling
+});
+
+test("on a phone the layout stacks and nothing scrolls sideways", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/tools/json-formatter/");
+  await page.getByRole("button", { name: "Try an example" }).click();
+  await page.getByRole("button", { name: /^Run/ }).click();
+  await expect(page.getByRole("region", { name: "Result" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("hovering anything inside a tool row shows the pointer cursor", async ({ page }) => {
+  await page.goto("/tools/pdf-merge/");
+  for (const sel of [".tool-row h3", ".tool-row p", ".tool-row .ico"]) {
+    expect(await page.locator(sel).first().evaluate((e) => getComputedStyle(e).cursor), sel).toBe("pointer");
+  }
+});

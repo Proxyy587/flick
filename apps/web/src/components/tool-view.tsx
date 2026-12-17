@@ -25,7 +25,7 @@ export function ToolView({ id, preset, heading, blurb }: { id: string; preset?: 
   const [text, setText] = useState(""), [files, setFiles] = useState<FileInput[]>([]), [opts, setOpts] = useState<Options>(() => ({ ...defaults(tool), ...preset }));
   const [out, setOut] = useState<ToolOutput | null>(null), [err, setErr] = useState<string | null>(null);
   const [running, setRunning] = useState(false), [prog, setProg] = useState(0), [progMsg, setProgMsg] = useState("");
-  const run = useRef<Run | null>(null), seq = useRef(0);
+  const run = useRef<Run | null>(null), seq = useRef(0), outRef = useRef<HTMLDivElement>(null);
   const [pageOver, setPageOver] = useState(false), [dragIdx, setDragIdx] = useState<number | null>(null), [overIdx, setOverIdx] = useState<number | null>(null);
   const takesText = tool.accepts.text === true, takesFiles = (tool.accepts.mime?.length ?? 0) > 0;
   const needsInput = takesText || takesFiles;
@@ -57,6 +57,12 @@ export function ToolView({ id, preset, heading, blurb }: { id: string; preset?: 
     setFiles((cur) => (replace || tool.accepts.max === 1 ? fs.slice(0, 1) : [...cur, ...fs].slice(0, tool.accepts.max ?? 50)));
     setOut(null);
   }, [takesText, takesFiles, tool, tool.accepts.max, tool.accepts.mime]);
+
+  // On narrow screens the result sits below the input: bring it into view when it arrives.
+  useEffect(() => {
+    if ((!out && !err) || window.matchMedia("(min-width: 1100px)").matches) return;
+    outRef.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  }, [out, err]);
 
   const move = (from: number, to: number) => {
     if (from === to || to < 0 || to >= files.length) return;
@@ -117,7 +123,7 @@ export function ToolView({ id, preset, heading, blurb }: { id: string; preset?: 
   const mimes = (tool.accepts.mime ?? []).map((m) => m.split("/")[1]?.toUpperCase()).filter(Boolean).join(", ");
 
   return (
-    <div className="page stack gap-5">
+    <div className="page tool-page stack gap-5">
       {pageOver && <div className="page-drop" role="status" aria-live="polite"><div><PixelIcon name="upload" size={28} /><strong>Drop to add to {tool.name}</strong></div></div>}
       <nav aria-label="Breadcrumb" className="faint" style={{ fontSize: "var(--t-sm)" }}><Link href={`/c/${tool.category}/`}>{CATEGORY_META[tool.category].name}</Link> / {tool.name}</nav>
       <header className="tool-head">
@@ -133,6 +139,8 @@ export function ToolView({ id, preset, heading, blurb }: { id: string; preset?: 
         <button className="icon-btn" aria-pressed={isFav} aria-label={isFav ? "Remove from favorites" : "Add to favorites"} onClick={() => { toggleFavorite(tool.id); toast(isFav ? "Removed from favorites" : "Added to favorites"); }}><PixelIcon name="star" size={24} /></button>
       </header>
 
+      <div className="tool-split" data-has-result={!!out && !err}>
+      <div className="tool-in stack gap-5">
       {takesText && (
         <section className="card stack gap-3" aria-label="Input">
           <div className="row-flex between"><span className="label">Input</span>
@@ -187,11 +195,19 @@ export function ToolView({ id, preset, heading, blurb }: { id: string; preset?: 
         <Link className="btn btn-ghost btn-sm" href={`/workflows/?add=${tool.id}`}><PixelIcon name="flow" size={16} />Add to workflow</Link>
       </div>
 
+      </div>
+      <div className="tool-out stack gap-5" ref={outRef}>
       {running && !live && !one && (
         <div className="card stack gap-3" role="status" aria-live="polite"><div className="row-flex gap-3"><Sprite state="working" size={40} /><div className="grow"><div style={{ fontWeight: 500 }}>Working on it{prog > 0 && <span className="faint num"> · {Math.round(prog * 100)}%</span>}</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>{progMsg || "Processing on this device"}</div></div></div><Progress value={prog} /></div>
       )}
       {err && <div className="notice err" role="alert"><PixelIcon name="alert" /><div><div style={{ fontWeight: 500 }}>That didn’t work</div><pre>{err}</pre></div></div>}
       {out && !err && <Result toolId={tool.id} inputs={files} out={out} onUse={(t) => { setText(t); setOut(null); }} canUse={takesText} />}
+
+      {!out && !err && !running && !(showCard) && (
+        <div className="out-empty" aria-hidden="true"><PixelIcon name={toolIcon(tool)} size={28} /><strong>Your result shows up here</strong><span>{needsInput ? (takesFiles && !takesText ? "Drop a file on the left, then press Run." : "Add some input on the left, then press Run.") : "Press Generate."}</span></div>
+      )}
+      </div>
+      </div>
 
       {related.length > 0 && (
         <section className="stack gap-3" aria-label="Related tools"><h2 className="section-title">More in {CATEGORY_META[tool.category].name}</h2>

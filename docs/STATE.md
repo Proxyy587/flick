@@ -54,6 +54,8 @@ Updated: 2026-12-05 by main session (owner asked to run the whole board without 
 | T-33 | Fix: video/audio tools failed in the app (ran in a Worker); WebM with no length | fe | done, browser-audited (7 e2e) | – | main |
 | T-34 | Rename Gizmobit to Flick in code and docs (bundle id, binary, deep-link scheme kept); legacy workflow files still import | all | done | – | main |
 | T-35 | 14 PDF keyword pages; drag-to-reorder files, page-wide drop overlay, magnetic dropzone icon; growth plan + backlog in `docs/GROWTH.md` | fe+seo | done, browser-tested (7 e2e) | – | main |
+| T-36 | 10 long-tail tools + 13 keyword pages (compress to KB, passport photo, GST, HRA, PAN, GSTIN, Luhn, text tools) | be+seo | done, browser-tested (3 e2e) | – | main |
+| T-37 | Tool pages: input left, result right from 1100px (sticky, empty state); roomier spacing; pointer cursor on every clickable row; resume/invoice spacing | fe | done, browser-tested (3 e2e, axe clean) | – | main |
 
 Critical path: T-02 → T-05 → T-06/T-07 → T-08 → T-09. T-03 and T-04 are parallel-safe with T-02 (disjoint folders).
 
@@ -75,6 +77,8 @@ Critical path: T-02 → T-05 → T-06/T-07 → T-08 → T-09. T-03 and T-04 are 
 - 2026-12-10: Studio tools get `{preset, heading, blurb}` from `StudioFor` so keyword pages can preselect (the Hindi OCR page selects Hindi).
 - 2026-12-10: Media tools (`media-a`, `media-b`) run on the main thread: a Worker has no `<video>`, MediaRecorder or Web Audio.
 - 2026-12-10: The old text-based Invoice Generator was replaced by the studio under the same id; Receipt, Quote, Proforma and the other text document tools stay.
+
+- 2026-12-18: Tool pages use a two-column split from 1100px (`.tool-split`, styles in `tool-page.css`); below that the result stacks under the input and scrolls into view. Wheel work is deferred by the owner.
 
 ## Open questions
 - Final product name and domain (owner).

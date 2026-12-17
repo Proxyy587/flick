@@ -6,19 +6,19 @@ import { colorsForQuality, encodeIndexedPng, quantize } from "./image-quant";
 const IMG = { mime: ["image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp"], min: 1, max: 50 };
 const EXT: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
 
-async function decode(f: FileInput): Promise<ImageBitmap> {
+export async function decode(f: FileInput): Promise<ImageBitmap> {
   if (typeof createImageBitmap === "undefined" || typeof OffscreenCanvas === "undefined") throw new ToolError("This browser can't process images here. Try a recent Chrome, Edge, Firefox or Safari.");
   const facts = readImageFacts(f.bytes);
   if (facts.width && facts.height && facts.width * facts.height > MAX_PIXELS) throw new ToolError(`${f.name} is larger than 100 megapixels and could use all your memory.`);
   try { return await createImageBitmap(new Blob([f.bytes as BlobPart]), { imageOrientation: "from-image" }); }
   catch { throw new ToolError(`${f.name} could not be read as an image. It may be damaged or an unsupported format.`); }
 }
-async function encode(c: OffscreenCanvas, mime: string, quality: number): Promise<Uint8Array> {
+export async function encode(c: OffscreenCanvas, mime: string, quality: number): Promise<Uint8Array> {
   const blob = await c.convertToBlob({ type: mime, quality });
   if (blob.type !== mime) throw new ToolError(`This browser can't save ${mime.split("/")[1]!.toUpperCase()} files. Choose PNG or JPEG instead.`);
   return new Uint8Array(await blob.arrayBuffer());
 }
-function draw(bmp: ImageBitmap, w: number, h: number, bg?: string, sx = 0, sy = 0, sw = bmp.width, sh = bmp.height) {
+export function draw(bmp: ImageBitmap, w: number, h: number, bg?: string, sx = 0, sy = 0, sw = bmp.width, sh = bmp.height) {
   const c = new OffscreenCanvas(w, h), g = c.getContext("2d")!;
   g.imageSmoothingQuality = "high";
   if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); }
