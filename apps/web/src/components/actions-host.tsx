@@ -147,7 +147,7 @@ export function ActionsHost({ children }: { children: ReactNode }) {
     if (drag) return { icon: kindIcon(drag.kind), name: drag.count > 1 ? `${drag.count} files` : undefined };
     return undefined;
   }, [session, drag, previewUrl]);
-  const size = typeof innerWidth !== "undefined" ? Math.min(400, innerWidth - 24) : 380;
+  const size = typeof innerWidth !== "undefined" ? Math.min(340, innerWidth - 24) : 330;
   const showing = !!spec && (!!drag || !!session || empty);
   const pos = session ? (session.at ? { x: Math.min(innerWidth - size / 2 - 8, Math.max(size / 2 + 8, session.at.x)), y: Math.min(innerHeight - size / 2 - 8, Math.max(size / 2 + 8, session.at.y)) } : { x: innerWidth / 2, y: innerHeight / 2 }) : drag ? { x: drag.x, y: drag.y } : { x: 0, y: 0 };
 

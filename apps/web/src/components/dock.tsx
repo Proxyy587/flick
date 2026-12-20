@@ -8,7 +8,7 @@ import { basename } from "@/lib/desktop";
 import { desktop } from "@/lib/platform";
 
 type DragPayload = { paths: string[]; position: { x: number; y: number } };
-const SIZE = 400;
+const SIZE = 340;
 
 /** The screen-edge dock. A thin tab until a file is dragged onto it; then it opens the wheel and the drop picks the move. */
 export function Dock() {
@@ -29,6 +29,8 @@ export function Dock() {
     applyTheme(); document.documentElement.dataset.ready = "1";
     const t = desktop(); if (!t) return;
     const subs: Promise<() => void>[] = [
+      // The host says a Shift-drag started and what is being dragged, so the wheel is up before the OS reports the drag entering.
+      t.event.listen<string[]>("dock-begin", (e) => { paths.current = e.payload ?? []; setKind(paths.current.length > 1 ? "other" : kindFromMime("", basename(paths.current[0] ?? ""))); setCount(Math.max(1, paths.current.length)); setActive(-1); setOpen(true); }),
       t.event.listen<DragPayload>("tauri://drag-enter", (e) => { paths.current = e.payload.paths; setKind(paths.current.length > 1 ? "other" : kindFromMime("", basename(paths.current[0] ?? ""))); setCount(paths.current.length); setOpen(true); void t.core.invoke("dock_expand", { expanded: true }); }),
       t.event.listen<DragPayload>("tauri://drag-over", (e) => setActive(hitTest(e.payload.position))),
       t.event.listen<DragPayload>("tauri://drag-drop", (e) => {

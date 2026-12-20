@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ACCENTS, DEFAULT_WHEEL_LOOK, WHEEL_ACCENTS, WHEEL_MATERIALS, WHEEL_STYLES, accentStore, applyTheme, themeStore, wheelLookStore, wheelPrefsStore, type WheelStyle } from "@/lib/store";
 import { arrange, kindIcon, wheelFor, type Kind } from "@/lib/actions";
+import { WHEEL_ICONS } from "@/lib/wheel-icons";
 import { Wheel } from "./wheel";
 import { PixelIcon } from "./pixel";
 import { desktop, detectOS } from "@/lib/platform";
@@ -105,41 +106,59 @@ export function WheelCard() {
   const full = wheelFor(kind, 1), shown = arrange(full, prefs);
   const key = (id: string) => `${kind}.${id}`;
   const ids = [...shown.actions.map((a) => a.id), ...full.actions.filter((a) => !shown.actions.includes(a)).map((a) => a.id)];
-  const move = (id: string, d: -1 | 1) => {
-    const order = shown.actions.map((a) => a.id), i = order.indexOf(id), j = i + d; if (i < 0 || j < 0 || j >= order.length) return;
-    [order[i], order[j]] = [order[j]!, order[i]!]; wheelPrefsStore.set({ ...prefs, order: { ...prefs.order, [kind]: order } });
-  };
+  const [dragId, setDragId] = useState<string | null>(null);
+  const order = shown.actions.map((a) => a.id), hiddenIds = ids.filter((id) => !order.includes(id));
+  const commit = (next: string[]) => wheelPrefsStore.set({ ...prefs, order: { ...prefs.order, [kind]: next } });
+  const reorder = (id: string, over: string) => { if (id === over) return; const next = order.filter((x) => x !== id); next.splice(next.indexOf(over) + (order.indexOf(id) < order.indexOf(over) ? 1 : 0), 0, id); commit(next); };
+  const nudge = (id: string, d: -1 | 1) => { const i = order.indexOf(id), j = i + d; if (i < 0 || j < 0 || j >= order.length) return; const next = [...order]; [next[i], next[j]] = [next[j]!, next[i]!]; commit(next); };
   const toggle = (id: string) => {
     const off = prefs.hidden.includes(key(id)); if (!off && shown.actions.length <= 1) return;   // keep at least one move
     wheelPrefsStore.set({ ...prefs, hidden: off ? prefs.hidden.filter((h) => h !== key(id)) : [...prefs.hidden, key(id)] });
   };
-  return (
-    <section className="card stack gap-5">
-      <div><div style={{ fontWeight: 500 }}>Wheel</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Choose how the wheel looks and which moves it shows.</div></div>
-      <div className="look-grid" role="group" aria-label="Wheel style">
-        {WHEEL_STYLES.map((w) => <button key={w.id} className="look-style" aria-pressed={look.style === w.id} title={w.blurb} onClick={() => setLook({ style: w.id })}><StyleThumb id={w.id} />{w.name}</button>)}
+  const row = (id: string) => {
+    const a = full.actions.find((x) => x.id === id)!, on = !prefs.hidden.includes(key(id));
+    return (
+      <div key={id} className="move-row" data-off={!on} data-dragging={dragId === id} draggable={on} tabIndex={0}
+        onDragStart={(e) => { setDragId(id); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", id); }}
+        onDragOver={(e) => { if (dragId && on) { e.preventDefault(); reorder(dragId, id); } }} onDragEnd={() => setDragId(null)} onDrop={(e) => { e.preventDefault(); setDragId(null); }}
+        onKeyDown={(e) => { if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); nudge(id, e.key === "ArrowUp" ? -1 : 1); } }}
+        aria-label={`${a.label}. Drag to reorder, or press Alt and the arrow keys.`}>
+        <span className="grip" aria-hidden><i /><i /><i /><i /><i /><i /></span>
+        <span className="move-ico">{WHEEL_ICONS[a.icon] ? <svg viewBox="0 0 24 24" width="18" height="18"><path d={WHEEL_ICONS[a.icon]} /></svg> : <PixelIcon name={a.icon} size={16} />}</span>
+        <span className="move-name">{a.label}</span>
+        <Switch on={on} label={`Show ${a.label}`} set={() => toggle(id)} />
       </div>
-      <div className="look-row"><span>Material</span><div className="seg" role="group" aria-label="Material">{WHEEL_MATERIALS.map((m) => <button key={m.id} aria-pressed={look.material === m.id} onClick={() => setLook({ material: m.id })}>{m.name}</button>)}</div></div>
-      <div className="look-row"><span>Tone</span><div className="seg" role="group" aria-label="Tone">{(["dark", "light", "auto"] as const).map((m) => <button key={m} aria-pressed={look.tone === m} onClick={() => setLook({ tone: m })}>{m === "auto" ? "Match system" : m[0]!.toUpperCase() + m.slice(1)}</button>)}</div></div>
-      <div className="look-row"><span>Highlight colour</span>
-        <div className="look-swatches" role="group" aria-label="Highlight colour">
-          {WHEEL_ACCENTS.map((a) => <button key={a.id} className="look-sw" aria-label={a.name} title={a.name} aria-pressed={look.accent.toLowerCase() === a.hex} style={{ background: a.hex }} onClick={() => setLook({ accent: a.hex })} />)}
-          <input className="look-custom" type="color" aria-label="Any colour" value={/^#[0-9a-f]{6}$/i.test(look.accent) ? look.accent : "#4f7cff"} onChange={(e) => setLook({ accent: e.target.value })} />
-          <button className="btn btn-ghost" onClick={() => wheelLookStore.set(DEFAULT_WHEEL_LOOK)}>Reset look</button>
-        </div></div>
-      <div className="seg" role="group" aria-label="File type">{KINDS.map((k) => <button key={k.id} aria-pressed={kind === k.id} onClick={() => { setKind(k.id); setActive(-1); }}>{k.label}</button>)}</div>
-      <div className="wheel-prefs">
-        <div className="wheel-prefs-list">
-          {ids.map((id) => { const a = full.actions.find((x) => x.id === id)!, on = !prefs.hidden.includes(key(id)), pos = shown.actions.findIndex((x) => x.id === id); return (
-            <div key={id} className="wheel-prefs-row" data-off={!on}>
-              <PixelIcon name={a.icon} size={16} /><span>{a.label}</span>
-              <button className="icon-btn" aria-label={`Move ${a.label} earlier`} disabled={!on || pos <= 0} onClick={() => move(id, -1)}>↑</button>
-              <button className="icon-btn" aria-label={`Move ${a.label} later`} disabled={!on || pos < 0 || pos >= shown.actions.length - 1} onClick={() => move(id, 1)}>↓</button>
-              <Switch on={on} label={`Show ${a.label}`} set={() => toggle(id)} />
-            </div>); })}
-          <div><button className="btn btn-ghost" onClick={() => wheelPrefsStore.set({ hidden: prefs.hidden.filter((h) => !h.startsWith(`${kind}.`)), order: { ...prefs.order, [kind]: [] } })}>Reset {KINDS.find((k) => k.id === kind)!.label.toLowerCase()}</button></div>
+    );
+  };
+  return (
+    <section className="card wheel-card">
+      <div className="wheel-card-head"><div style={{ fontWeight: 500 }}>Wheel</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Pick a look, then choose which moves it shows and in what order.</div></div>
+      <div className="wheel-studio">
+        <div className="wheel-stage" data-tone={look.tone}>
+          <Wheel key={kind + shown.actions.length} items={shown.actions} center={shown.center} active={active} onActive={setActive} onPick={() => {}} size={300} preview={{ icon: kindIcon(kind) }} />
+          <span className="stage-hint">Move your pointer over it</span>
         </div>
-        <div className="wheel-prefs-prev" data-tone={look.tone}><Wheel key={kind + shown.actions.length} items={shown.actions} center={shown.center} active={active} onActive={setActive} onPick={() => {}} size={280} preview={{ icon: kindIcon(kind) }} /></div>
+        <div className="wheel-controls">
+          <div className="look-field"><span>Style</span>
+            <div className="look-grid" role="group" aria-label="Wheel style">
+              {WHEEL_STYLES.map((w) => <button key={w.id} className="look-style" aria-pressed={look.style === w.id} title={w.blurb} onClick={() => setLook({ style: w.id })}><StyleThumb id={w.id} />{w.name}</button>)}
+            </div></div>
+          <div className="look-row"><span>Material</span><div className="seg" role="group" aria-label="Material">{WHEEL_MATERIALS.map((m) => <button key={m.id} aria-pressed={look.material === m.id} onClick={() => setLook({ material: m.id })}>{m.name}</button>)}</div></div>
+          <div className="look-row"><span>Tone</span><div className="seg" role="group" aria-label="Tone">{(["dark", "light", "auto"] as const).map((m) => <button key={m} aria-pressed={look.tone === m} onClick={() => setLook({ tone: m })}>{m === "auto" ? "Match system" : m[0]!.toUpperCase() + m.slice(1)}</button>)}</div></div>
+          <div className="look-row"><span>Highlight</span>
+            <div className="look-swatches" role="group" aria-label="Highlight colour">
+              {WHEEL_ACCENTS.map((a) => <button key={a.id} className="look-sw" aria-label={a.name} title={a.name} aria-pressed={look.accent.toLowerCase() === a.hex} style={{ background: a.hex }} onClick={() => setLook({ accent: a.hex })} />)}
+              <label className="look-sw look-pick" title="Any colour" style={{ background: !WHEEL_ACCENTS.some((a) => a.hex === look.accent.toLowerCase()) ? look.accent : undefined }}><input type="color" aria-label="Any colour" value={/^#[0-9a-f]{6}$/i.test(look.accent) ? look.accent : "#4f7cff"} onChange={(e) => setLook({ accent: e.target.value })} /></label>
+            </div></div>
+          <div><button className="btn btn-ghost" style={{ paddingLeft: 0 }} onClick={() => wheelLookStore.set(DEFAULT_WHEEL_LOOK)}>Reset look</button></div>
+        </div>
+      </div>
+      <div className="moves">
+        <div className="row-flex between gap-3 wrap"><div><div style={{ fontWeight: 500 }}>Moves</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Drag to reorder. Switch off what you never use.</div></div>
+          <div className="seg" role="group" aria-label="File type">{KINDS.map((k) => <button key={k.id} aria-pressed={kind === k.id} onClick={() => { setKind(k.id); setActive(-1); }}>{k.label}</button>)}</div></div>
+        <div className="move-list">{order.map(row)}</div>
+        {hiddenIds.length > 0 && <><div className="faint move-sub">Hidden</div><div className="move-list">{hiddenIds.map(row)}</div></>}
+        <div><button className="btn btn-ghost" onClick={() => wheelPrefsStore.set({ hidden: prefs.hidden.filter((h) => !h.startsWith(`${kind}.`)), order: { ...prefs.order, [kind]: [] } })}>Reset {KINDS.find((k) => k.id === kind)!.label.toLowerCase()}</button></div>
       </div>
       {t && <div className="row-flex between gap-4 wrap"><div style={{ maxWidth: 440 }}><div style={{ fontWeight: 500 }}>Hold Shift while dragging a file</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>The wheel opens under the cursor; drop the file on a move. Works on macOS, Windows and Linux (X11).</div></div>
         <Switch on={drag} label="Shift-drag wheel" set={(v) => { setDrag(v); void t.core.invoke("set_drag_wheel", { enabled: v }); }} /></div>}

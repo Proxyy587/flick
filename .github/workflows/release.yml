@@ -56,7 +56,17 @@ jobs:
           projectPath: apps/desktop
           tagName: v${{ needs.version.outputs.version }}
           releaseName: "Flick v${{ needs.version.outputs.version }}"
-          releaseDraft: false
+          releaseDraft: true   # stays a draft until every platform is uploaded; the publish job below flips it
           prerelease: false
           includeUpdaterJson: true
           args: ${{ matrix.args }}
+  # Installed apps read releases/latest/download/latest.json. Publishing only after ALL platforms are attached means nobody
+  # sees a half-built release ("no build for this platform" while the slower jobs are still running).
+  publish:
+    needs: [version, bundle]
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - env: { GH_TOKEN: "${{ github.token }}", VER: "${{ needs.version.outputs.version }}", REPO: "${{ github.repository }}" }
+        run: gh release edit "v$VER" --repo "$REPO" --draft=false --latest

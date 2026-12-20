@@ -132,6 +132,8 @@ pub fn selection() -> Selection {
 }
 
 /// Files being dragged right now (read from the system drag pasteboard). Empty if no file drag is in progress.
+/// The files being dragged right now (empty if none), so the wheel can pick the right moves before the drag even reaches it.
+pub fn dragged_paths() -> Vec<PathBuf> { pasteboard_files(&NSPasteboard::pasteboardWithName(&type_str(DRAG_PASTEBOARD))) }
 pub fn dragged_files() -> usize {
     let pb = NSPasteboard::pasteboardWithName(&type_str(DRAG_PASTEBOARD));
     pasteboard_files_count(&pb)

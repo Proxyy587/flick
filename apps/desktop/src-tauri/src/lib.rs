@@ -106,7 +106,7 @@ fn hide_editor(app: AppHandle) { if let Some(w) = app.get_webview_window(EDITOR)
 
 const DOCK: &str = "dock";
 const DOCK_TAB: (f64, f64) = (14.0, 260.0);
-const DOCK_OPEN: (f64, f64) = (460.0, 460.0);
+const DOCK_OPEN: (f64, f64) = (400.0, 400.0);
 
 /// Where the expanded dock sits while a drag-with-Shift wheel is up (logical cursor position), else on the screen edge.
 #[derive(Default)]
@@ -139,6 +139,13 @@ pub(crate) fn begin_drag_wheel(app: &AppHandle) {
     DRAG_GEN.fetch_add(1, Ordering::SeqCst);
     place_dock(app, true);
     let _ = w.show();
+    // Tell the wheel straight away what is being dragged. Waiting for the OS "drag entered" event is what made it fail: the window
+    // appears under a drag that is already in progress, so that event may never come, and the wheel stayed a thin tab.
+    #[cfg(target_os = "macos")]
+    let paths: Vec<String> = mac::dragged_paths().iter().map(|p| p.to_string_lossy().into_owned()).collect();
+    #[cfg(not(target_os = "macos"))]
+    let paths: Vec<String> = vec![];
+    let _ = app.emit_to(DOCK, "dock-begin", paths);
 }
 /// The mouse was released. If the drop already ran, the dock has collapsed itself; otherwise put it away.
 pub(crate) fn end_drag_wheel(app: &AppHandle) {
@@ -293,14 +300,12 @@ pub(crate) fn trigger_wheel(app: &AppHandle) {
         GRABBING.store(false, Ordering::SeqCst);
         match result {
             selection::Selection::Files(f) => files::deliver(&app, f, Some("wheel".into())),
-            // The shortcut always opens the wheel. With nothing selected (or no permission to read the selection) it opens
-            // empty and asks for a file; picking one turns it into the real wheel for that file.
-            selection::Selection::Nothing => { show_editor(&app, "wheel"); let _ = app.emit_to(EDITOR, "wheel-empty", ()); }
+            // Nothing selected: the shortcut does nothing at all (no empty wheel, no window).
+            selection::Selection::Nothing => {}
+            // No permission to read the selection: ask once for it, and say so in the app, but do not open an empty wheel.
             selection::Selection::NeedsPermission => {
                 #[cfg(target_os = "macos")]
                 if !ASKED_ACCESSIBILITY.swap(true, Ordering::SeqCst) { mac::request_accessibility(); }
-                show_editor(&app, "wheel");
-                let _ = app.emit_to(EDITOR, "wheel-empty", serde_json::json!({ "needsPermission": true }));
                 let _ = app.emit("needs-permission", serde_json::json!({
                     "kind": "accessibility",
                     "message": "Allow Flick under Privacy & Security > Accessibility so the shortcut can see the files you selected.",

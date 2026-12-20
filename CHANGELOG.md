@@ -1,4 +1,11 @@
 # Changelog
+## Unreleased (0.1.5)
+- Shift-drag wheel: the desktop host now tells the wheel what is being dragged the moment it appears, so it opens as a full wheel you can drop on (before, it waited for an OS event that never came for a drag already in progress).
+- The shortcut does nothing when no file is selected (no empty wheel).
+- Wheel is smaller; Drop style has a liquid blob that follows the pointer; Ring highlight is a soft tinted slice.
+- Settings > Wheel redesigned: live preview, style/material/tone/colour, and moves reorder by drag and drop (Alt+arrows for the keyboard).
+- Releases publish only after every platform is uploaded, so installed apps never see a half-built `latest.json`.
+
 ## [Unreleased]
 ### Changed (wheel, Dock)
 - **New wheel.** Clean outline icons, the move's name in the centre, a lit slice that glides to your pointer and settles, the icon under it leans toward the pointer, and a soft light follows the pointer inside the glass.

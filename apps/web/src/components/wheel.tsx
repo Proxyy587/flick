@@ -9,7 +9,7 @@ import { tick, pick, success } from "@/lib/haptics";
 export interface WheelItem { id: string; label: string; icon: IconName }
 export interface WheelPreview { src?: string; icon?: IconName; name?: string; size?: string }
 
-const R_OUT = 184, R_IN = 106, RC = 13, C = 200, ICON = 34;
+const R_OUT = 178, R_IN = 102, RC = 13, C = 200, ICON = 34;
 const rad = (d: number) => (d * Math.PI) / 180;
 const f = (n: number) => Math.round(n * 100) / 100;
 
@@ -69,6 +69,14 @@ export function Wheel({ items, center, active, onActive, onPick, onDropOn, size 
     const d = Math.hypot(dx, dy) || 1, m = Math.min(6, d / 6);
     el.style.setProperty("--mx", `${f((dx / d) * m)}px`); el.style.setProperty("--my", `${f((dy / d) * m)}px`);
   };
+  /** Drop style: the bulge on the rim follows the pointer's angle (within the lit slice), so the liquid is pulled toward you. */
+  const pull = (e: { clientX: number; clientY: number }) => {
+    const el = root.current, r = el?.getBoundingClientRect(); if (!el || !r || active < 0) return;
+    let a = (Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180) / Math.PI + 90;   // 0 = straight up
+    let off = (a - active * step) % 360; if (off > 180) off -= 360; if (off < -180) off += 360;
+    const lim = Math.min(step, 110) / 2 - 6; off = Math.max(-lim, Math.min(lim, off));
+    el.style.setProperty("--ba", `${f(active * step + off)}deg`);
+  };
   /** A soft light under the pointer, inside the glass. */
   const glow = (e: { clientX: number; clientY: number }) => { const el = root.current, r = el?.getBoundingClientRect(); if (!el || !r) return; el.style.setProperty("--gx", `${f(((e.clientX - r.left) / r.width) * 100)}%`); el.style.setProperty("--gy", `${f(((e.clientY - r.top) / r.height) * 100)}%`); };
   const pillText = dragging && active >= 0 ? outName?.(active) : undefined;
@@ -76,19 +84,24 @@ export function Wheel({ items, center, active, onActive, onPick, onDropOn, size 
   const rm = (R_OUT + R_IN) / 2;
   return (
     <div ref={root} className="wheel" data-style={style} data-material={look.material} data-tone={tone} data-dragging={dragging ? "true" : "false"}
-      style={{ width: size, height: size, ["--w-accent" as string]: look.accent, ["--w-on-accent" as string]: onColor(look.accent) }} role="menu" aria-label="Actions for this file"
-      onPointerMove={(e) => { lean(e); glow(e); }} onPointerLeave={() => { root.current?.style.setProperty("--mx", "0px"); root.current?.style.setProperty("--my", "0px"); }}>
+      style={{ width: size, height: size, ["--w-accent" as string]: look.accent, ["--ba" as string]: `${f(Math.max(0, active) * step)}deg`, ["--w-on-accent" as string]: onColor(look.accent) }} role="menu" aria-label="Actions for this file"
+      onPointerMove={(e) => { lean(e); glow(e); if (drop) pull(e); }} onPointerLeave={() => { root.current?.style.setProperty("--mx", "0px"); root.current?.style.setProperty("--my", "0px"); }}>
       <div className="wheel-glass" aria-hidden />
       <svg viewBox="0 0 400 400" width={size} height={size} role="presentation">
         {(style === "ring" || drop) && <g className="wheel-lines" aria-hidden>{items.map((it, i) => { const a = rad(-90 + i * step + step / 2); return n > 1 ? <line key={it.id} x1={f(C + (R_IN + 6) * Math.cos(a))} y1={f(C + (R_IN + 6) * Math.sin(a))} x2={f(C + (R_OUT - 6) * Math.cos(a))} y2={f(C + (R_OUT - 6) * Math.sin(a))} /> : null; })}</g>}
-        {drop && <defs><filter id={`goo${gid}`} x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceGraphic" stdDeviation="6" result="b" /><feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" /></filter></defs>}
+        {drop && <defs><linearGradient id={`lq${gid}`} x1="0" y1="1" x2="1" y2="0"><stop offset="0" style={{ stopColor: "var(--accent)" }} /><stop offset="1" style={{ stopColor: "color-mix(in srgb, var(--accent) 45%, #ff5fd2)" }} /></linearGradient><filter id={`goo${gid}`} x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceGraphic" stdDeviation="6" result="b" /><feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" /></filter></defs>}
         {halo && <g className="wheel-ticks" aria-hidden>{Array.from({ length: 60 }, (_, i) => { const a = rad(i * 6), r1 = R_OUT - (i % 5 === 0 ? 9 : 5); return <line key={i} x1={f(C + r1 * Math.cos(a))} y1={f(C + r1 * Math.sin(a))} x2={f(C + (R_OUT - 1) * Math.cos(a))} y2={f(C + (R_OUT - 1) * Math.sin(a))} />; })}</g>}
+        {drop ? (
+          <g filter={`url(#goo${gid})`} className="wheel-liquid">
+            <g className="wheel-hl" data-on={active >= 0} data-snap={snap} style={{ ["--rot" as string]: `${turns.current.angle}deg` }}><path d={wedge(-90, Math.min(step, 110), 2)} fill={`url(#lq${gid})`} /></g>
+            <g className="wheel-bead" data-on={active >= 0}><circle cx={C} cy={C - R_OUT + 2} r={21} fill={`url(#lq${gid})`} /></g>
+          </g>
+        ) : (
         <g className="wheel-hl" data-on={active >= 0} data-snap={snap} style={{ ["--rot" as string]: `${turns.current.angle}deg` }}>
           {orbit ? <circle cx={C} cy={C - rm} r={ICON * 0.95} />
             : halo ? <path className="wheel-arc" d={`M${f(C + (R_OUT - 3) * Math.cos(rad(-90 - Math.min(step, 70) * 0.4)))} ${f(C + (R_OUT - 3) * Math.sin(rad(-90 - Math.min(step, 70) * 0.4)))}A${R_OUT - 3} ${R_OUT - 3} 0 0 1 ${f(C + (R_OUT - 3) * Math.cos(rad(-90 + Math.min(step, 70) * 0.4)))} ${f(C + (R_OUT - 3) * Math.sin(rad(-90 + Math.min(step, 70) * 0.4)))}`} />
-            : drop ? <g filter={`url(#goo${gid})`}><path d={wedge(-90, Math.min(step, 110), 3)} /><circle cx={C} cy={C - R_OUT + 4} r={26} /></g>
-            : <path d={wedge(-90, Math.min(step, petals ? 110 : 110), petals ? 7 : 3)} />}
-        </g>
+            : <path d={wedge(-90, Math.min(step, 110), petals ? 7 : 2)} />}
+        </g>)}
         <g key={center + n} className="wheel-level">
           {items.map((it, i) => {
             const mid = -90 + i * step, on = i === active, ang = rad(mid), ix = C + rm * Math.cos(ang), iy = C + rm * Math.sin(ang);

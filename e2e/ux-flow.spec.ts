@@ -77,3 +77,15 @@ test("hovering anything inside a tool row shows the pointer cursor", async ({ pa
     expect(await page.locator(sel).first().evaluate((e) => getComputedStyle(e).cursor), sel).toBe("pointer");
   }
 });
+
+test("settings: wheel moves reorder by drag and drop, and the look controls change the wheel", async ({ page }) => {
+  await page.goto("/settings/");
+  const rows = page.locator(".moves .move-list").first().locator(".move-row");
+  await expect(rows.first()).toContainText("Compress");
+  await rows.filter({ hasText: "Rotate" }).dragTo(rows.first());
+  await expect(rows.first()).toContainText("Rotate");
+  await page.getByRole("group", { name: "Wheel style" }).getByRole("button", { name: "Orbit" }).click();
+  await expect(page.locator(".wheel-stage .wheel")).toHaveAttribute("data-style", "orbit");
+  await page.getByRole("group", { name: "Tone" }).getByRole("button", { name: "Light" }).click();
+  await expect(page.locator(".wheel-stage .wheel")).toHaveAttribute("data-tone", "light");
+});
