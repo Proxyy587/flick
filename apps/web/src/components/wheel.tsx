@@ -1,45 +1,53 @@
 "use client";
-import { useEffect, useRef } from "react";
-import { type IconName } from "@/lib/pixel-icons";
+import { useEffect, useId, useRef, useState } from "react";
+import { GRID, iconPath, type IconName } from "@/lib/pixel-icons";
 import { PixelIcon } from "./pixel";
+import { WHEEL_ICONS } from "@/lib/wheel-icons";
+import { onColor, wheelLookStore } from "@/lib/store";
 import { tick, pick, success } from "@/lib/haptics";
 
 export interface WheelItem { id: string; label: string; icon: IconName }
 export interface WheelPreview { src?: string; icon?: IconName; name?: string; size?: string }
 
-const R_OUT = 190, R_IN = 102, GAP = 8, RC = 14, C = 200;
+const R_OUT = 184, R_IN = 106, RC = 13, C = 200, ICON = 34;
 const rad = (d: number) => (d * Math.PI) / 180;
 const f = (n: number) => Math.round(n * 100) / 100;
 
-/** Annular sector with rounded corners and a constant-width gap to its neighbours (the sides are offset lines, not radial ones). */
-function petal(mid: number, span: number) {
-  const h = GAP / 2, th0 = rad(mid - span / 2), th1 = rad(mid + span / 2);
-  const u0 = [Math.cos(th0), Math.sin(th0)], n0 = [-Math.sin(th0), Math.cos(th0)];   // side at the lower angle; n points into the petal
+/** Annular sector with rounded corners and a constant-width gap `gap` to its neighbours (the sides are offset lines, not radial ones). */
+function wedge(mid: number, span: number, gap: number) {
+  const h = gap / 2, th0 = rad(mid - span / 2), th1 = rad(mid + span / 2);
+  const u0 = [Math.cos(th0), Math.sin(th0)], n0 = [-Math.sin(th0), Math.cos(th0)];   // side at the lower angle; n points into the wedge
   const u1 = [Math.cos(th1), Math.sin(th1)], n1 = [Math.sin(th1), -Math.cos(th1)];   // side at the upper angle
-  const corner = (u: number[], n: number[], D: number, R: number, outer: boolean) => {
+  const corner = (u: number[], n: number[], D: number, R: number) => {
     const off = h + RC, s = Math.sqrt(D * D - off * off), cx = s * u[0]! + off * n[0]!, cy = s * u[1]! + off * n[1]!;
-    return { side: [s * u[0]! + h * n[0]!, s * u[1]! + h * n[1]!], arc: [(cx * R) / D, (cy * R) / D], outer };
+    return { side: [s * u[0]! + h * n[0]!, s * u[1]! + h * n[1]!], arc: [(cx * R) / D, (cy * R) / D] };
   };
-  const o0 = corner(u0, n0, R_OUT - RC, R_OUT, true), o1 = corner(u1, n1, R_OUT - RC, R_OUT, true);
-  const i0 = corner(u0, n0, R_IN + RC, R_IN, false), i1 = corner(u1, n1, R_IN + RC, R_IN, false);
+  const o0 = corner(u0, n0, R_OUT - RC, R_OUT), o1 = corner(u1, n1, R_OUT - RC, R_OUT);
+  const i0 = corner(u0, n0, R_IN + RC, R_IN), i1 = corner(u1, n1, R_IN + RC, R_IN);
   const P = (p: number[]) => `${f(C + p[0]!)} ${f(C + p[1]!)}`;
   const large = span > 180 ? 1 : 0;
   return `M${P(i0.side)}L${P(o0.side)}A${RC} ${RC} 0 0 1 ${P(o0.arc)}A${R_OUT} ${R_OUT} 0 ${large} 1 ${P(o1.arc)}A${RC} ${RC} 0 0 1 ${P(o1.side)}L${P(i1.side)}A${RC} ${RC} 0 0 1 ${P(i1.arc)}A${R_IN} ${R_IN} 0 ${large} 0 ${P(i0.arc)}A${RC} ${RC} 0 0 1 ${P(i0.side)}Z`;
 }
-/** Invisible hit area with no gaps, so moving between petals never drops the highlight. */
+/** Invisible hit area with no gaps, so moving between slices never drops the highlight. */
 function sector(a0: number, a1: number) {
   const p = (r: number, d: number) => `${f(C + r * Math.cos(rad(d)))} ${f(C + r * Math.sin(rad(d)))}`, large = a1 - a0 > 180 ? 1 : 0;
   return `M${p(R_IN - 6, a0)}L${p(R_OUT + 6, a0)}A${R_OUT + 6} ${R_OUT + 6} 0 ${large} 1 ${p(R_OUT + 6, a1)}L${p(R_IN - 6, a1)}A${R_IN - 6} ${R_IN - 6} 0 ${large} 0 ${p(R_IN - 6, a0)}Z`;
 }
 
-/** Radial action menu in the style of a macOS HUD. Works with a mouse, a dragged file (drop on a petal) and the keyboard (1-9, arrows, Enter).
- *  `preview` fills the hub; `dragging` + `outName` show the output filename pill next to the cursor while a file is over a petal. */
+/** Flick's action dial. A ring of moves around the file: the lit slice glides to wherever you point (it overshoots a little and settles),
+ *  the icon under it leans toward the pointer, and the centre names the move. Works with a mouse, a dragged file (drop on a slice) and the
+ *  keyboard (arrows, Enter). The theme picks the look: a solid disc with hairlines, or "orbit" with free-floating buttons.
+ *  `preview` fills the hub; `dragging` + `outName` show the output filename pill next to the cursor while a file is over a slice. */
 export function Wheel({ items, center, active, onActive, onPick, onDropOn, size = 380, hint, back, preview, dragging, outName }: {
   items: WheelItem[]; center: string; active: number; onActive: (i: number) => void; onPick: (i: number) => void;
   onDropOn?: (i: number, e: React.DragEvent) => void; size?: number; hint?: string; back?: () => void;
   preview?: WheelPreview; dragging?: boolean; outName?: (i: number) => string | undefined;
 }) {
-  const n = items.length, step = 360 / n, span = Math.min(step, 70);
+  const n = items.length, step = 360 / n, look = wheelLookStore.use(), gid = useId().replace(/:/g, "");
+  const style = look.style, orbit = style === "orbit", petals = style === "petals", drop = style === "drop", halo = style === "halo";
+  const [sysDark, setSysDark] = useState(true);
+  useEffect(() => { const m = matchMedia("(prefers-color-scheme: dark)"); setSysDark(m.matches); const h = () => setSysDark(m.matches); m.addEventListener("change", h); return () => m.removeEventListener("change", h); }, []);
+  const tone = look.tone === "auto" ? (sysDark ? "dark" : "light") : look.tone;
   const root = useRef<HTMLDivElement>(null), pill = useRef<HTMLDivElement>(null);
   const turns = useRef({ angle: 0, prev: -1 });
   // Continuous angle: always take the short way round, and snap (no travel) when the highlight appears from nothing.
@@ -53,25 +61,48 @@ export function Wheel({ items, center, active, onActive, onPick, onDropOn, size 
     const r = root.current?.getBoundingClientRect(); if (!r || !pill.current) return;
     pill.current.style.setProperty("--px", `${Math.round(e.clientX - r.left + 16)}px`); pill.current.style.setProperty("--py", `${Math.round(e.clientY - r.top + 18)}px`);
   };
+  /** The lit icon leans up to 6px toward the pointer, like a magnet. */
+  const lean = (e: { clientX: number; clientY: number }) => {
+    const el = root.current, r = el?.getBoundingClientRect(); if (!el || !r || active < 0) return;
+    const k = r.width / 400, rm = (R_OUT + R_IN) / 2, a = rad(-90 + active * step);
+    const dx = e.clientX - (r.left + r.width / 2 + rm * k * Math.cos(a)), dy = e.clientY - (r.top + r.height / 2 + rm * k * Math.sin(a));
+    const d = Math.hypot(dx, dy) || 1, m = Math.min(6, d / 6);
+    el.style.setProperty("--mx", `${f((dx / d) * m)}px`); el.style.setProperty("--my", `${f((dy / d) * m)}px`);
+  };
+  /** A soft light under the pointer, inside the glass. */
+  const glow = (e: { clientX: number; clientY: number }) => { const el = root.current, r = el?.getBoundingClientRect(); if (!el || !r) return; el.style.setProperty("--gx", `${f(((e.clientX - r.left) / r.width) * 100)}%`); el.style.setProperty("--gy", `${f(((e.clientY - r.top) / r.height) * 100)}%`); };
   const pillText = dragging && active >= 0 ? outName?.(active) : undefined;
+  const cap = active >= 0 ? items[active]?.label ?? center : center;
+  const rm = (R_OUT + R_IN) / 2;
   return (
-    <div ref={root} className="wheel" data-dragging={dragging ? "true" : "false"} style={{ width: size, height: size }} role="menu" aria-label="Actions for this file">
+    <div ref={root} className="wheel" data-style={style} data-material={look.material} data-tone={tone} data-dragging={dragging ? "true" : "false"}
+      style={{ width: size, height: size, ["--w-accent" as string]: look.accent, ["--w-on-accent" as string]: onColor(look.accent) }} role="menu" aria-label="Actions for this file"
+      onPointerMove={(e) => { lean(e); glow(e); }} onPointerLeave={() => { root.current?.style.setProperty("--mx", "0px"); root.current?.style.setProperty("--my", "0px"); }}>
       <div className="wheel-glass" aria-hidden />
       <svg viewBox="0 0 400 400" width={size} height={size} role="presentation">
-        <g className="wheel-hl" data-on={active >= 0} data-snap={snap} style={{ ["--rot" as string]: `${turns.current.angle}deg` }}><path d={petal(-90, span)} /></g>
+        {(style === "ring" || drop) && <g className="wheel-lines" aria-hidden>{items.map((it, i) => { const a = rad(-90 + i * step + step / 2); return n > 1 ? <line key={it.id} x1={f(C + (R_IN + 6) * Math.cos(a))} y1={f(C + (R_IN + 6) * Math.sin(a))} x2={f(C + (R_OUT - 6) * Math.cos(a))} y2={f(C + (R_OUT - 6) * Math.sin(a))} /> : null; })}</g>}
+        {drop && <defs><filter id={`goo${gid}`} x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceGraphic" stdDeviation="6" result="b" /><feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" /></filter></defs>}
+        {halo && <g className="wheel-ticks" aria-hidden>{Array.from({ length: 60 }, (_, i) => { const a = rad(i * 6), r1 = R_OUT - (i % 5 === 0 ? 9 : 5); return <line key={i} x1={f(C + r1 * Math.cos(a))} y1={f(C + r1 * Math.sin(a))} x2={f(C + (R_OUT - 1) * Math.cos(a))} y2={f(C + (R_OUT - 1) * Math.sin(a))} />; })}</g>}
+        <g className="wheel-hl" data-on={active >= 0} data-snap={snap} style={{ ["--rot" as string]: `${turns.current.angle}deg` }}>
+          {orbit ? <circle cx={C} cy={C - rm} r={ICON * 0.95} />
+            : halo ? <path className="wheel-arc" d={`M${f(C + (R_OUT - 3) * Math.cos(rad(-90 - Math.min(step, 70) * 0.4)))} ${f(C + (R_OUT - 3) * Math.sin(rad(-90 - Math.min(step, 70) * 0.4)))}A${R_OUT - 3} ${R_OUT - 3} 0 0 1 ${f(C + (R_OUT - 3) * Math.cos(rad(-90 + Math.min(step, 70) * 0.4)))} ${f(C + (R_OUT - 3) * Math.sin(rad(-90 + Math.min(step, 70) * 0.4)))}`} />
+            : drop ? <g filter={`url(#goo${gid})`}><path d={wedge(-90, Math.min(step, 110), 3)} /><circle cx={C} cy={C - R_OUT + 4} r={26} /></g>
+            : <path d={wedge(-90, Math.min(step, petals ? 110 : 110), petals ? 7 : 3)} />}
+        </g>
         <g key={center + n} className="wheel-level">
           {items.map((it, i) => {
-            const mid = -90 + i * step, on = i === active, ang = rad(mid), rm = (R_OUT + R_IN) / 2 + 2, ix = C + rm * Math.cos(ang), iy = C + rm * Math.sin(ang);
+            const mid = -90 + i * step, on = i === active, ang = rad(mid), ix = C + rm * Math.cos(ang), iy = C + rm * Math.sin(ang);
             return (
               <g key={it.id} className="wheel-petal" data-active={on} role="menuitem" tabIndex={0} aria-label={it.label} style={{ ["--i" as string]: i }}
                 onPointerEnter={() => { if (i !== active) tick(); onActive(i); }} onClick={() => { pick(); onPick(i); }} onFocus={() => onActive(i)}
                 onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); onPick(i); } }}
                 onDragEnter={(e) => { e.preventDefault(); if (i !== active) tick(); onActive(i); trackPill(e); }} onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; onActive(i); trackPill(e); }}
                 onDrop={(e) => { e.preventDefault(); e.stopPropagation(); pick(); onDropOn?.(i, e); }}>
-                <path className="wheel-face" d={petal(mid, span)} style={on ? { opacity: 0 } : undefined} />
+                {orbit && <circle className="wheel-face" cx={f(ix)} cy={f(iy)} r={ICON * 0.8} style={on ? { opacity: 0 } : undefined} />}
+                {petals && <path className="wheel-face" d={wedge(mid, Math.min(step, 110), 7)} style={on ? { opacity: 0 } : undefined} />}
                 <path className="wheel-hit" d={sector(mid - step / 2, mid + step / 2)} />
-                <g className="wheel-content">
-                  <text x={f(ix)} y={f(iy + 5)} textAnchor="middle" className="wheel-label">{it.label}</text>
+                <g className="wheel-content" transform={`translate(${f(ix - ICON / 2)} ${f(iy - ICON / 2)})`}>
+                  <g className="wheel-lift">{WHEEL_ICONS[it.icon] ? <svg className="wheel-ico line" width={ICON} height={ICON} viewBox="0 0 24 24"><path d={WHEEL_ICONS[it.icon]} /></svg> : <svg className="wheel-ico" width={ICON} height={ICON} viewBox={`0 0 ${GRID} ${GRID}`}><path d={iconPath(it.icon)} /></svg>}</g>
                 </g>
               </g>
             );
@@ -82,12 +113,12 @@ export function Wheel({ items, center, active, onActive, onPick, onDropOn, size 
         {preview?.src && /* eslint-disable-next-line @next/next/no-img-element */ <img src={preview.src} alt="" draggable={false} />}
         {!preview?.src && (
           <div className="hub-body">
-            <PixelIcon name={preview?.icon ?? "file"} size={30} />
+            {WHEEL_ICONS[preview?.icon ?? "file"] ? <svg className="wheel-ico line hub-ico" width={32} height={32} viewBox="0 0 24 24"><path d={WHEEL_ICONS[preview?.icon ?? "file"]} /></svg> : <PixelIcon name={preview?.icon ?? "file"} size={30} />}
             {preview?.name && <span className="hub-name">{preview.name}</span>}
             {preview?.size && <span className="hub-size">{preview.size}</span>}
           </div>
         )}
-        <div className="hub-cap"><span>{center}</span>{hint && <small>{hint}</small>}</div>
+        <div className="hub-cap"><span key={cap} className="hub-label" data-lit={active >= 0}>{cap}</span>{(active >= 0 ? center : hint) && <small>{active >= 0 ? center : hint}</small>}</div>
         {back && <button type="button" className="hub-back" onClick={back} aria-label="Back"><PixelIcon name="chevron" size={14} />Back</button>}
       </div>
       <div ref={pill} className="wheel-pill" data-on={!!pillText} aria-hidden><i>+</i>{pillText}</div>

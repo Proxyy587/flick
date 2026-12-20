@@ -1,5 +1,9 @@
 # Changelog
 ## [Unreleased]
+### Changed (wheel, Dock)
+- **New wheel.** Clean outline icons, the move's name in the centre, a lit slice that glides to your pointer and settles, the icon under it leans toward the pointer, and a soft light follows the pointer inside the glass.
+- **Make it yours** (Settings > Wheel): five styles (Ring, Orbit, Petals, Drop, Halo), three materials (Clear, Frosted, Solid), Dark / Light / Match system, and a highlight colour (six presets or any colour). The old theme list is replaced; every combination works.
+- **The Dock icon follows the window (macOS).** Close the window and Flick leaves the Dock; only the menu-bar icon, the shortcut and the wheel stay. Open it again from the menu bar or the shortcut and the icon returns. "Hide Dock icon" in Settings still keeps it hidden even while the window is open.
 ### Fixed (desktop app did not update)
 - The old updater downloaded in silence, waited for the window to hide before restarting, and logged failures only to stderr, so an open app stayed old with no clue why. Updates are now **shown**: a **dialog** for a big update (a higher major, or on 0.x a higher minor such as 0.1.x to 0.2.0) with Update now / Later, and an **alert banner** with "Update and restart" for a small one. Download progress and any error are shown. If Flick is only in the tray, a small update installs and restarts by itself. Settings has a version line and **Check for updates**. The first check runs 6 s after launch (was 20 s). Apps older than 0.1.3 keep the old behaviour for the update to 0.1.3: they install it when the window is hidden or on the next launch.
 ### Added (everyday tools, 10 more)

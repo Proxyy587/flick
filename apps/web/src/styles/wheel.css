@@ -6,11 +6,9 @@
   position: relative; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased; animation: wheel-in 240ms var(--e-pop) both;
 }
-:root[data-theme="dark"] .wheel { --w-glass: rgb(24 24 28 / 0.6); --w-petal: rgb(255 255 255 / 0.13); --w-petal-rim: rgb(255 255 255 / 0.24); --w-rim: rgb(255 255 255 / 0.2); --w-edge: rgb(0 0 0 / 0.5); --w-hub: rgb(14 14 16 / 0.55); --w-cap: rgb(20 20 22 / 0.72); --w-shadow: 0 34px 70px -18px rgb(0 0 0 / 0.7), 0 10px 24px rgb(0 0 0 / 0.4); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .wheel { --w-glass: rgb(24 24 28 / 0.6); --w-petal: rgb(255 255 255 / 0.13); --w-petal-rim: rgb(255 255 255 / 0.24); --w-rim: rgb(255 255 255 / 0.2); --w-edge: rgb(0 0 0 / 0.5); --w-hub: rgb(14 14 16 / 0.55); --w-cap: rgb(20 20 22 / 0.72); --w-shadow: 0 34px 70px -18px rgb(0 0 0 / 0.7), 0 10px 24px rgb(0 0 0 / 0.4); } }
 @keyframes wheel-in { from { opacity: 0; transform: scale(0.9); } }
 @keyframes petal-in { from { opacity: 0; transform: scale(0.9); } }
-.wheel-glass { position: absolute; inset: 0.5%; border-radius: 50%; background: var(--w-glass); backdrop-filter: blur(28px) saturate(1.8); -webkit-backdrop-filter: blur(28px) saturate(1.8);
+.wheel-glass { position: absolute; inset: 3.4%; border-radius: 50%; background: var(--w-glass); backdrop-filter: blur(28px) saturate(1.8); -webkit-backdrop-filter: blur(28px) saturate(1.8);
   box-shadow: inset 0 0 0 1px var(--w-rim), inset 0 1.5px 0 var(--w-rim), 0 0 0 0.5px var(--w-edge), var(--w-shadow); }
 .wheel svg { position: relative; display: block; overflow: visible; }
 .wheel-petal { cursor: pointer; outline: none; transform-box: fill-box; transform-origin: center; animation: petal-in 220ms var(--e-pop) both; animation-delay: calc(var(--i, 0) * 22ms * var(--motion-scale) + 40ms * var(--motion-scale)); }
@@ -139,15 +137,7 @@ html[data-surface="editor"] .scrim, html[data-surface="editor"] .scrim:has(.shee
 html[data-surface="editor"] .sheet { max-height: calc(100dvh - 24px); }
 html[data-surface="demo"] .wheel-layer { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
 
-/* ===== Wheel themes (Settings > Wheel). `data-wheel` on <html>; absent = Glass, which follows light/dark. ===== */
-:root[data-wheel] .wheel { --w-ink: var(--ink); }
-:root[data-wheel="midnight"] .wheel { --w-glass: rgb(12 14 26 / 0.84); --w-petal: rgb(255 255 255 / 0.07); --w-petal-rim: rgb(255 255 255 / 0.16); --w-rim: rgb(255 255 255 / 0.14); --w-edge: rgb(0 0 0 / 0.6); --w-hub: rgb(8 9 18 / 0.7); --w-cap: rgb(8 9 18 / 0.8); --ink: #eef0ff; --ink-2: #aab0d8; --ink-3: #848bb8; --accent: #7c8cff; --on-accent: #080b24; --w-shadow: 0 34px 70px -18px rgb(0 0 0 / 0.75), 0 10px 24px rgb(0 0 0 / 0.45); }
-:root[data-wheel="paper"] .wheel { --w-glass: rgb(248 245 238 / 0.97); --w-petal: #ffffff; --w-petal-rim: rgb(28 27 25 / 0.1); --w-rim: rgb(255 255 255 / 0.9); --w-edge: rgb(28 27 25 / 0.14); --w-hub: #ffffff; --w-cap: rgb(255 255 255 / 0.9); --ink: #1c1b19; --ink-2: #5f5c56; --ink-3: #77736c; --accent: #1c1b19; --on-accent: #ffffff; --w-shadow: 0 30px 60px -20px rgb(28 27 25 / 0.3), 0 8px 20px rgb(28 27 25 / 0.1); }
-:root[data-wheel="mono"] .wheel { --w-glass: rgb(0 0 0 / 0.82); --w-petal: rgb(255 255 255 / 0.08); --w-petal-rim: rgb(255 255 255 / 0.2); --w-rim: rgb(255 255 255 / 0.18); --w-edge: rgb(255 255 255 / 0.08); --w-hub: rgb(0 0 0 / 0.7); --w-cap: rgb(0 0 0 / 0.75); --ink: #ffffff; --ink-2: #c4c4c4; --ink-3: #9a9a9a; --accent: #ffffff; --on-accent: #000000; --w-shadow: 0 34px 70px -18px rgb(0 0 0 / 0.8), 0 10px 24px rgb(0 0 0 / 0.5); }
-:root[data-wheel="aurora"] .wheel { --w-glass: rgb(38 22 78 / 0.62); --w-petal: rgb(255 255 255 / 0.12); --w-petal-rim: rgb(255 255 255 / 0.26); --w-rim: rgb(220 200 255 / 0.28); --w-edge: rgb(20 8 50 / 0.5); --w-hub: rgb(24 12 56 / 0.6); --w-cap: rgb(24 12 56 / 0.75); --ink: #f6f0ff; --ink-2: #cdbdf0; --ink-3: #a894d6; --accent: #b779ff; --on-accent: #1a0838; }
-:root[data-wheel="forest"] .wheel { --w-glass: rgb(12 44 30 / 0.66); --w-petal: rgb(255 255 255 / 0.1); --w-petal-rim: rgb(220 255 220 / 0.22); --w-rim: rgb(200 255 210 / 0.22); --w-edge: rgb(0 20 10 / 0.5); --w-hub: rgb(8 32 20 / 0.62); --w-cap: rgb(8 32 20 / 0.78); --ink: #effff1; --ink-2: #b6dcbd; --ink-3: #8fbf9a; --accent: #94e56f; --on-accent: #0b2a12; }
-:root[data-wheel="sunset"] .wheel { --w-glass: rgb(70 26 24 / 0.64); --w-petal: rgb(255 255 255 / 0.11); --w-petal-rim: rgb(255 225 205 / 0.24); --w-rim: rgb(255 215 190 / 0.24); --w-edge: rgb(40 8 4 / 0.5); --w-hub: rgb(50 16 14 / 0.62); --w-cap: rgb(50 16 14 / 0.78); --ink: #fff4ec; --ink-2: #f0c8b0; --ink-3: #cf9f88; --accent: #ff8a4c; --on-accent: #2b0f00; }
-:root[data-wheel="accent"] .wheel { --w-glass: color-mix(in srgb, var(--accent) 34%, rgb(16 16 22 / 0.7)); --w-petal: rgb(255 255 255 / 0.14); --w-petal-rim: rgb(255 255 255 / 0.3); --w-rim: rgb(255 255 255 / 0.28); --w-edge: rgb(0 0 0 / 0.4); --w-hub: color-mix(in srgb, var(--accent) 22%, rgb(10 10 16 / 0.7)); --w-cap: color-mix(in srgb, var(--accent) 22%, rgb(10 10 16 / 0.8)); --ink: #ffffff; --ink-2: rgb(255 255 255 / 0.75); --ink-3: rgb(255 255 255 / 0.55); --accent: #ffffff; --on-accent: #111; }
+/* ===== Wheel look (Settings > Wheel): style x material x tone x accent, all set as attributes on .wheel ===== */
 .wheel-theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: var(--s-2); }
 .wheel-theme { display: grid; justify-items: center; gap: 6px; padding: 10px 6px 8px; border-radius: var(--r-4); background: var(--control); font-size: var(--t-sm); color: var(--ink-2); cursor: pointer; border: 0; }
 .wheel-theme[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); color: var(--ink); }
@@ -159,3 +149,65 @@ html[data-surface="demo"] .wheel-layer { background: transparent; backdrop-filte
 .wheel-prefs-row span { flex: 1; font-size: var(--t-sm); }
 .wheel-prefs-prev { display: grid; place-items: center; padding: var(--s-4); border-radius: var(--r-5); background: linear-gradient(135deg, #7d8fb8, #cdb4d8 55%, #f2c7a5); }
 @media (max-width: 760px) { .wheel-prefs { grid-template-columns: 1fr; } }
+
+/* tone */
+.wheel { --accent: var(--w-accent, #4f7cff); --on-accent: var(--w-on-accent, #fff); }
+.wheel[data-tone="dark"] { --w-ink: #f4f5f8; --ink: #f4f5f8; --ink-2: rgb(255 255 255 / 0.72); --ink-3: rgb(255 255 255 / 0.5); --w-rim: rgb(255 255 255 / 0.2); --w-edge: rgb(0 0 0 / 0.55); --w-line: rgb(255 255 255 / 0.13);
+  --w-face: rgb(255 255 255 / 0.09); --w-petal-rim: rgb(255 255 255 / 0.14); --w-shadow: 0 34px 70px -18px rgb(0 0 0 / 0.7), 0 10px 24px rgb(0 0 0 / 0.4); --w-spot: rgb(255 255 255 / 0.16); }
+.wheel[data-tone="light"] { --w-ink: #1a1b20; --ink: #1a1b20; --ink-2: rgb(20 21 26 / 0.72); --ink-3: rgb(20 21 26 / 0.5); --w-rim: rgb(255 255 255 / 0.85); --w-edge: rgb(0 0 0 / 0.12); --w-line: rgb(20 21 26 / 0.12);
+  --w-face: rgb(255 255 255 / 0.7); --w-petal-rim: rgb(20 21 26 / 0.08); --w-shadow: 0 34px 70px -18px rgb(10 12 30 / 0.3), 0 10px 24px rgb(10 12 30 / 0.12); --w-spot: rgb(255 255 255 / 0.7); }
+/* material */
+.wheel[data-tone="dark"][data-material="clear"] { --w-glass: rgb(30 32 42 / 0.34); --w-blur: 22px; --w-hub: rgb(20 22 30 / 0.45); }
+.wheel[data-tone="dark"][data-material="frosted"] { --w-glass: rgb(26 27 34 / 0.74); --w-blur: 34px; --w-hub: rgb(14 15 20 / 0.72); }
+.wheel[data-tone="dark"][data-material="solid"] { --w-glass: #202128; --w-blur: 0px; --w-hub: #14151a; }
+.wheel[data-tone="light"][data-material="clear"] { --w-glass: rgb(255 255 255 / 0.36); --w-blur: 22px; --w-hub: rgb(255 255 255 / 0.5); }
+.wheel[data-tone="light"][data-material="frosted"] { --w-glass: rgb(248 248 251 / 0.78); --w-blur: 34px; --w-hub: rgb(255 255 255 / 0.85); }
+.wheel[data-tone="light"][data-material="solid"] { --w-glass: #f3f3f6; --w-blur: 0px; --w-hub: #ffffff; }
+.wheel[data-material] { --w-cap: var(--w-hub); }
+.wheel-glass { backdrop-filter: blur(var(--w-blur, 30px)) saturate(1.7); -webkit-backdrop-filter: blur(var(--w-blur, 30px)) saturate(1.7);
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), var(--w-spot, transparent) 0, transparent 46%), var(--w-glass); }
+/* dividers, face fills, the lit slice */
+.wheel-lines line { stroke: var(--w-line); stroke-width: 1; }
+.wheel-face { fill: var(--w-face); stroke: var(--w-petal-rim); stroke-width: 1; filter: none; }
+.wheel-hl { fill: var(--accent); filter: drop-shadow(0 0 12px color-mix(in srgb, var(--accent) 55%, transparent)); }
+.wheel-ico { fill: var(--w-ink); }
+.wheel-content { pointer-events: none; }
+.wheel-lift { transform-box: fill-box; transform-origin: center; transition: transform 300ms cubic-bezier(0.34, 1.5, 0.5, 1); }
+.wheel-petal[data-active="true"] .wheel-lift { transform: translate(var(--mx, 0px), var(--my, 0px)) scale(1.14); }
+.wheel-petal[data-active="true"] .wheel-ico { fill: var(--on-accent); }
+.wheel-petal { animation: petal-in 260ms var(--e-pop) both; }
+/* style: orbit — no disc, round buttons */
+.wheel[data-style="orbit"] .wheel-glass { display: none; }
+.wheel[data-style="orbit"] .wheel-face { fill: var(--w-glass); stroke: var(--w-rim); filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.25)); }
+.wheel[data-style="orbit"][data-material="clear"] .wheel-face { backdrop-filter: blur(20px); }
+.wheel[data-style="orbit"] .wheel-hub { box-shadow: inset 0 0 0 1px var(--w-rim), 0 10px 26px rgb(0 0 0 / 0.3); }
+/* style: petals — tiles on the disc, no hairlines */
+.wheel[data-style="petals"] .wheel-glass { background: var(--w-glass); }
+.wheel[data-style="petals"] .wheel-face { filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.18)); }
+/* style: halo — bare icons, ticks, a lit arc */
+.wheel[data-style="halo"] .wheel-glass { background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), var(--w-spot, transparent) 0, transparent 46%), var(--w-glass); }
+.wheel-ticks line { stroke: var(--w-line); stroke-width: 1.2; stroke-linecap: round; }
+.wheel[data-style="halo"] .wheel-hl { fill: none; }
+.wheel-arc { fill: none; stroke: var(--accent); stroke-width: 5; stroke-linecap: round; }
+.wheel[data-style="halo"] .wheel-petal[data-active="true"] .wheel-ico { fill: var(--accent); }
+/* hub text */
+.hub-cap { background: none; color: var(--w-ink); }
+.hub-label { font-size: 13px; font-weight: 600; letter-spacing: 0; animation: label-in 180ms var(--e-out) both; }
+.hub-label[data-lit="true"] { color: var(--w-ink); }
+@keyframes label-in { from { opacity: 0; transform: translateY(3px); } }
+.wheel-hub { width: 42%; height: 42%; background: var(--w-hub); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+/* settings */
+.look-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s-2); }
+.look-style { display: grid; justify-items: center; gap: 6px; padding: 10px 4px 8px; border: 0; border-radius: var(--r-4); background: var(--control); color: var(--ink-2); font-size: var(--t-sm); cursor: pointer; }
+.look-style[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); color: var(--ink); }
+.look-style svg { width: 44px; height: 44px; }
+.look-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); flex-wrap: wrap; }
+.look-swatches { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.look-sw { width: 28px; height: 28px; border-radius: 50%; border: 0; cursor: pointer; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18); }
+.look-sw[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+.look-custom { width: 32px; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
+@media (max-width: 560px) { .look-grid { grid-template-columns: repeat(3, 1fr); } }
+.wheel-ico.line { fill: none; stroke: var(--w-ink); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; shape-rendering: geometricPrecision; transition: stroke var(--d-fast) var(--e-out); }
+.wheel-petal[data-active="true"] .wheel-ico.line { fill: none; stroke: var(--on-accent); }
+.wheel[data-style="halo"] .wheel-petal[data-active="true"] .wheel-ico.line { fill: none; stroke: var(--accent); }
+.hub-ico { opacity: 0.9; margin-bottom: 2px; }

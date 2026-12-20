@@ -22,6 +22,7 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 const LAUNCHER: &str = "launcher";
 
 pub(crate) fn show_main(app: &AppHandle) {
+    dock_icon(app, true);   // the Dock icon comes back while the window is open
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.show();
         let _ = w.unminimize();
@@ -234,6 +235,13 @@ fn apply_dock_policy(app: &AppHandle, hidden: bool) {
     { let _ = (app, hidden); }
 }
 
+/// macOS: the Dock icon follows the window. Open window = icon in the Dock; closed (hidden) window = no Dock icon, only the menu-bar icon,
+/// the shortcut and the wheel. "Hide Dock icon" in Settings keeps it hidden even while the window is open.
+pub(crate) fn dock_icon(app: &AppHandle, window_open: bool) {
+    let always_hidden = read_settings(app).get("hideDock").and_then(|x| x.as_bool()).unwrap_or(false);
+    apply_dock_policy(app, !window_open || always_hidden);
+}
+
 fn configured_shortcut(app: &AppHandle) -> String {
     if let Ok(v) = std::env::var("GIZMOBIT_SHORTCUT") { if v.parse::<Shortcut>().is_ok() { return v; } }
     settings_path(app).and_then(|p| std::fs::read_to_string(p).ok()).and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
@@ -368,7 +376,7 @@ pub fn run() {
                     // The webview only ever shows Flick's own pages; a stray link or redirect to the internet is refused.
                     .on_navigation(|url| matches!(url.scheme(), "tauri" | "about" | "blob" | "data") || url.host_str().map_or(false, |h| h == "tauri.localhost" || (cfg!(debug_assertions) && h == "localhost")))
                     .build()?;
-                if st.get("hideDock").and_then(|x| x.as_bool()).unwrap_or(false) { apply_dock_policy(app.handle(), true); }
+                if quiet || st.get("hideDock").and_then(|x| x.as_bool()).unwrap_or(false) { apply_dock_policy(app.handle(), true); }
             }
 
             // Created hidden at start so the shortcut feels instant.
@@ -472,6 +480,7 @@ pub fn run() {
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
                 let _ = window.hide();
+                if window.label() == "main" { dock_icon(window.app_handle(), false); }   // closing the window also removes the Dock icon
             }
         })
         .build(tauri::generate_context!())
@@ -484,6 +493,7 @@ pub fn run() {
             if code.is_none() {
                 api.prevent_exit();
                 if let Some(w) = handle.get_webview_window("main") { let _ = w.hide(); }
+                dock_icon(handle, false);
             }
         }
         // Clicking the Dock icon brings the Flick window back.

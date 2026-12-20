@@ -28,14 +28,24 @@ export const themeStore = createStore<"system" | "light" | "dark">("gb:theme:v1"
 export type Accent = "blue" | "tangerine" | "green" | "violet" | "pink" | "ink";
 export const ACCENTS: { id: Accent; name: string; swatch: string }[] = [{ id: "blue", name: "Blue", swatch: "#2f54ff" }, { id: "tangerine", name: "Tangerine", swatch: "#e8590c" }, { id: "green", name: "Green", swatch: "#1f9d63" }, { id: "violet", name: "Violet", swatch: "#7048e8" }, { id: "pink", name: "Pink", swatch: "#d6336c" }, { id: "ink", name: "Ink", swatch: "#1c1b19" }];
 export const accentStore = createStore<Accent>("gb:accent:v1", "blue");
-export type WheelTheme = "glass" | "midnight" | "paper" | "mono" | "aurora" | "forest" | "sunset" | "accent";
-export const WHEEL_THEMES: { id: WheelTheme; name: string; swatch: string; ring: string }[] = [
-  { id: "glass", name: "Glass", swatch: "#c9ceda", ring: "#ffffff" }, { id: "midnight", name: "Midnight", swatch: "#12152a", ring: "#7c8cff" },
-  { id: "paper", name: "Paper", swatch: "#f6f3ec", ring: "#1c1b19" }, { id: "mono", name: "Mono", swatch: "#050505", ring: "#ffffff" },
-  { id: "aurora", name: "Aurora", swatch: "#2a1750", ring: "#b779ff" }, { id: "forest", name: "Forest", swatch: "#0e3022", ring: "#94e56f" },
-  { id: "sunset", name: "Sunset", swatch: "#4b1c1a", ring: "#ff8a4c" }, { id: "accent", name: "Accent", swatch: "#243a9e", ring: "#ffffff" },
+/** How the wheel looks. Four independent choices, so every combination works. */
+export type WheelStyle = "ring" | "orbit" | "petals" | "drop" | "halo";
+export type WheelMaterial = "clear" | "frosted" | "solid";
+export type WheelTone = "dark" | "light" | "auto";
+export interface WheelLook { style: WheelStyle; material: WheelMaterial; tone: WheelTone; accent: string }
+export const WHEEL_STYLES: { id: WheelStyle; name: string; blurb: string }[] = [
+  { id: "ring", name: "Ring", blurb: "One solid disc with hairlines" }, { id: "orbit", name: "Orbit", blurb: "Round buttons around the hub" },
+  { id: "petals", name: "Petals", blurb: "Rounded tiles, like our logo" }, { id: "drop", name: "Drop", blurb: "A liquid bulge follows you" }, { id: "halo", name: "Halo", blurb: "Bare icons, a lit arc" },
 ];
-export const wheelThemeStore = createStore<WheelTheme>("gb:wheel-theme:v1", "glass");
+export const WHEEL_MATERIALS: { id: WheelMaterial; name: string }[] = [{ id: "clear", name: "Clear" }, { id: "frosted", name: "Frosted" }, { id: "solid", name: "Solid" }];
+export const WHEEL_ACCENTS: { id: string; name: string; hex: string }[] = [
+  { id: "blue", name: "Flick blue", hex: "#4f7cff" }, { id: "mint", name: "Mint", hex: "#4fe0b5" }, { id: "amber", name: "Amber", hex: "#ffb020" },
+  { id: "rose", name: "Rose", hex: "#ff6b9d" }, { id: "ice", name: "Ice", hex: "#9ec5ff" }, { id: "white", name: "White", hex: "#ffffff" },
+];
+export const DEFAULT_WHEEL_LOOK: WheelLook = { style: "ring", material: "frosted", tone: "dark", accent: "#4f7cff" };
+export const wheelLookStore = createStore<WheelLook>("gb:wheel-look:v1", DEFAULT_WHEEL_LOOK);
+/** Black or white text, whichever reads on this colour. */
+export const onColor = (hex: string) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim()); if (!m) return "#fff"; const n = parseInt(m[1]!, 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return 0.2126 * r + 0.7152 * g + 0.0722 * b > 150 ? "#14151a" : "#ffffff"; };
 /** Which moves each kind of file shows on the wheel, and in what order. `hidden` holds "kind.actionId"; `order` holds action ids per kind. */
 export interface WheelPrefs { hidden: string[]; order: Record<string, string[]> }
 export const wheelPrefsStore = createStore<WheelPrefs>("gb:wheel-prefs:v1", { hidden: [], order: {} });
@@ -48,7 +58,6 @@ export const pushRecent = (id: string) => recentStore.set([id, ...recentStore.ge
 export function applyTheme() {
   const t = themeStore.get(), m = motionStore.get(), d = document.documentElement;
   if (t === "system") d.removeAttribute("data-theme"); else d.dataset.theme = t;
-  const w = wheelThemeStore.get(); if (w === "glass") d.removeAttribute("data-wheel"); else d.dataset.wheel = w;
   const a = accentStore.get(); if (a === "blue") d.removeAttribute("data-accent"); else d.dataset.accent = a;
   if (m === "system") d.removeAttribute("data-reduced-motion"); else d.dataset.reducedMotion = String(m === "reduced");
 }
