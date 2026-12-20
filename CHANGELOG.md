@@ -1,5 +1,5 @@
 # Changelog
-## Unreleased (0.1.5)
+## 0.1.5
 - Shift-drag wheel: the desktop host now tells the wheel what is being dragged the moment it appears, so it opens as a full wheel you can drop on (before, it waited for an OS event that never came for a drag already in progress).
 - The shortcut does nothing when no file is selected (no empty wheel).
 - Wheel is smaller; Drop style has a liquid blob that follows the pointer; Ring highlight is a soft tinted slice.
