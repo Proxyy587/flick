@@ -62,7 +62,9 @@ describe("developer tools", () => {
     for (const u of v4) expect(u).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     const v7 = (await run("uuid-generator", undefined, { version: "7", count: 1, hyphens: false, upper: true })).text!;
     expect(v7).toMatch(/^[0-9A-F]{12}7[0-9A-F]{3}[89AB][0-9A-F]{15}$/);
-    expect((await run("uuid-generator", undefined, { count: 9999 })).text!.split("\n")).toHaveLength(100);
+    expect((await run("uuid-generator", undefined, { count: 2, wrap: "single", sep: "comma" })).text!).toMatch(/^'[0-9a-f-]{36}', '[0-9a-f-]{36}'$/);
+    expect((await run("uuid-generator", undefined, { count: 1, wrap: "braces" })).text!).toMatch(/^\{[0-9a-f-]{36}\}$/);
+    expect((await run("uuid-generator", undefined, { count: 99999 })).text!.split("\n")).toHaveLength(5000);
   });
   it("hash generator matches known vectors", async () => {
     const t = (await run("hash-generator", "abc")).text!;

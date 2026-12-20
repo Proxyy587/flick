@@ -163,13 +163,15 @@ export const uuidGenerator = defineTool({
   description: "Generate random v4 or time-ordered v7 UUIDs.", keywords: ["uuid", "guid", "random", "id", "v4", "v7"],
   accepts: {}, processing: "local",
   options: [
-    { kind: "number", key: "count", label: "How many", default: 5, min: 1, max: 100 },
+    { kind: "number", key: "count", label: "How many", default: 5, min: 1, max: 5000 },
     { kind: "select", key: "version", label: "Version", default: "4", options: [{ value: "4", label: "v4 (random)" }, { value: "7", label: "v7 (time-ordered)" }] },
     { kind: "boolean", key: "upper", label: "Uppercase", default: false },
     { kind: "boolean", key: "hyphens", label: "Hyphens", default: true },
+    { kind: "select", key: "wrap", label: "Wrap each in", default: "none", options: [{ value: "none", label: "Nothing" }, { value: "double", label: 'Double quotes "…"' }, { value: "single", label: "Single quotes \'…\'" }, { value: "braces", label: "Braces {…} (GUID style)" }] },
+    { kind: "select", key: "sep", label: "Separate with", default: "newline", options: [{ value: "newline", label: "New line" }, { value: "comma", label: "Comma" }, { value: "commanl", label: "Comma and new line" }] },
   ],
   async run(_i, o) {
-    const n = Math.min(100, Math.max(1, Math.floor(optN(o, "count"))));
+    const n = Math.min(5000, Math.max(1, Math.floor(optN(o, "count"))));
     const out: string[] = [];
     for (let i = 0; i < n; i++) {
       const b = crypto.getRandomValues(new Uint8Array(16));
@@ -182,9 +184,10 @@ export const uuidGenerator = defineTool({
       const h = toHex(b);
       let u = `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
       if (!optB(o, "hyphens")) u = u.replace(/-/g, "");
-      out.push(optB(o, "upper") ? u.toUpperCase() : u);
+      u = optB(o, "upper") ? u.toUpperCase() : u;
+      const w = optS(o, "wrap"); out.push(w === "double" ? `"${u}"` : w === "single" ? `'${u}'` : w === "braces" ? `{${u}}` : u);
     }
-    return { text: out.join("\n"), meta: { count: n } };
+    const sp = optS(o, "sep"); return { text: out.join(sp === "comma" ? ", " : sp === "commanl" ? ",\n" : "\n"), meta: { count: n } };
   },
 });
 

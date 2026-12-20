@@ -1,5 +1,11 @@
 # Changelog
 ## [Unreleased]
+### Fixed (desktop app did not update)
+- The old updater downloaded in silence, waited for the window to hide before restarting, and logged failures only to stderr, so an open app stayed old with no clue why. Updates are now **shown**: a **dialog** for a big update (a higher major, or on 0.x a higher minor such as 0.1.x to 0.2.0) with Update now / Later, and an **alert banner** with "Update and restart" for a small one. Download progress and any error are shown. If Flick is only in the tray, a small update installs and restarts by itself. Settings has a version line and **Check for updates**. The first check runs 6 s after launch (was 20 s). Apps older than 0.1.3 keep the old behaviour for the update to 0.1.3: they install it when the window is hidden or on the next launch.
+### Added (everyday tools, 10 more)
+- Aadhaar Validator (Verhoeff), IBAN Validator, ISBN Validator and 10/13 converter, Indian Number Format (lakh, crore), Word Frequency Counter, Palindrome Checker, Day of the Week Finder, CSV to Markdown Table, Add Text to Each Line (with {n} numbering), Lines to Comma Separated List (quotes, brackets, both ways). Each has a search page.
+- UUID Generator: up to 5000 at once, wrap in quotes or braces, comma or line separators.
+- A **New** section on Home and All tools, and a "New" tag on cards (`apps/web/src/lib/new-tools.ts`).
 ### Changed (Resume Builder)
 - Two new templates, **Bold** (colour header band) and **Minimal**, a "basics filled in" meter, and **Fit to one page**, which tightens spacing, margins and text size in steps (never cutting content) and says when it cannot.
 ### Added (long-tail tools)

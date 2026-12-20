@@ -12,6 +12,7 @@ import { imagesBTools } from "./more/images-b";
 import { pdfATools } from "./more/pdf-a";
 import { pdfBTools } from "./more/pdf-b";
 import { longtailTools } from "./more/longtail";
+import { dailyTools } from "./more/daily";
 import { dataMoreTools } from "./more/data";
 import { devATools } from "./more/dev-a";
 import { devBTools } from "./more/dev-b";
@@ -32,6 +33,6 @@ export { zipOutputs, uniqueName } from "./files";
 export { BACKDROPS } from "./image";
 export const allTools = [...developerTools, ...textTools, ...securityTools, ...utilityTools, ...pdfTools, ...fileTools, ...imageTools,
   ...imagesATools, ...imagesBTools, ...pdfATools, ...pdfBTools, ...dataMoreTools, ...devATools, ...devBTools, ...textMoreTools, ...designMoreTools, ...filesBusinessTools,
-  ...utilitiesATools, ...utilitiesBTools, ...socialTools, ...securityMoreTools, ...mediaATools, ...mediaBTools, ...studioTools, ...pdfQpdfTools, ...longtailTools];
+  ...utilitiesATools, ...utilitiesBTools, ...socialTools, ...securityMoreTools, ...mediaATools, ...mediaBTools, ...studioTools, ...pdfQpdfTools, ...longtailTools, ...dailyTools];
 export const registry = new Registry().register(...withExamples(allTools));
 export { exampleFile, SAMPLE_CSV, SAMPLE_JSON, SAMPLE_TEXT } from "./example-files";

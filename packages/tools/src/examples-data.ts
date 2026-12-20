@@ -301,3 +301,16 @@ Object.assign(EXAMPLES, {
   "gst-calculator": { options: { amount: 1180, rate: "18", mode: "remove", interstate: false } },
   "hra-calculator": { options: { basic: 600000, hra: 240000, rent: 180000, metro: true } },
 });
+
+Object.assign(EXAMPLES, {
+  "aadhaar-validator": { text: "2987 6543 2101\n1234 5678 9012" },
+  "iban-validator": { text: "GB82 WEST 1234 5698 7654 32\nDE89 3704 0044 0532 0130 00\nGB82 WEST 1234 5698 7654 33" },
+  "isbn-validator": { text: "978-0-306-40615-7\n0-306-40615-2\n080442957X" },
+  "indian-number-format": { text: "1234567\n100000\n123456789.50\n999" },
+  "word-frequency-counter": { text: "The quick brown fox jumps over the lazy dog. The dog sleeps; the fox runs.", options: { skipCommon: true } },
+  "palindrome-checker": { text: "A man, a plan, a canal: Panama\nHello\nNever odd or even" },
+  "day-of-week-finder": { text: "25/12/2026\n29/02/2024\n15/08/1947" },
+  "csv-to-markdown-table": { text: "Name,Role,City\nAsha,Designer,Pune\nRavi,Engineer,Delhi" },
+  "add-prefix-suffix-to-lines": { text: "apples\nbananas\ncherries", options: { prefix: "{n}. ", suffix: ";" } },
+  "lines-to-comma-list": { text: "apple\nbanana\ncherry", options: { quote: "single", wrap: "()" } },
+});

@@ -29,4 +29,5 @@ export const MODULES: Record<string, Loader> = {
   "pdf-qpdf": () => import("./more/pdf-qpdf").then((m) => m.pdfQpdfTools),
   studio: () => import("./more/studio").then((m) => m.studioTools),
   longtail: () => import("./more/longtail").then((m) => m.longtailTools),
+  daily: () => import("./more/daily").then((m) => m.dailyTools),
 };

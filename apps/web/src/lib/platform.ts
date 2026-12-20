@@ -55,3 +55,6 @@ if (typeof window !== "undefined" && tauri()) {
   window.addEventListener("error", (e) => send(`${e.message} @ ${e.filename}:${e.lineno}`));
   window.addEventListener("unhandledrejection", (e) => send(`unhandled ${(e.reason as Error)?.stack ?? String(e.reason)}`));
 }
+
+/** Tauri rejects with plain strings; browsers reject with Error objects. */
+export const errMsg0 = (e: unknown) => (typeof e === "string" ? e : (e as Error)?.message || "Something went wrong.");

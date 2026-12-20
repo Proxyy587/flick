@@ -69,3 +69,13 @@ test("text and validator tools work from their keyword pages", async ({ page }) 
   await page.getByRole("button", { name: /^Generate$/ }).click();
   await expect(page.locator(".result")).toContainText("CGST @ 9%");
 });
+
+test("daily tool: lines to comma list makes a SQL IN list", async ({ page }) => {
+  await page.goto("/tools/lines-to-comma-list/");
+  await page.getByRole("textbox").first().fill("a\nb\nb");
+  await page.getByLabel("Wrap each item in").selectOption("single");
+  await page.getByLabel("Wrap the whole list in").selectOption("()");
+  await page.getByLabel("Remove duplicates (lines → list)").check();
+  await page.getByRole("button", { name: /^Run/ }).click();
+  await expect(page.getByText("('a', 'b')")).toBeVisible();
+});

@@ -13,6 +13,7 @@ import { CATEGORY_META, categories, counts, tools, getTool } from "@/lib/catalog
 import { applyTheme, themeStore, motionStore } from "@/lib/store";
 import { desktop, applyHost } from "@/lib/platform";
 import { runSelfTest } from "@/lib/selftest";
+import { UpdateWatcher } from "./update-watcher";
 
 function titleFor(path: string) {
   const seg = path.split("/").filter(Boolean);
@@ -108,6 +109,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <main id="main">{children}</main>
         </div>
       </div>
+      <UpdateWatcher />
       <DragPill />
       {pal && <Palette onClose={() => setPal(false)} mod={mod} />}
     </AppProvider>

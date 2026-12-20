@@ -14,6 +14,7 @@ import { CATEGORY_META, QUICK_ACTIONS, categories, counts, getTool, tools, toolI
 import { FILES_EVENT, readFiles, readWithProgress, setPending, takeDropped } from "@/lib/files";
 import { favoritesStore, recentStore } from "@/lib/store";
 import { formatBytes } from "@/lib/format";
+import { newTools } from "@/lib/new-tools";
 
 const TYPES = ["Image", "PDF", "JSON", "CSV", "Text", "ZIP", "Any file"];
 const kindLabel: Record<string, string> = { png: "PNG image", jpeg: "JPEG image", gif: "GIF image", webp: "WebP image", bmp: "BMP image", svg: "SVG", pdf: "PDF", zip: "ZIP archive", json: "JSON", csv: "CSV", text: "Text", audio: "Audio", video: "Video", font: "Font", unknown: "Unknown file type" };
@@ -117,6 +118,12 @@ export function Home() {
       <section className="home-sec" aria-label="Quick actions">
         <h2 className="section-label">Quick actions</h2>
         <div className="quick">{QUICK_ACTIONS.map((id) => getTool(id)).filter(Boolean).map((t) => <Link key={t!.id} href={`/tools/${t!.id}/`}><span className="ico" data-cat={t!.category}><PixelIcon name={toolIcon(t!)} size={14} /></span>{t!.name}</Link>)}</div>
+      </section>
+
+      <section className="home-sec" aria-label="New tools">
+        <h2 className="section-label">New</h2>
+        <ToolList ids={newTools(tools, 5).map((t) => t.id)} />
+        <Link href="/tools/" className="faint" style={{ display: "inline-block", marginTop: "var(--s-3)", fontSize: "var(--t-sm)" }}>See all tools</Link>
       </section>
 
       <section className="home-sec" aria-label="Categories">

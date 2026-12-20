@@ -9,6 +9,8 @@ import { CATEGORY_META, categories, counts, tools, toolIcon, toolsIn } from "@/l
 import { favoritesStore, recentStore, hapticsStore, themeStore, motionStore, applyTheme, clearAllLocalData } from "@/lib/store";
 import { desktop } from "@/lib/platform";
 import { BRAND } from "@/lib/brand";
+import { NEW_IDS, newTools } from "@/lib/new-tools";
+import { UpdateCard } from "./update-watcher";
 import { BackgroundCard, ShortcutCard, ThemeCard, WheelCard } from "./settings-native";
 
 function Rows({ list }: { list: ToolDefinition[] }) {
@@ -42,7 +44,7 @@ export function ToolIndex({ title, blurb, category }: { title: string; blurb: st
 }
 
 
-const Card = ({ t }: { t: ToolDefinition }) => <Link href={`/tools/${t.id}/`} className="tx-card"><span className="ico" data-cat={t.category}><PixelIcon name={toolIcon(t)} /></span><h3>{t.name}</h3><p>{t.description}</p></Link>;
+const Card = ({ t }: { t: ToolDefinition }) => <Link href={`/tools/${t.id}/`} className="tx-card"><span className="ico" data-cat={t.category}><PixelIcon name={toolIcon(t)} /></span><h3>{t.name}{NEW_IDS.has(t.id) && <em className="new-tag">New</em>}</h3><p>{t.description}</p></Link>;
 
 /** The all-tools page: big headline, one search, trust row, a strip of every tool, then tools grouped by category (layout inspired by backbencher). */
 export function AllTools() {
@@ -67,6 +69,7 @@ export function AllTools() {
       ) : (<>
         <div className="tx-strip" aria-hidden="true"><div className="tx-strip-track" style={{ ["--tape-s" as string]: `${36 * 22}s` }}>{strip}{strip}</div></div>
         <div className="tx-cats" role="group" aria-label="Category"><button aria-pressed={cat === "all"} onClick={() => setCat("all")}>All<small>{tools.length}</small></button>{categories.filter((c) => counts[c]).map((c) => <button key={c} aria-pressed={cat === c} onClick={() => setCat(c)}><span className="ico" data-cat={c} style={{ width: 20, height: 20, borderRadius: 6, display: "grid", placeItems: "center" }}><PixelIcon name={CATEGORY_META[c].icon} size={12} /></span>{CATEGORY_META[c].name}<small>{counts[c]}</small></button>)}</div>
+        {cat === "all" && <section className="tx-group" aria-label="New tools"><h2>New<small>just added</small></h2><div className="tx-grid">{newTools(tools, 8).map((t) => <Card key={t.id} t={t} />)}</div></section>}
         {cat === "all" && <section className="tx-group tx-top" aria-label="Most used tools"><h2>Most used<small>what people open every day</small></h2><div className="tx-grid">{popularTools(tools, 12).map((t) => <Card key={t.id} t={t} />)}</div></section>}
         {groups.map(([c, list]) => {
           const all = cat !== "all" || open[c] || list.length <= LIMIT + 3, left = list.length - LIMIT;
@@ -111,6 +114,7 @@ export function Settings() {
       {isDesktop && <ShortcutCard />}
       <WheelCard />
       {isDesktop && <BackgroundCard />}
+      {isDesktop && <UpdateCard />}
       {isDesktop && <section className="card stack gap-4">
         <div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 500 }}>Edge dock</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Off by default. A thin tab on the right edge of your screen: drag any file onto it and the wheel opens.</div></div><button role="switch" aria-checked={dock} className="switch" aria-label="Edge dock" onClick={() => toggleDock(!dock)} /></div>
         <div className="row-flex between gap-4 wrap"><div style={{ maxWidth: 440 }}><div style={{ fontWeight: 500 }}>Right-click actions</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>{mac ? "Adds Compress, Convert, Crop and more to Finder’s Quick Actions menu." : "Adds entries to your file manager’s right-click menu (Windows entries come with the installer)."} Beta: not yet tested by hand.</div></div><button className="btn btn-secondary" onClick={installCtx}>Add to my file manager</button></div>
