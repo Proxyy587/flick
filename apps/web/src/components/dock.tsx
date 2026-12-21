@@ -46,7 +46,7 @@ export function Dock() {
     const t = desktop(); if (!t) return;
     const subs: Promise<() => void>[] = [
       // The host says a Shift-drag started and what is being dragged, so the wheel is up before the OS reports the drag entering.
-      t.event.listen<string[]>("dock-begin", (e) => { paths.current = e.payload ?? []; setKind(paths.current.length > 1 ? "other" : kindFromMime("", basename(paths.current[0] ?? ""))); setCount(Math.max(1, paths.current.length)); choose(-1, -1); driven.current = true; setOpen(true); }),
+      t.event.listen<string[]>("dock-begin", (e) => { paths.current = e.payload ?? []; setKind(paths.current.length > 1 ? "other" : kindFromMime("", basename(paths.current[0] ?? ""))); setCount(Math.max(1, paths.current.length)); choose(-1, -1); driven.current = paths.current.length > 0; setOpen(true); }),   // Windows/Linux have no list of dragged files: there the OS drop events do the work
       // Shift-drag: the host reports the pointer and the release, so picking a move does not depend on OS drag events reaching this window.
       t.event.listen<{ x: number; y: number }>("dock-cursor", (e) => { if (!driven.current) return; const h = hitTest(e.payload); if (h.i !== live.current.active || h.s !== live.current.sub) choose(h.i, h.s); }),
       t.event.listen("dock-release", () => { if (!driven.current) return; const act = target(); if (paths.current.length) void t.core.invoke("open_files", { paths: paths.current, action: act }); shrink(); }),
