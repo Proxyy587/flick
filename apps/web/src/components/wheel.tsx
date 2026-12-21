@@ -7,6 +7,12 @@ import { onColor, wheelLookStore } from "@/lib/store";
 import { tick, pick, success } from "@/lib/haptics";
 
 export interface WheelItem { id: string; label: string; icon: IconName }
+/** Satellites: when a slice has choices of its own (Convert: JPG, PNG, WebP) they float just outside the ring, beside that slice. */
+export const SAT_R = 242, SAT_D = 27;
+export function satPos(active: number, n: number, count: number) {
+  const mid = -90 + (active * 360) / n, gap = Math.min(22, 120 / Math.max(1, count));
+  return Array.from({ length: count }, (_, j) => { const a = rad(mid + (j - (count - 1) / 2) * gap); return { x: SAT_R * Math.cos(a), y: SAT_R * Math.sin(a) }; });
+}
 export interface WheelPreview { src?: string; icon?: IconName; name?: string; size?: string }
 
 const R_OUT = 178, R_IN = 102, RC = 13, C = 200, ICON = 34;
@@ -38,10 +44,11 @@ function sector(a0: number, a1: number) {
  *  the icon under it leans toward the pointer, and the centre names the move. Works with a mouse, a dragged file (drop on a slice) and the
  *  keyboard (arrows, Enter). The theme picks the look: a solid disc with hairlines, or "orbit" with free-floating buttons.
  *  `preview` fills the hub; `dragging` + `outName` show the output filename pill next to the cursor while a file is over a slice. */
-export function Wheel({ items, center, active, onActive, onPick, onDropOn, size = 380, hint, back, preview, dragging, outName }: {
+export function Wheel({ items, center, active, onActive, onPick, onDropOn, size = 380, hint, back, preview, dragging, outName, subs, onPickSub, activeSub = -1, onActiveSub }: {
   items: WheelItem[]; center: string; active: number; onActive: (i: number) => void; onPick: (i: number) => void;
   onDropOn?: (i: number, e: React.DragEvent) => void; size?: number; hint?: string; back?: () => void;
   preview?: WheelPreview; dragging?: boolean; outName?: (i: number) => string | undefined;
+  subs?: (i: number) => WheelItem[] | undefined; onPickSub?: (i: number, j: number) => void; activeSub?: number; onActiveSub?: (j: number) => void;
 }) {
   const n = items.length, step = 360 / n, look = wheelLookStore.use(), gid = useId().replace(/:/g, "");
   const style = look.style, orbit = style === "orbit", petals = style === "petals", drop = style === "drop", halo = style === "halo";
@@ -75,26 +82,29 @@ export function Wheel({ items, center, active, onActive, onPick, onDropOn, size 
     let a = (Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180) / Math.PI + 90;   // 0 = straight up
     let off = (a - active * step) % 360; if (off > 180) off -= 360; if (off < -180) off += 360;
     const lim = Math.min(step, 110) / 2 - 6; off = Math.max(-lim, Math.min(lim, off));
-    el.style.setProperty("--ba", `${f(active * step + off)}deg`);
+    el.style.setProperty("--bo", `${f(off)}deg`);
   };
   /** A soft light under the pointer, inside the glass. */
   const glow = (e: { clientX: number; clientY: number }) => { const el = root.current, r = el?.getBoundingClientRect(); if (!el || !r) return; el.style.setProperty("--gx", `${f(((e.clientX - r.left) / r.width) * 100)}%`); el.style.setProperty("--gy", `${f(((e.clientY - r.top) / r.height) * 100)}%`); };
   const pillText = dragging && active >= 0 ? outName?.(active) : undefined;
-  const cap = active >= 0 ? items[active]?.label ?? center : center;
+  const subList = active >= 0 ? subs?.(active) : undefined, sp = subList ? satPos(active, n, subList.length) : [], k = size / 400;
+  const cap = subList && activeSub >= 0 ? subList[activeSub]?.label ?? "" : active >= 0 ? items[active]?.label ?? center : center;
   const rm = (R_OUT + R_IN) / 2;
   return (
     <div ref={root} className="wheel" data-style={style} data-material={look.material} data-tone={tone} data-dragging={dragging ? "true" : "false"}
-      style={{ width: size, height: size, ["--w-accent" as string]: look.accent, ["--ba" as string]: `${f(Math.max(0, active) * step)}deg`, ["--w-on-accent" as string]: onColor(look.accent) }} role="menu" aria-label="Actions for this file"
+      style={{ width: size, height: size, ["--w-accent" as string]: look.accent, ["--w-on-accent" as string]: onColor(look.accent) }} role="menu" aria-label="Actions for this file"
       onPointerMove={(e) => { lean(e); glow(e); if (drop) pull(e); }} onPointerLeave={() => { root.current?.style.setProperty("--mx", "0px"); root.current?.style.setProperty("--my", "0px"); }}>
       <div className="wheel-glass" aria-hidden />
       <svg viewBox="0 0 400 400" width={size} height={size} role="presentation">
         {(style === "ring" || drop) && <g className="wheel-lines" aria-hidden>{items.map((it, i) => { const a = rad(-90 + i * step + step / 2); return n > 1 ? <line key={it.id} x1={f(C + (R_IN + 6) * Math.cos(a))} y1={f(C + (R_IN + 6) * Math.sin(a))} x2={f(C + (R_OUT - 6) * Math.cos(a))} y2={f(C + (R_OUT - 6) * Math.sin(a))} /> : null; })}</g>}
-        {drop && <defs><linearGradient id={`lq${gid}`} x1="0" y1="1" x2="1" y2="0"><stop offset="0" style={{ stopColor: "var(--accent)" }} /><stop offset="1" style={{ stopColor: "color-mix(in srgb, var(--accent) 45%, #ff5fd2)" }} /></linearGradient><filter id={`goo${gid}`} x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceGraphic" stdDeviation="6" result="b" /><feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" /></filter></defs>}
+        {drop && <defs>
+          <radialGradient id={`lq${gid}`} cx="200" cy="200" r="226" gradientUnits="userSpaceOnUse"><stop offset="0.5" stopColor="var(--accent)" stopOpacity="0" /><stop offset="0.8" stopColor="var(--accent)" stopOpacity="0.85" /><stop offset="1" stopColor="color-mix(in srgb, var(--accent) 40%, #ff5fd2)" /></radialGradient>
+          <filter id={`goo${gid}`} x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur in="SourceGraphic" stdDeviation="9" result="b" /><feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 26 -11" /></filter></defs>}
         {halo && <g className="wheel-ticks" aria-hidden>{Array.from({ length: 60 }, (_, i) => { const a = rad(i * 6), r1 = R_OUT - (i % 5 === 0 ? 9 : 5); return <line key={i} x1={f(C + r1 * Math.cos(a))} y1={f(C + r1 * Math.sin(a))} x2={f(C + (R_OUT - 1) * Math.cos(a))} y2={f(C + (R_OUT - 1) * Math.sin(a))} />; })}</g>}
         {drop ? (
-          <g filter={`url(#goo${gid})`} className="wheel-liquid">
-            <g className="wheel-hl" data-on={active >= 0} data-snap={snap} style={{ ["--rot" as string]: `${turns.current.angle}deg` }}><path d={wedge(-90, Math.min(step, 110), 2)} fill={`url(#lq${gid})`} /></g>
-            <g className="wheel-bead" data-on={active >= 0}><circle cx={C} cy={C - R_OUT + 2} r={21} fill={`url(#lq${gid})`} /></g>
+          <g className="wheel-hl wheel-liquid" data-on={active >= 0} data-snap={snap} style={{ ["--rot" as string]: `${turns.current.angle}deg` }}>
+            <mask id={`m${gid}`} maskUnits="userSpaceOnUse" x="-60" y="-60" width="520" height="520"><g filter={`url(#goo${gid})`} fill="#fff"><path d={wedge(-90, Math.min(step, 100), 2)} /><circle className="wheel-bead" cx={C} cy={C - R_OUT + 2} r={25} /></g></mask>
+            <rect x="-60" y="-60" width="520" height="520" fill={`url(#lq${gid})`} mask={`url(#m${gid})`} />
           </g>
         ) : (
         <g className="wheel-hl" data-on={active >= 0} data-snap={snap} style={{ ["--rot" as string]: `${turns.current.angle}deg` }}>
@@ -122,6 +132,11 @@ export function Wheel({ items, center, active, onActive, onPick, onDropOn, size 
           })}
         </g>
       </svg>
+      {subList && <div className="wheel-sats" key={`${active}-${subList.length}`}>{subList.map((it, j) => (
+        <button key={it.id} type="button" className="wheel-sat" data-on={activeSub === j} aria-label={it.label} title={it.label}
+          style={{ left: `calc(50% + ${f(sp[j]!.x * k)}px)`, top: `calc(50% + ${f(sp[j]!.y * k)}px)`, width: SAT_D * 2 * k, height: SAT_D * 2 * k, ["--j" as string]: j }}
+          onPointerEnter={() => { if (activeSub !== j) tick(); onActiveSub?.(j); }} onClick={() => { pick(); onPickSub?.(active, j); }}>
+          <span className="sat-label">{it.label}</span></button>))}</div>}
       <div className="wheel-hub" data-img={!!preview?.src}>
         {preview?.src && /* eslint-disable-next-line @next/next/no-img-element */ <img src={preview.src} alt="" draggable={false} />}
         {!preview?.src && (

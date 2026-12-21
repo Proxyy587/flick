@@ -106,7 +106,7 @@ fn hide_editor(app: AppHandle) { if let Some(w) = app.get_webview_window(EDITOR)
 
 const DOCK: &str = "dock";
 const DOCK_TAB: (f64, f64) = (14.0, 260.0);
-const DOCK_OPEN: (f64, f64) = (400.0, 400.0);
+const DOCK_OPEN: (f64, f64) = (500.0, 500.0);
 
 /// Where the expanded dock sits while a drag-with-Shift wheel is up (logical cursor position), else on the screen edge.
 #[derive(Default)]
@@ -147,8 +147,18 @@ pub(crate) fn begin_drag_wheel(app: &AppHandle) {
     let paths: Vec<String> = vec![];
     let _ = app.emit_to(DOCK, "dock-begin", paths);
 }
+/// While the Shift-drag wheel is up: where the pointer is, relative to the wheel window's top-left, in CSS pixels. The page does the hit
+/// test and the host says when the button is released, so picking a move never depends on the OS delivering drag events to a window
+/// that appeared in the middle of a drag.
+pub(crate) fn dock_cursor(app: &AppHandle) {
+    let Some(w) = app.get_webview_window(DOCK) else { return };
+    let (Ok(c), Ok(p), Ok(sf)) = (app.cursor_position(), w.outer_position(), w.scale_factor()) else { return };
+    let _ = app.emit_to(DOCK, "dock-cursor", serde_json::json!({ "x": (c.x - p.x as f64) / sf, "y": (c.y - p.y as f64) / sf }));
+}
 /// The mouse was released. If the drop already ran, the dock has collapsed itself; otherwise put it away.
 pub(crate) fn end_drag_wheel(app: &AppHandle) {
+    dock_cursor(app);
+    let _ = app.emit_to(DOCK, "dock-release", ());
     // Waits off the watcher thread (so polling never stalls) and only acts if no newer drag wheel has appeared meanwhile.
     let gen = DRAG_GEN.load(Ordering::SeqCst);
     let app = app.clone();

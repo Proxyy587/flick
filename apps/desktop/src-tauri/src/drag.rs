@@ -34,6 +34,7 @@ pub fn start(app: AppHandle) {
             // Button is down: a new drag-pasteboard generation holding file URLs means a file drag has started.
             if !dragging && drag_change_count() != baseline && crate::mac::dragged_files() > 0 { dragging = true; }
             if dragging && !shown && shift_down() { shown = true; crate::begin_drag_wheel(&app); }
+            if shown { crate::dock_cursor(&app); std::thread::sleep(Duration::from_millis(16)); continue; }
             std::thread::sleep(poll_interval(true, true));
         }
     }).ok();
@@ -50,6 +51,7 @@ pub const MIN_HOLD: Duration = Duration::from_millis(120);
 
 #[cfg_attr(target_os = "macos", allow(dead_code))]
 impl Press {
+    pub fn is_shown(&self) -> bool { self.shown }
     /// Feed one poll. Returns Some(true) when the wheel should appear now, Some(false) when the button was released after it appeared.
     pub fn step(&mut self, down: bool, shift: bool, pos: (i32, i32), now: std::time::Instant) -> Option<bool> {
         if !down {
@@ -78,6 +80,7 @@ pub fn start(app: AppHandle) {
             let shift = { let k = dev.get_keys(); k.contains(&Keycode::LShift) || k.contains(&Keycode::RShift) };
             match press.step(down, shift, m.coords, std::time::Instant::now()) {
                 Some(true) => crate::begin_drag_wheel(&app),
+                None if press.is_shown() => crate::dock_cursor(&app),
                 Some(false) => crate::end_drag_wheel(&app),
                 None => {}
             }

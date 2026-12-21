@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { ACCENTS, DEFAULT_WHEEL_LOOK, WHEEL_ACCENTS, WHEEL_MATERIALS, WHEEL_STYLES, accentStore, applyTheme, themeStore, wheelLookStore, wheelPrefsStore, type WheelStyle } from "@/lib/store";
+import { ACCENTS, DEFAULT_WHEEL_LOOK, WHEEL_ACCENTS, WHEEL_MATERIALS, WHEEL_STYLES, accentStore, applyTheme, themeStore, wheelLookStore, wheelSize, wheelPrefsStore, type WheelStyle } from "@/lib/store";
 import { arrange, kindIcon, wheelFor, type Kind } from "@/lib/actions";
 import { WHEEL_ICONS } from "@/lib/wheel-icons";
 import { Wheel } from "./wheel";
@@ -135,7 +135,7 @@ export function WheelCard() {
       <div className="wheel-card-head"><div style={{ fontWeight: 500 }}>Wheel</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Pick a look, then choose which moves it shows and in what order.</div></div>
       <div className="wheel-studio">
         <div className="wheel-stage" data-tone={look.tone}>
-          <Wheel key={kind + shown.actions.length} items={shown.actions} center={shown.center} active={active} onActive={setActive} onPick={() => {}} size={300} preview={{ icon: kindIcon(kind) }} />
+          <Wheel key={kind + shown.actions.length} items={shown.actions} center={shown.center} active={active} onActive={setActive} onPick={() => {}} size={260} subs={(i) => shown.actions[i]?.menu} activeSub={-1} preview={{ icon: kindIcon(kind) }} />
           <span className="stage-hint">Move your pointer over it</span>
         </div>
         <div className="wheel-controls">
@@ -145,6 +145,7 @@ export function WheelCard() {
             </div></div>
           <div className="look-row"><span>Material</span><div className="seg" role="group" aria-label="Material">{WHEEL_MATERIALS.map((m) => <button key={m.id} aria-pressed={look.material === m.id} onClick={() => setLook({ material: m.id })}>{m.name}</button>)}</div></div>
           <div className="look-row"><span>Tone</span><div className="seg" role="group" aria-label="Tone">{(["dark", "light", "auto"] as const).map((m) => <button key={m} aria-pressed={look.tone === m} onClick={() => setLook({ tone: m })}>{m === "auto" ? "Match system" : m[0]!.toUpperCase() + m.slice(1)}</button>)}</div></div>
+          <div className="look-row"><span>Size</span><label className="look-range"><input type="range" min={240} max={360} step={10} value={wheelSize(look)} aria-label="Wheel size" onChange={(e) => setLook({ size: Number(e.target.value) })} /><output>{wheelSize(look)}px</output></label></div>
           <div className="look-row"><span>Highlight</span>
             <div className="look-swatches" role="group" aria-label="Highlight colour">
               {WHEEL_ACCENTS.map((a) => <button key={a.id} className="look-sw" aria-label={a.name} title={a.name} aria-pressed={look.accent.toLowerCase() === a.hex} style={{ background: a.hex }} onClick={() => setLook({ accent: a.hex })} />)}

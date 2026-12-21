@@ -8,6 +8,7 @@ import { kindFromDetected, kindFromMime, kindIcon, outputHint, customWheelFor, w
 import { FILES_EVENT, readFiles, stashDropped } from "@/lib/files";
 import { getTool } from "@/lib/catalog";
 import { desktop } from "@/lib/platform";
+import { wheelLookStore, wheelSize } from "@/lib/store";
 import { errMsg, readHostFile, takePending } from "@/lib/desktop";
 
 interface Api { offer: (files: File[] | FileInput[], actionId?: string, at?: { x: number; y: number }) => void; busy: boolean }
@@ -147,7 +148,7 @@ export function ActionsHost({ children }: { children: ReactNode }) {
     if (drag) return { icon: kindIcon(drag.kind), name: drag.count > 1 ? `${drag.count} files` : undefined };
     return undefined;
   }, [session, drag, previewUrl]);
-  const size = typeof innerWidth !== "undefined" ? Math.min(340, innerWidth - 24) : 330;
+  const size = typeof innerWidth !== "undefined" ? Math.min(wheelSize(wheelLookStore.use()), innerWidth - 24) : 330;
   const showing = !!spec && (!!drag || !!session || empty);
   const pos = session ? (session.at ? { x: Math.min(innerWidth - size / 2 - 8, Math.max(size / 2 + 8, session.at.x)), y: Math.min(innerHeight - size / 2 - 8, Math.max(size / 2 + 8, session.at.y)) } : { x: innerWidth / 2, y: innerHeight / 2 }) : drag ? { x: drag.x, y: drag.y } : { x: 0, y: 0 };
 
@@ -160,6 +161,7 @@ export function ActionsHost({ children }: { children: ReactNode }) {
             <Wheel items={spec.actions} center={spec.center} active={active} onActive={setActive} size={size}
               hint={session ? `${session.files.length} file${session.files.length > 1 ? "s" : ""} ready` : empty && !drag ? "choose a file" : "drop on a move"}
               preview={preview} dragging={!!drag && !session} outName={(i) => { const a = spec.actions[i]; return a ? outputHint(a, session?.kind ?? drag?.kind ?? "other", session?.files[0]?.name) : undefined; }}
+              subs={(i) => (session?.sub ? undefined : spec.actions[i]?.menu)} onPickSub={(i, j) => { const m = spec.actions[i]?.menu?.[j]; if (m && session) run(m, session); }} activeSub={-1}
               back={session?.sub ? () => setSession({ ...session, sub: undefined }) : undefined}
               onPick={(i) => { if (session) run(spec.actions[i]!, session); else if (empty) choose(); }}
               onDropOn={async (i, e) => {
