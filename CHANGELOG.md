@@ -13,6 +13,13 @@
 - Releases publish only after every platform is uploaded, so installed apps never see a half-built `latest.json`.
 
 ## [Unreleased]
+### Added (tranche 3: 7 tools)
+- **Compress PDF to Size:** name a limit (KB or MB, counted the way upload portals count) and get the best-quality file under it: tidy first, then pictures shrink only as far as needed. Says plainly when the limit cannot be reached.
+- **Auto-Redact PII in PDF:** finds Aadhaar, PAN, cards, GSTIN, IFSC, emails and phones, including numbers split across text runs, and burns black boxes into the pages (affected pages become pictures). Report-only mode, masked values.
+- **Find Duplicate Images:** byte-identical, same-picture-resized/recompressed, or merely similar (perceptual hash); names the best copy and can ZIP one of each. Nothing is deleted.
+- **Crop to Square, Story (9:16), 4:5 Portrait and 16:9:** choose which part survives (middle, top, bottom, left, right) and an output width.
+- Changed: Redact PDF's page-burning step is now shared (`burnRedactions`); the "no text layer" message on PDF to Text now points to Image to Text (OCR), which already reads scanned PDFs and makes searchable copies.
+
 ### Added (tranche 2: 15 tools)
 - **PDF:** Split PDF by Size (parts under a portal limit, oversize pages flagged), Split PDF at a Word (one file per invoice), Remove Blank Pages.
 - **Excel:** CSV to Excel (bold frozen header, widths, leading zeros kept) and Excel to CSV (every sheet, dates as dates). No new dependency.

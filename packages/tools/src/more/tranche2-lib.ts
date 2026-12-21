@@ -16,6 +16,8 @@ export async function planBySize(n: number, limit: number, measure: (idx: number
   if (cur.length) parts.push(cur);
   return { parts, oversize };
 }
+/** Size the way upload portals count it: 1 KB = 1,000 bytes, 1 MB = 1,000,000 bytes. */
+export const formatDecimal = (n: number) => (n < 1000 ? `${n} B` : n < 1e6 ? `${(n / 1000).toFixed(1)} KB` : `${(n / 1e6).toFixed(2)} MB`);
 export function parseSize(value: number, unit: string): number {
   const mult = unit === "kb" ? 1000 : unit === "mb" ? 1_000_000 : 1;
   return Math.floor(value * mult);

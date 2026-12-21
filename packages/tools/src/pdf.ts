@@ -161,7 +161,7 @@ export const pdfToText = defineTool({
       chars += t.trim().length; parts.push(o.markers ? `--- page ${i} ---\n${t.trim()}` : t.trim());
       ctx.onProgress(i / doc.numPages, `Page ${i} of ${doc.numPages}`);
     }
-    if (chars === 0) throw new ToolError("This PDF has no text layer. It is probably scanned, and reading it would need OCR, which Flick does not have yet.");
+    if (chars === 0) throw new ToolError("This PDF has no text layer. It is probably scanned: open Image to Text (OCR), which reads PDFs and can make a searchable copy.");
     const text = parts.join("\n\n");
     return { text, files: [{ name: outName(f.name, "").replace(/\.pdf$/i, "") + ".txt", mime: "text/plain", bytes: new TextEncoder().encode(text) }], meta: { pages: doc.numPages, characters: chars } };
   },

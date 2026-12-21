@@ -31,9 +31,14 @@ Per-tool upgrade checklist = the nine points above; track it in the table's "Gap
 | Convert HEIC, MP4/MOV/MKV/WebM, MP3/FLAC/Opus, AVIF encode | **⚠ Decide: ffmpeg.wasm (GPL, ~30 MB) vs LGPL custom build** | The single biggest unlock for media: ~40 pasted tools become options of one converter. Licence review first. |
 | "Fix app is damaged", Wi-Fi password, Clipboard history | **Skip** | System tools, not Flick's job. |
 
+## Tranche 3 (shipped, 7 tools, 23 unit tests, 4 checked in a real browser)
+Compress PDF to size, Auto-redact PII, Find duplicate images, Crop to square / story / 4:5 / 16:9.
+Finding: **OCR of scanned PDFs already existed** (Image to Text opens PDFs, 26 languages, builds a searchable PDF), so no new tool was built. Only the stale "Flick does not have OCR" error was fixed.
+`e2e/tranche3.spec.ts` is written but NOT run: Playwright's Chromium is not installed here. The same flows were checked by hand in the built-in browser on a fresh build.
+
 ## Tranche 2 (shipped, 15 tools, 38 tests)
 Split PDF by size / at a word, Remove blank pages, CSV to Excel, Excel to CSV, Password strength, Tints and shades, Age in days, Birthday countdown, Leap year, Zodiac, BMR, Ideal weight, Due date, Download time.
-Moved to tranche 3 after review: Compress PDF to size, OCR a scanned PDF, Auto-redact PII (need the PDF rewrite and OCR wiring done properly, not rushed), Find duplicate images and crop presets (browser canvas, need Playwright checks).
+Built in tranche 3 (below): Compress PDF to size, OCR a scanned PDF, Auto-redact PII (need the PDF rewrite and OCR wiring done properly, not rushed), Find duplicate images and crop presets (browser canvas, need Playwright checks).
 
 ## Tranche 1 (shipped on `feat/tranche-1`, 10 tools, 23 tests)
 Subtitle Converter, Resync Subtitles, JSON to Go / Python / Swift / Kotlin, Open Graph Tag Generator, Meta Tag Generator, Robots.txt Generator, Privacy Risk Scanner (text and PDF; Aadhaar by Verhoeff, PAN, cards by Luhn, GSTIN, IFSC, email, phone; masked in the report).

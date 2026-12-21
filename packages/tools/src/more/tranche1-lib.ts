@@ -246,19 +246,28 @@ export type PiiKind = "Aadhaar" | "PAN" | "Card number" | "GSTIN" | "IFSC" | "Em
 export interface PiiHit { kind: PiiKind; masked: string; page?: number }
 const mask = (s: string) => { const k = s.replace(/\s|-/g, ""); return k.length <= 4 ? "••••" : "•".repeat(Math.max(0, k.length - 4)) + k.slice(-4); };
 const maskEmail = (e: string) => { const [u, d] = e.split("@"); return `${u![0]}${"•".repeat(Math.max(1, u!.length - 1))}@${d}`; };
-/** Finds identifiers that pass their own checksum or format rule, so ordinary long numbers are not flagged. */
-export function scanPii(text: string, page?: number): PiiHit[] {
-  const hits: PiiHit[] = [], seen = new Set<string>(), add = (kind: PiiKind, raw: string, masked: string) => { const k = kind + raw; if (!seen.has(k)) { seen.add(k); hits.push({ kind, masked, page }); } };
-  const claimed: [number, number][] = [];
+export interface PiiSpan { kind: PiiKind; start: number; end: number; key: string; masked: string }
+/** Every identifier in `text` that passes its own checksum or format rule, with where it sits. Longer, stricter kinds claim their characters first, so one number is never reported twice. */
+export function scanPiiSpans(text: string, only?: ReadonlySet<PiiKind>): PiiSpan[] {
+  const out: PiiSpan[] = [], claimed: [number, number][] = [];
   const free = (a: number, b: number) => !claimed.some(([x, y]) => a < y && b > x);
-  const claim = (a: number, b: number) => claimed.push([a, b]);
-  for (const m of text.matchAll(/\b\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b/g)) if (checkGstin(m[0]).valid) { add("GSTIN", m[0], mask(m[0])); claim(m.index!, m.index! + 15); }
-  for (const m of text.matchAll(/\b(?:\d[ -]?){13,19}\b/g)) { const d = m[0].replace(/\D/g, ""); if (d.length >= 13 && d.length <= 19 && luhnValid(d) && !/^(\d)\1+$/.test(d) && free(m.index!, m.index! + m[0].length)) { add("Card number", d, mask(d)); claim(m.index!, m.index! + m[0].length); } }
-  for (const m of text.matchAll(/(?<![\d-])[2-9]\d{3}[ -]?\d{4}[ -]?\d{4}(?![\d-])/g)) { const d = m[0].replace(/\D/g, ""); if (verhoeffValid(d) && free(m.index!, m.index! + m[0].length)) { add("Aadhaar", d, mask(d)); claim(m.index!, m.index! + m[0].length); } }
-  for (const m of text.matchAll(/\b[A-Z]{5}\d{4}[A-Z]\b/g)) if (checkPan(m[0]).valid) add("PAN", m[0], mask(m[0]));
-  for (const m of text.matchAll(/\b[A-Z]{4}0[A-Z0-9]{6}\b/g)) add("IFSC", m[0], m[0].slice(0, 4) + "•••••" + m[0].slice(-2));
-  for (const m of text.matchAll(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g)) add("Email", m[0].toLowerCase(), maskEmail(m[0]));
-  for (const m of text.matchAll(/(?<![\d])(?:\+?91[ -]?)?[6-9]\d{4}[ -]?\d{5}(?![\d])/g)) { const d = m[0].replace(/\D/g, ""); if ((d.length === 10 || d.length === 12) && free(m.index!, m.index! + m[0].length)) add("Phone", d.slice(-10), mask(d.slice(-10))); }
+  const add = (kind: PiiKind, start: number, end: number, key: string, masked: string, claim = false) => {
+    if (only && !only.has(kind)) return;
+    out.push({ kind, start, end, key: kind + key, masked }); if (claim) claimed.push([start, end]);
+  };
+  for (const m of text.matchAll(/\b\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b/g)) if (checkGstin(m[0]).valid) add("GSTIN", m.index!, m.index! + 15, m[0], mask(m[0]), true);
+  for (const m of text.matchAll(/\b(?:\d[ -]?){13,19}\b/g)) { const d = m[0].replace(/\D/g, ""), a = m.index!, b = a + m[0].length; if (d.length >= 13 && d.length <= 19 && luhnValid(d) && !/^(\d)\1+$/.test(d) && free(a, b)) add("Card number", a, b, d, mask(d), true); }
+  for (const m of text.matchAll(/(?<![\d-])[2-9]\d{3}[ -]?\d{4}[ -]?\d{4}(?![\d-])/g)) { const d = m[0].replace(/\D/g, ""), a = m.index!, b = a + m[0].length; if (verhoeffValid(d) && free(a, b)) add("Aadhaar", a, b, d, mask(d), true); }
+  for (const m of text.matchAll(/\b[A-Z]{5}\d{4}[A-Z]\b/g)) if (checkPan(m[0]).valid) add("PAN", m.index!, m.index! + 10, m[0], mask(m[0]));
+  for (const m of text.matchAll(/\b[A-Z]{4}0[A-Z0-9]{6}\b/g)) add("IFSC", m.index!, m.index! + 11, m[0], m[0].slice(0, 4) + "•••••" + m[0].slice(-2));
+  for (const m of text.matchAll(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g)) add("Email", m.index!, m.index! + m[0].length, m[0].toLowerCase(), maskEmail(m[0]));
+  for (const m of text.matchAll(/(?<![\d])(?:\+?91[ -]?)?[6-9]\d{4}[ -]?\d{5}(?![\d])/g)) { const d = m[0].replace(/\D/g, ""), a = m.index!, b = a + m[0].length; if ((d.length === 10 || d.length === 12) && free(a, b)) add("Phone", a, b, d.slice(-10), mask(d.slice(-10))); }
+  return out.sort((x, y) => x.start - y.start);
+}
+/** Finds identifiers that pass their own checksum or format, so ordinary long numbers are not flagged. One hit per distinct value. */
+export function scanPii(text: string, page?: number): PiiHit[] {
+  const seen = new Set<string>(), hits: PiiHit[] = [];
+  for (const s of scanPiiSpans(text)) if (!seen.has(s.key)) { seen.add(s.key); hits.push({ kind: s.kind, masked: s.masked, page }); }
   return hits;
 }
 export function piiReport(hits: PiiHit[], scope: string): string {

@@ -31,5 +31,6 @@ export const MODULES: Record<string, Loader> = {
   longtail: () => import("./more/longtail").then((m) => m.longtailTools),
   tranche1: () => import("./more/tranche1").then((m) => m.tranche1Tools),
   tranche2: () => import("./more/tranche2").then((m) => m.tranche2Tools),
+  tranche3: () => import("./more/tranche3").then((m) => m.tranche3Tools),
   daily: () => import("./more/daily").then((m) => m.dailyTools),
 };

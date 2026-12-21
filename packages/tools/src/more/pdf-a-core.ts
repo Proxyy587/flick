@@ -450,6 +450,16 @@ export function analyzeSize(doc: PDFDocument): SizeEntry[] {
 // ---------- text matching (redaction) ----------
 export interface TextItem { str: string; transform: number[]; width: number; height: number }
 export interface Rect { x: number; y: number; w: number; h: number; term: string }
+/** The padded box (PDF points, origin bottom-left) around characters [start, end) of one text run. */
+export function spanRect(it: TextItem, start: number, end: number, pad: number): Omit<Rect, "term"> {
+  const [a = 1, b = 0, , , e = 0, f = 0] = it.transform, sx = Math.hypot(a, b) || 1, ux = a / sx, uy = b / sx;
+  const startLen = (it.width * start) / it.str.length, endLen = (it.width * end) / it.str.length;
+  const h = it.height || sx, px = -uy * h, py = ux * h;
+  const sxp = e + ux * startLen, syp = f + uy * startLen, exp = e + ux * endLen, eyp = f + uy * endLen;
+  const xs = [sxp - px * 0.25, exp - px * 0.25, sxp + px * 1.0, exp + px * 1.0], ys = [syp - py * 0.25, eyp - py * 0.25, syp + py * 1.0, eyp + py * 1.0];
+  const x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, y0 = Math.min(...ys) - pad, y1 = Math.max(...ys) + pad;
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
 /** Find terms inside single text runs and return a padded box (PDF points, origin bottom-left) for each hit. */
 export function findTextMatches(items: TextItem[], terms: string[], caseSensitive: boolean, pad: number): Rect[] {
   const out: Rect[] = [];
@@ -459,15 +469,7 @@ export function findTextMatches(items: TextItem[], terms: string[], caseSensitiv
     if (!hay || it.str.length === 0) continue;
     for (const term of wanted) {
       const needle = caseSensitive ? term : term.toLowerCase();
-      for (let at = hay.indexOf(needle); at >= 0; at = hay.indexOf(needle, at + needle.length)) {
-        const [a = 1, b = 0, , , e = 0, f = 0] = it.transform, sx = Math.hypot(a, b) || 1, ux = a / sx, uy = b / sx;
-        const startLen = (it.width * at) / it.str.length, endLen = (it.width * (at + needle.length)) / it.str.length;
-        const h = it.height || sx, px = -uy * h, py = ux * h;
-        const sxp = e + ux * startLen, syp = f + uy * startLen, exp = e + ux * endLen, eyp = f + uy * endLen;
-        const xs = [sxp - px * 0.25, exp - px * 0.25, sxp + px * 1.0, exp + px * 1.0], ys = [syp - py * 0.25, eyp - py * 0.25, syp + py * 1.0, eyp + py * 1.0];
-        const x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, y0 = Math.min(...ys) - pad, y1 = Math.max(...ys) + pad;
-        out.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0, term });
-      }
+      for (let at = hay.indexOf(needle); at >= 0; at = hay.indexOf(needle, at + needle.length)) out.push({ ...spanRect(it, at, at + needle.length, pad), term });
     }
   }
   return out;

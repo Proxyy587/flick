@@ -5,7 +5,7 @@ import { loadPdfJs, openPdf } from "../pdfjs";
 import { MAX_PDF_BYTES } from "../pdf";
 import { readCsv, writeCsv } from "./data-lib";
 import {
-  ACTIVITY, ageIn, bmr, colourScale, contrastRatio, downloadSeconds, dueDate, duration, idealWeights, isLeapYear, isoDate, nextBirthday, nextLeap, parseIso, parseSize, passwordStrength, planBySize,
+  ACTIVITY, ageIn, bmr, colourScale, contrastRatio, downloadSeconds, dueDate, duration, idealWeights, isLeapYear, isoDate, nextBirthday, nextLeap, parseIso, formatDecimal, parseSize, passwordStrength, planBySize,
   readXlsx, safeName, splitPointsByWord, writeXlsx, zodiac,
 } from "./tranche2-lib";
 
@@ -55,11 +55,11 @@ export const splitBySize = defineTool({
     const f = pdfFile(input), src = await loadLib(f), n = src.getPageCount(), limit = parseSize(optN(o, "size"), optS(o, "unit"));
     if (!(limit > 0)) throw new ToolError("Enter a size above zero.");
     if (n > 3000) throw new ToolError("This PDF has more than 3,000 pages. Split it by page count first.");
-    if (f.size <= limit) return { text: `This PDF is already ${formatBytes(f.size)}, under your ${formatBytes(limit)} limit. Nothing to split: upload it as it is.`, meta: { size: formatBytes(f.size), parts: 0 } };
+    if (f.size <= limit) return { text: `This PDF is already ${formatDecimal(f.size)}, under your ${formatDecimal(limit)} limit. Nothing to split: upload it as it is.`, meta: { size: formatDecimal(f.size), parts: 0 } };
     const { parts, oversize } = await planBySize(n, limit, async (idx) => { throwIfAborted(ctx); return (await extract(src, idx)).length; }, (d) => ctx.onProgress(d / n, `Page ${d} of ${n}`));
     const out = [];
     for (const [k, idx] of parts.entries()) out.push({ name: `${stem(f.name)}-part-${pad(k + 1, parts.length)}-${range(idx)}.pdf`, mime: "application/pdf", bytes: await extract(src, idx) });
-    return { files: out, meta: { "source pages": n, parts: out.length, largest: formatBytes(Math.max(...out.map((x) => x.bytes.length))), ...(oversize.length ? { "pages over the limit": oversize.map((i) => i + 1).join(", ") } : {}) } };
+    return { files: out, meta: { "source pages": n, parts: out.length, largest: formatDecimal(Math.max(...out.map((x) => x.bytes.length))), ...(oversize.length ? { "pages over the limit": oversize.map((i) => i + 1).join(", ") } : {}) } };
   },
 });
 
