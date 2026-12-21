@@ -13,7 +13,13 @@
 - Releases publish only after every platform is uploaded, so installed apps never see a half-built `latest.json`.
 
 ## [Unreleased]
-### Added (tranche 3: 7 tools)
+#### Added (tranche 4)
+- Rent Receipt Generator: up to 24 monthly receipts in one PDF, three to a page, with the landlord's PAN (checked), the amount in words and an optional revenue-stamp box.
+- POS Bill Generator: an 80 mm counter bill as a PDF, with CGST/SGST split, inclusive or added tax, discount, round-off and a UPI pay QR.
+- Salary Slip Generator: earnings and deductions side by side, gross, net pay and net in words.
+- Invert PDF Colours and PDF to Grayscale (with a contrast control), rebuilt page by page in your browser.
+
+## Added (tranche 3: 7 tools)
 - **Compress PDF to Size:** name a limit (KB or MB, counted the way upload portals count) and get the best-quality file under it: tidy first, then pictures shrink only as far as needed. Says plainly when the limit cannot be reached.
 - **Auto-Redact PII in PDF:** finds Aadhaar, PAN, cards, GSTIN, IFSC, emails and phones, including numbers split across text runs, and burns black boxes into the pages (affected pages become pictures). Report-only mode, masked values.
 - **Find Duplicate Images:** byte-identical, same-picture-resized/recompressed, or merely similar (perceptual hash); names the best copy and can ZIP one of each. Nothing is deleted.
