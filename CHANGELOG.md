@@ -13,7 +13,15 @@
 - Releases publish only after every platform is uploaded, so installed apps never see a half-built `latest.json`.
 
 ## [Unreleased]
-#### Added (tranche 4)
+#### Added (tranche 5)
+- XML to JSON and JSON to XML: attributes, repeated elements, CDATA and entities; XML mistakes are pointed out by line.
+- CSV Group By and Pivot, and Join Two CSVs (VLOOKUP) with matched and unmatched counts.
+- HMAC Generator (SHA-1/256/384/512, hex or base64, signature check including the `sha256=` prefix).
+- Remove Accents (Latin letters only; Hindi, Arabic and other scripts are left alone), Colour Harmony Finder.
+- Pad Image to Square, Carousel Splitter (seamless 2 to 10 slides).
+- PDF Redaction Checker: finds text still hidden under black boxes.
+
+### Added (tranche 4)
 - Rent Receipt Generator: up to 24 monthly receipts in one PDF, three to a page, with the landlord's PAN (checked), the amount in words and an optional revenue-stamp box.
 - POS Bill Generator: an 80 mm counter bill as a PDF, with CGST/SGST split, inclusive or added tax, discount, round-off and a UPI pay QR.
 - Salary Slip Generator: earnings and deductions side by side, gross, net pay and net in words.
