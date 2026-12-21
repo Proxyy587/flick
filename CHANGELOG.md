@@ -13,6 +13,12 @@
 - Releases publish only after every platform is uploaded, so installed apps never see a half-built `latest.json`.
 
 ## [Unreleased]
+### Added (tranche 1: 10 tools, plan in `docs/TOP25.md`)
+- **Subtitle Converter** (SRT and WebVTT both ways) and **Resync Subtitles** (shift, stretch, clip).
+- **JSON to Go, Python, Swift and Kotlin**: nested types, merged list shapes, optional and null fields, CodingKeys / SerialName only where names differ.
+- **Open Graph, Meta Tag and Robots.txt generators**: escaped output, length warnings, AI-crawler block list.
+- **Privacy Risk Scanner** for text and PDFs: Aadhaar (checksum), PAN, cards (Luhn), GSTIN, IFSC, email, phone; values masked in the report.
+
 ### Changed (wheel, Dock)
 - **New wheel.** Clean outline icons, the move's name in the centre, a lit slice that glides to your pointer and settles, the icon under it leans toward the pointer, and a soft light follows the pointer inside the glass.
 - **Make it yours** (Settings > Wheel): five styles (Ring, Orbit, Petals, Drop, Halo), three materials (Clear, Frosted, Solid), Dark / Light / Match system, and a highlight colour (six presets or any colour). The old theme list is replaced; every combination works.
