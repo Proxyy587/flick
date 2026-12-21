@@ -27,6 +27,7 @@ test("big update: a dialog with Later and Update now", async ({ page }) => {
 
 test("new tools show on home and All tools", async ({ page }) => {
   await page.goto("/tools/");
+  await page.getByRole("group", { name: "Category" }).getByRole("button", { name: /^New/ }).click();
   const sec = page.getByRole("region", { name: "New tools" });
   await expect(sec.getByRole("link", { name: /Aadhaar Number Validator/ })).toBeVisible();
 });

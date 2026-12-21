@@ -8,39 +8,14 @@ const test = base.extend({
   },
 });
 
-test("Most used sits above New, as a rotating drum with one open row", async ({ page }) => {
+test("The carousel mixes new and most-used tools and every pill opens its tool", async ({ page }) => {
   await page.goto("/tools/");
-  const most = page.getByRole("region", { name: "Most used tools" }), fresh = page.getByRole("region", { name: "New tools" });
-  const [a, b] = [await most.boundingBox(), await fresh.boundingBox()];
-  expect(a!.y).toBeLessThan(b!.y);
-  const drum = page.locator(".drum[data-ready]");
-  await expect(drum).toBeVisible();
-  await expect(drum.locator(".drum-item[data-front]")).toHaveCount(1);
-  const first = await drum.locator(".drum-item[data-front] b").innerText();
-  await page.getByRole("button", { name: "Next tool" }).click();
-  await expect(drum.locator(".drum-item[data-front] b")).not.toHaveText(first);
-  await page.getByRole("button", { name: "Previous tool" }).click();
-  await expect(drum.locator(".drum-item[data-front] b")).toHaveText(first);
-});
-test("Clicking a side row turns the drum; clicking the open row opens the tool", async ({ page }) => {
-  await page.goto("/tools/");
-  const drum = page.locator(".drum[data-ready]"), items = drum.locator(".drum-item");
-  const before = await drum.locator(".drum-item[data-front] b").innerText();
-  const next = items.nth(((await items.evaluateAll((els) => els.findIndex((e) => e.hasAttribute("data-front")))) + 1) % 12);
-  await next.evaluate((e) => (e as HTMLElement).click());
-  await expect(drum.locator(".drum-item[data-front] b")).not.toHaveText(before);
-  expect(new URL(page.url()).pathname).toBe("/tools/");
-  await drum.locator(".drum-item[data-front]").evaluate((e) => (e as HTMLElement).click());
-  await expect(page).toHaveURL(/\/tools\/[a-z0-9-]+\/$/);
-});
-test("The drum is keyboard operable and hides rows that are round the back", async ({ page }) => {
-  await page.goto("/tools/");
-  const drum = page.locator(".drum[data-ready]");
-  await drum.locator(".drum-item[data-front]").focus();
-  const before = await drum.locator(".drum-item[data-front] b").innerText();
-  await page.keyboard.press("ArrowDown");
-  await expect(drum.locator(".drum-item[data-front] b")).not.toHaveText(before);
-  expect(await drum.locator(".drum-item[data-off='1']").count()).toBeGreaterThan(4);
+  const reel = page.getByRole("region", { name: "New and most used tools" });
+  await expect(reel.getByText("New", { exact: true }).first()).toBeVisible();
+  const first = reel.locator("a").first(), href = await first.getAttribute("href");
+  expect(href).toMatch(/^\/tools\/[a-z0-9-]+\/$/);
+  await first.evaluate((e) => (e as HTMLElement).click());
+  await expect(page).toHaveURL(new RegExp(href!.replace(/\//g, "\\/") + "$"));
 });
 test("The wheel lights the slice under the pointer all the way round", async ({ page }) => {
   await page.goto("/");
@@ -64,4 +39,11 @@ test("A saved 'drop' wheel look from an older version falls back to the ring", a
   await page.addInitScript(() => localStorage.setItem("gb:wheel-look:v1", JSON.stringify({ style: "drop", material: "frosted", tone: "dark", accent: "#4f7cff", size: 320 })));
   await page.goto("/");
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("gb:wheel-look:v1")!).style)).toBe("ring");
+});
+test("The New and Most used chips filter the tools list", async ({ page }) => {
+  await page.goto("/tools/");
+  await page.getByRole("group", { name: "Category" }).getByRole("button", { name: /^New/ }).click();
+  await expect(page.getByRole("region", { name: "New tools" }).locator("a").first()).toBeVisible();
+  await page.getByRole("group", { name: "Category" }).getByRole("button", { name: /^Most used/ }).click();
+  await expect(page.getByRole("region", { name: "Most used tools" }).locator("a").first()).toBeVisible();
 });

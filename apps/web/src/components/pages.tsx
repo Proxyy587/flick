@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import type { Category, ToolDefinition } from "@flick/core";
 import { Sprite, PixelIcon } from "./pixel";
 import { ToolList } from "./home";
-import { MostUsedDrum } from "./drum";
 import { byPopularity, popularTools, searchPopular } from "@/lib/popular";
 import { CATEGORY_META, categories, counts, tools, toolIcon, toolsIn } from "@/lib/catalog";
 import { favoritesStore, recentStore, hapticsStore, themeStore, motionStore, applyTheme, clearAllLocalData } from "@/lib/store";
@@ -49,12 +48,14 @@ const Card = ({ t }: { t: ToolDefinition }) => <Link href={`/tools/${t.id}/`} cl
 
 /** The all-tools page: big headline, one search, trust row, a strip of every tool, then tools grouped by category (layout inspired by backbencher). */
 export function AllTools() {
-  const [q, setQ] = useState(""), [cat, setCat] = useState<Category | "all">("all");
+  const [q, setQ] = useState(""), [cat, setCat] = useState<Category | "all" | "new" | "top">("all");
   useEffect(() => { const v = new URLSearchParams(location.search).get("q"); if (v) setQ(v.slice(0, 80)); }, []);
   const found = useMemo(() => (q.trim() ? searchPopular(tools, q, 100) : null), [q]);
   const groups = useMemo(() => categories.filter((c) => (cat === "all" || cat === c) && toolsIn(c).length).map((c) => [c, byPopularity(toolsIn(c))] as const), [cat]);
   const [open, setOpen] = useState<Record<string, boolean>>({}), LIMIT = 12;
-  const strip = popularTools(tools, 36).map((t) => <span key={t.id}><span className="ico" data-cat={t.category}><PixelIcon name={toolIcon(t)} size={14} /></span>{t.name}</span>);
+  // One moving row of new tools and most-used tools, mixed so both show up; every pill opens its tool.
+  const reel = useMemo(() => { const fresh = newTools(tools, 16), top = popularTools(tools, 40).filter((t) => !NEW_IDS.has(t.id)), out: typeof tools = []; for (let i = 0; i < Math.max(fresh.length, top.length); i++) { if (top[i * 2]) out.push(top[i * 2]!); if (fresh[i]) out.push(fresh[i]!); if (top[i * 2 + 1]) out.push(top[i * 2 + 1]!); } return out; }, []);
+  const strip = (copy: number) => reel.map((t) => <Link key={t.id} href={`/tools/${t.id}/`} tabIndex={copy ? -1 : undefined} aria-hidden={copy ? true : undefined}><span className="ico" data-cat={t.category}><PixelIcon name={toolIcon(t)} size={14} /></span>{t.name}{NEW_IDS.has(t.id) && <em>New</em>}</Link>);
   return (
     <div className="page stack gap-5">
       <header className="tx-hero">
@@ -68,11 +69,10 @@ export function AllTools() {
         <section className="tx-group" aria-live="polite"><h2>{found.length} {found.length === 1 ? "match" : "matches"}<small>for “{q}”</small></h2>
           {found.length ? <div className="tx-grid">{found.map((t) => <Card key={t.id} t={t} />)}</div> : <div className="empty"><Sprite size={64} state="error" /><h3>No match for “{q}”</h3><p>Try “pdf”, “json” or “compress”.</p></div>}</section>
       ) : (<>
-        <div className="tx-strip" aria-hidden="true"><div className="tx-strip-track" style={{ ["--tape-s" as string]: `${36 * 22}s` }}>{strip}{strip}</div></div>
-        <div className="tx-cats" role="group" aria-label="Category"><button aria-pressed={cat === "all"} onClick={() => setCat("all")}>All<small>{tools.length}</small></button>{categories.filter((c) => counts[c]).map((c) => <button key={c} aria-pressed={cat === c} onClick={() => setCat(c)}><span className="ico" data-cat={c} style={{ width: 20, height: 20, borderRadius: 6, display: "grid", placeItems: "center" }}><PixelIcon name={CATEGORY_META[c].icon} size={12} /></span>{CATEGORY_META[c].name}<small>{counts[c]}</small></button>)}</div>
-        {cat === "all" && <section className="tx-group tx-top" aria-label="Most used tools"><h2>Most used<small>what people open every day</small></h2><MostUsedDrum items={popularTools(tools, 12)} /></section>}
-        {cat === "all" && <section className="tx-group" aria-label="New tools"><h2>New<small>just added</small></h2><div className="tx-grid">{newTools(tools, 8).map((t) => <Card key={t.id} t={t} />)}</div></section>}
-        {groups.map(([c, list]) => {
+        <div className="tx-strip" role="region" aria-label="New and most used tools"><div className="tx-strip-track" style={{ ["--tape-s" as string]: `${reel.length * 4}s` }}>{strip(0)}{strip(1)}</div></div>
+        <div className="tx-cats" role="group" aria-label="Category"><button aria-pressed={cat === "all"} onClick={() => setCat("all")}>All<small>{tools.length}</small></button><button aria-pressed={cat === "new"} onClick={() => setCat("new")}>New<small>{newTools(tools, 999).length}</small></button><button aria-pressed={cat === "top"} onClick={() => setCat("top")}>Most used<small>{popularTools(tools, 24).length}</small></button>{categories.filter((c) => counts[c]).map((c) => <button key={c} aria-pressed={cat === c} onClick={() => setCat(c)}><span className="ico" data-cat={c} style={{ width: 20, height: 20, borderRadius: 6, display: "grid", placeItems: "center" }}><PixelIcon name={CATEGORY_META[c].icon} size={12} /></span>{CATEGORY_META[c].name}<small>{counts[c]}</small></button>)}</div>
+        {(cat === "new" || cat === "top") && (() => { const list = cat === "new" ? newTools(tools, 999) : popularTools(tools, 24); return <section className="tx-group" aria-label={cat === "new" ? "New tools" : "Most used tools"}><h2>{cat === "new" ? "New" : "Most used"}<small>{cat === "new" ? "just added" : "what people open every day"}</small></h2><div className="tx-grid">{list.map((t) => <Card key={t.id} t={t} />)}</div></section>; })()}
+        {cat !== "new" && cat !== "top" && groups.map(([c, list]) => {
           const all = cat !== "all" || open[c] || list.length <= LIMIT + 3, left = list.length - LIMIT;
           return <section key={c} className="tx-group"><h2>{CATEGORY_META[c].name}<small>{list.length}</small></h2>
             <div className="tx-grid">{list.map((t, i) => <div key={t.id} hidden={!all && i >= LIMIT} style={{ display: !all && i >= LIMIT ? "none" : undefined }}><Card t={t} /></div>)}</div>
