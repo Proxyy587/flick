@@ -42,7 +42,7 @@ function sector(a0: number, a1: number) {
 
 /** Flick's action dial. A ring of moves around the file: the lit slice glides to wherever you point (it overshoots a little and settles),
  *  the icon under it leans toward the pointer, and the centre names the move. Works with a mouse, a dragged file (drop on a slice) and the
- *  keyboard (arrows, Enter). The theme picks the look: a solid disc with hairlines, or "orbit" with free-floating buttons.
+ *  keyboard (arrows, Enter). The look is a setting: a solid disc with hairlines, or "orbit" with free-floating buttons.
  *  `preview` fills the hub; `dragging` + `outName` show the output filename pill next to the cursor while a file is over a slice. */
 export function Wheel({ items, center, active, onActive, onPick, onDropOn, size = 380, hint, back, preview, dragging, outName, subs, onPickSub, activeSub = -1, onActiveSub }: {
   items: WheelItem[]; center: string; active: number; onActive: (i: number) => void; onPick: (i: number) => void;
@@ -51,7 +51,7 @@ export function Wheel({ items, center, active, onActive, onPick, onDropOn, size 
   subs?: (i: number) => WheelItem[] | undefined; onPickSub?: (i: number, j: number) => void; activeSub?: number; onActiveSub?: (j: number) => void;
 }) {
   const n = items.length, step = 360 / n, look = wheelLookStore.use(), gid = useId().replace(/:/g, "");
-  const style = look.style, orbit = style === "orbit", petals = style === "petals", drop = style === "drop", halo = style === "halo";
+  const style = look.style, orbit = style === "orbit", petals = style === "petals", halo = style === "halo";
   const [sysDark, setSysDark] = useState(true);
   useEffect(() => { const m = matchMedia("(prefers-color-scheme: dark)"); setSysDark(m.matches); const h = () => setSysDark(m.matches); m.addEventListener("change", h); return () => m.removeEventListener("change", h); }, []);
   const tone = look.tone === "auto" ? (sysDark ? "dark" : "light") : look.tone;
@@ -76,16 +76,16 @@ export function Wheel({ items, center, active, onActive, onPick, onDropOn, size 
     const d = Math.hypot(dx, dy) || 1, m = Math.min(6, d / 6);
     el.style.setProperty("--mx", `${f((dx / d) * m)}px`); el.style.setProperty("--my", `${f((dy / d) * m)}px`);
   };
-  /** Drop style: the bulge on the rim follows the pointer's angle (within the lit slice), so the liquid is pulled toward you. */
-  const pull = (e: { clientX: number; clientY: number }) => {
-    const el = root.current, r = el?.getBoundingClientRect(); if (!el || !r || active < 0) return;
-    let a = (Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180) / Math.PI + 90;   // 0 = straight up
-    let off = (a - active * step) % 360; if (off > 180) off -= 360; if (off < -180) off += 360;
-    const lim = Math.min(step, 110) / 2 - 6; off = Math.max(-lim, Math.min(lim, off));
-    el.style.setProperty("--bo", `${f(off)}deg`);
-  };
   /** A soft light under the pointer, inside the glass. */
   const glow = (e: { clientX: number; clientY: number }) => { const el = root.current, r = el?.getBoundingClientRect(); if (!el || !r) return; el.style.setProperty("--gx", `${f(((e.clientX - r.left) / r.width) * 100)}%`); el.style.setProperty("--gy", `${f(((e.clientY - r.top) / r.height) * 100)}%`); };
+  /** Selection follows the pointer's angle on every move, not only when it crosses a slice edge, so the lit slice is always the one under the cursor. */
+  const select = (e: { clientX: number; clientY: number }) => {
+    const r = root.current?.getBoundingClientRect(); if (!r || n < 1) return;
+    const x = e.clientX - (r.left + r.width / 2), y = e.clientY - (r.top + r.height / 2), dist = Math.hypot(x, y) / r.width;
+    if (dist < 0.24 || dist > 0.5) return;                                    // the hub and the space outside keep the current slice
+    const idx = Math.min(n - 1, Math.floor((((Math.atan2(y, x) * 180) / Math.PI + 90 + step / 2) % 360 + 360) % 360 / step));
+    if (idx !== active) { tick(); onActive(idx); }
+  };
   const pillText = dragging && active >= 0 ? outName?.(active) : undefined;
   const subList = active >= 0 ? subs?.(active) : undefined, sp = subList ? satPos(active, n, subList.length) : [], k = size / 400;
   const cap = subList && activeSub >= 0 ? subList[activeSub]?.label ?? "" : active >= 0 ? items[active]?.label ?? center : center;
@@ -93,25 +93,16 @@ export function Wheel({ items, center, active, onActive, onPick, onDropOn, size 
   return (
     <div ref={root} className="wheel" data-style={style} data-material={look.material} data-tone={tone} data-dragging={dragging ? "true" : "false"}
       style={{ width: size, height: size, ["--w-accent" as string]: look.accent, ["--w-on-accent" as string]: onColor(look.accent) }} role="menu" aria-label="Actions for this file"
-      onPointerMove={(e) => { lean(e); glow(e); if (drop) pull(e); }} onPointerLeave={() => { root.current?.style.setProperty("--mx", "0px"); root.current?.style.setProperty("--my", "0px"); }}>
+      onPointerMove={(e) => { select(e); lean(e); glow(e); }} onPointerLeave={() => { root.current?.style.setProperty("--mx", "0px"); root.current?.style.setProperty("--my", "0px"); }}>
       <div className="wheel-glass" aria-hidden />
       <svg viewBox="0 0 400 400" width={size} height={size} role="presentation">
-        {(style === "ring" || drop) && <g className="wheel-lines" aria-hidden>{items.map((it, i) => { const a = rad(-90 + i * step + step / 2); return n > 1 ? <line key={it.id} x1={f(C + (R_IN + 6) * Math.cos(a))} y1={f(C + (R_IN + 6) * Math.sin(a))} x2={f(C + (R_OUT - 6) * Math.cos(a))} y2={f(C + (R_OUT - 6) * Math.sin(a))} /> : null; })}</g>}
-        {drop && <defs>
-          <radialGradient id={`lq${gid}`} cx="200" cy="200" r="226" gradientUnits="userSpaceOnUse"><stop offset="0.5" stopColor="var(--accent)" stopOpacity="0" /><stop offset="0.8" stopColor="var(--accent)" stopOpacity="0.85" /><stop offset="1" stopColor="color-mix(in srgb, var(--accent) 40%, #ff5fd2)" /></radialGradient>
-          <filter id={`goo${gid}`} x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur in="SourceGraphic" stdDeviation="9" result="b" /><feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 26 -11" /></filter></defs>}
+        {style === "ring" && <g className="wheel-lines" aria-hidden>{items.map((it, i) => { const a = rad(-90 + i * step + step / 2); return n > 1 ? <line key={it.id} x1={f(C + (R_IN + 6) * Math.cos(a))} y1={f(C + (R_IN + 6) * Math.sin(a))} x2={f(C + (R_OUT - 6) * Math.cos(a))} y2={f(C + (R_OUT - 6) * Math.sin(a))} /> : null; })}</g>}
         {halo && <g className="wheel-ticks" aria-hidden>{Array.from({ length: 60 }, (_, i) => { const a = rad(i * 6), r1 = R_OUT - (i % 5 === 0 ? 9 : 5); return <line key={i} x1={f(C + r1 * Math.cos(a))} y1={f(C + r1 * Math.sin(a))} x2={f(C + (R_OUT - 1) * Math.cos(a))} y2={f(C + (R_OUT - 1) * Math.sin(a))} />; })}</g>}
-        {drop ? (
-          <g className="wheel-hl wheel-liquid" data-on={active >= 0} data-snap={snap} style={{ ["--rot" as string]: `${turns.current.angle}deg` }}>
-            <mask id={`m${gid}`} maskUnits="userSpaceOnUse" x="-60" y="-60" width="520" height="520"><g filter={`url(#goo${gid})`} fill="#fff"><path d={wedge(-90, Math.min(step, 100), 2)} /><circle className="wheel-bead" cx={C} cy={C - R_OUT + 2} r={25} /></g></mask>
-            <rect x="-60" y="-60" width="520" height="520" fill={`url(#lq${gid})`} mask={`url(#m${gid})`} />
-          </g>
-        ) : (
         <g className="wheel-hl" data-on={active >= 0} data-snap={snap} style={{ ["--rot" as string]: `${turns.current.angle}deg` }}>
           {orbit ? <circle cx={C} cy={C - rm} r={ICON * 0.95} />
             : halo ? <path className="wheel-arc" d={`M${f(C + (R_OUT - 3) * Math.cos(rad(-90 - Math.min(step, 70) * 0.4)))} ${f(C + (R_OUT - 3) * Math.sin(rad(-90 - Math.min(step, 70) * 0.4)))}A${R_OUT - 3} ${R_OUT - 3} 0 0 1 ${f(C + (R_OUT - 3) * Math.cos(rad(-90 + Math.min(step, 70) * 0.4)))} ${f(C + (R_OUT - 3) * Math.sin(rad(-90 + Math.min(step, 70) * 0.4)))}`} />
             : <path d={wedge(-90, Math.min(step, 110), petals ? 7 : 2)} />}
-        </g>)}
+        </g>
         <g key={center + n} className="wheel-level">
           {items.map((it, i) => {
             const mid = -90 + i * step, on = i === active, ang = rad(mid), ix = C + rm * Math.cos(ang), iy = C + rm * Math.sin(ang);

@@ -58,8 +58,8 @@ function rawToRaster(stream: PDFStream, width: number, height: number, bpc: numb
   return null;
 }
 
-export async function recompressImages(doc: PDFDocument, level: Exclude<Level, "lossless">, codec: ImageCodec, opts: { minBytes?: number; signal?: AbortSignal; onProgress?: (done: number, total: number) => void } = {}): Promise<CompressStats> {
-  const { maxPx, quality } = LEVELS[level], minBytes = opts.minBytes ?? 30_000;
+export async function recompressImages(doc: PDFDocument, level: Exclude<Level, "lossless"> | { maxPx: number; quality: number }, codec: ImageCodec, opts: { minBytes?: number; signal?: AbortSignal; onProgress?: (done: number, total: number) => void } = {}): Promise<CompressStats> {
+  const { maxPx, quality } = typeof level === "string" ? LEVELS[level] : level, minBytes = opts.minBytes ?? 30_000;
   const stats: CompressStats = { images: 0, recompressed: 0, skipped: 0, savedByImages: 0 };
   const list: [PDFRef, PDFStream][] = [];
   for (const [ref, obj] of doc.context.enumerateIndirectObjects()) if (obj instanceof PDFStream && nameOf(obj.dict.lookup(N("Subtype"))) === "Image") list.push([ref, obj]);
@@ -106,4 +106,35 @@ export async function compressPdf(bytes: Uint8Array, o: { level: Level; strip: b
   dropUnreachable(doc);
   const out = await doc.save({ useObjectStreams: true });
   return { bytes: out.length < bytes.length ? out : bytes, smaller: out.length < bytes.length, stats, resultSize: out.length };
+}
+
+/** From gentlest to harshest. The first rung that fits wins, so the file keeps as much quality as the target allows. */
+export const SIZE_LADDER: { maxPx: number; quality: number }[] = [
+  { maxPx: 2600, quality: 0.86 }, { maxPx: 2000, quality: 0.78 }, { maxPx: 1700, quality: 0.72 }, { maxPx: 1400, quality: 0.62 }, { maxPx: 1100, quality: 0.5 },
+  { maxPx: 900, quality: 0.42 }, { maxPx: 720, quality: 0.34 }, { maxPx: 560, quality: 0.28 }, { maxPx: 420, quality: 0.22 },
+];
+export interface SizeResult { bytes: Uint8Array; fits: boolean; rung: number; rungs: number; stats: CompressStats; originalSize: number }
+/** Finds the best-quality version at or under `target` bytes: first just tidy the file, then re-encode pictures down the ladder. If nothing fits, returns the smallest one tried. */
+export async function compressToSize(bytes: Uint8Array, target: number, o: { codec: ImageCodec | null; strip: boolean; minBytes?: number; signal?: AbortSignal; onProgress?: (fraction: number, message: string) => void }): Promise<SizeResult> {
+  const total = SIZE_LADDER.length + 1, attempt = async (params: { maxPx: number; quality: number } | null) => {
+    const doc = await PDFDocument.load(bytes, { updateMetadata: false });
+    let stats: CompressStats = { images: 0, recompressed: 0, skipped: 0, savedByImages: 0 };
+    if (params && o.codec) stats = await recompressImages(doc, params, o.codec, { minBytes: o.minBytes, signal: o.signal });
+    if (o.strip) stripMetadata(doc);
+    dropUnreachable(doc);
+    return { out: await doc.save({ useObjectStreams: true }), stats };
+  };
+  let best: { out: Uint8Array; stats: CompressStats; rung: number } | null = null, pictures = 0;
+  for (let i = 0; i < total; i++) {
+    o.signal?.throwIfAborted();
+    o.onProgress?.(i / total, i === 0 ? "Tidying the file" : `Trying smaller pictures (${i} of ${total - 1})`);
+    if (i > 0 && !o.codec) break;
+    const r = await attempt(i === 0 ? null : SIZE_LADDER[i - 1]!);
+    if (i > 0) pictures = Math.max(pictures, r.stats.images);
+    if (!best || r.out.length < best.out.length) best = { ...r, rung: i };
+    if (r.out.length <= target) { best = { ...r, rung: i }; break; }
+    if (i > 0 && r.stats.recompressed === 0) break;   // nothing left to shrink: harsher settings cannot help
+  }
+  const b = best!, keepOriginal = b.out.length >= bytes.length;
+  return { bytes: keepOriginal ? bytes : b.out, fits: (keepOriginal ? bytes.length : b.out.length) <= target, rung: b.rung, rungs: SIZE_LADDER.length, stats: { ...b.stats, images: Math.max(b.stats.images, pictures) }, originalSize: bytes.length };
 }

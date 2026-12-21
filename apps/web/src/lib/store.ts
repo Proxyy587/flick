@@ -39,13 +39,13 @@ export type Accent = "blue" | "tangerine" | "green" | "violet" | "pink" | "ink";
 export const ACCENTS: { id: Accent; name: string; swatch: string }[] = [{ id: "blue", name: "Blue", swatch: "#2f54ff" }, { id: "tangerine", name: "Tangerine", swatch: "#e8590c" }, { id: "green", name: "Green", swatch: "#1f9d63" }, { id: "violet", name: "Violet", swatch: "#7048e8" }, { id: "pink", name: "Pink", swatch: "#d6336c" }, { id: "ink", name: "Ink", swatch: "#1c1b19" }];
 export const accentStore = createStore<Accent>("gb:accent:v1", "blue");
 /** How the wheel looks. Four independent choices, so every combination works. */
-export type WheelStyle = "ring" | "orbit" | "petals" | "drop" | "halo";
+export type WheelStyle = "ring" | "orbit" | "petals" | "halo";
 export type WheelMaterial = "clear" | "frosted" | "solid";
 export type WheelTone = "dark" | "light" | "auto";
 export interface WheelLook { style: WheelStyle; material: WheelMaterial; tone: WheelTone; accent: string; size: number }
 export const WHEEL_STYLES: { id: WheelStyle; name: string; blurb: string }[] = [
   { id: "ring", name: "Ring", blurb: "One solid disc with hairlines" }, { id: "orbit", name: "Orbit", blurb: "Round buttons around the hub" },
-  { id: "petals", name: "Petals", blurb: "Rounded tiles, like our logo" }, { id: "drop", name: "Drop", blurb: "A liquid bulge follows you" }, { id: "halo", name: "Halo", blurb: "Bare icons, a lit arc" },
+  { id: "petals", name: "Petals", blurb: "Rounded tiles, like our logo" }, { id: "halo", name: "Halo", blurb: "Bare icons, a lit arc" },
 ];
 export const WHEEL_MATERIALS: { id: WheelMaterial; name: string }[] = [{ id: "clear", name: "Clear" }, { id: "frosted", name: "Frosted" }, { id: "solid", name: "Solid" }];
 export const WHEEL_ACCENTS: { id: string; name: string; hex: string }[] = [
@@ -54,6 +54,8 @@ export const WHEEL_ACCENTS: { id: string; name: string; hex: string }[] = [
 ];
 export const DEFAULT_WHEEL_LOOK: WheelLook = { style: "ring", material: "frosted", tone: "dark", accent: "#4f7cff", size: 320 };
 export const wheelLookStore = createStore<WheelLook>("gb:wheel-look:v1", DEFAULT_WHEEL_LOOK);
+/** The "drop" look was removed (it was heavy and its highlight drifted off the slice). Anyone who saved it gets the default ring. */
+{ const l = wheelLookStore.get(); if ((l.style as string) === "drop") wheelLookStore.set({ ...l, style: DEFAULT_WHEEL_LOOK.style }); }
 /** Wheel diameter in CSS px, always inside the range the floating window can hold. Older saved looks have no size. */
 export const wheelSize = (l: Partial<WheelLook>) => Math.max(240, Math.min(360, Math.round(l.size ?? DEFAULT_WHEEL_LOOK.size)));
 /** Black or white text, whichever reads on this colour. */

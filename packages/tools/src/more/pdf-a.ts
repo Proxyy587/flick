@@ -641,6 +641,32 @@ export const pdfScreenshot = defineTool({
   },
 });
 
+/** Draws every page that has hits to a picture with black boxes burned in, and copies the other pages untouched. Needs OffscreenCanvas. */
+export async function burnRedactions(src: PDFDocument, doc: Awaited<ReturnType<typeof openPdf>>, hits: Map<number, { x: number; y: number; w: number; h: number }[]>, scale: number, ctx: { signal: AbortSignal; onProgress: (f: number, m?: string) => void }, from = 0.5): Promise<{ bytes: Uint8Array; pages: number }> {
+    const out = await PDFDocument.create();
+    let k = 0;
+    for (let i = 0; i < src.getPageCount(); i++) {
+      throwIfAborted(ctx);
+      if (!hits.has(i)) { out.addPage((await out.copyPages(src, [i]))[0]!); continue; }
+      const page = await doc.getPage(i + 1), vp = page.getViewport({ scale }), vp1 = page.getViewport({ scale: 1 });
+      if (vp.width * vp.height > 40_000_000) throw new ToolError(`Page ${i + 1} is too large to redact at this sharpness. Lower it and try again.`);
+      const canvas = new OffscreenCanvas(Math.ceil(vp.width), Math.ceil(vp.height)), g = canvas.getContext("2d")!;
+      g.fillStyle = "#ffffff"; g.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvas: canvas as never, canvasContext: g as never, viewport: vp }).promise;
+      g.fillStyle = "#000000";
+      for (const r of hits.get(i)!) {
+        const [x1, y1] = vp.convertToViewportPoint(r.x, r.y) as [number, number], [x2, y2] = vp.convertToViewportPoint(r.x + r.w, r.y + r.h) as [number, number];
+        g.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+      }
+      const blob = await canvas.convertToBlob({ type: "image/png" }), png = await out.embedPng(new Uint8Array(await blob.arrayBuffer()));
+      const np = out.addPage([vp1.width, vp1.height]);
+      np.drawImage(png, { x: 0, y: 0, width: vp1.width, height: vp1.height });
+      k++;
+      ctx.onProgress(from + (i + 1) / src.getPageCount() * (1 - from), `Redacting page ${i + 1}`);
+    }
+  return { bytes: await out.save(), pages: k };
+}
+
 export const redactPdf = defineTool({
   id: "pdf-redact", name: "Redact PDF (secure)", description: "Black out words for good: matching pages become pictures, so the text is truly gone.", category: "pdf", alsoIn: ["security"],
   keywords: ["redact", "black out", "censor", "hide text", "privacy", "remove text", "secure"], accepts: one, processing: "local", needsBrowser: true,
@@ -664,28 +690,9 @@ export const redactPdf = defineTool({
       ctx.onProgress(i / doc.numPages / 2, `Searching page ${i}`);
     }
     if (!hits.size) return { text: "None of those words were found in the text of this PDF, so nothing was changed. Text inside scanned pictures cannot be searched.", meta: { matches: 0 } };
-    const out = await PDFDocument.create();
-    let k = 0;
-    for (let i = 0; i < src.getPageCount(); i++) {
-      throwIfAborted(ctx);
-      if (!hits.has(i)) { out.addPage((await out.copyPages(src, [i]))[0]!); continue; }
-      const page = await doc.getPage(i + 1), vp = page.getViewport({ scale }), vp1 = page.getViewport({ scale: 1 });
-      if (vp.width * vp.height > 40_000_000) throw new ToolError(`Page ${i + 1} is too large to redact at this sharpness. Lower it and try again.`);
-      const canvas = new OffscreenCanvas(Math.ceil(vp.width), Math.ceil(vp.height)), g = canvas.getContext("2d")!;
-      g.fillStyle = "#ffffff"; g.fillRect(0, 0, canvas.width, canvas.height);
-      await page.render({ canvas: canvas as never, canvasContext: g as never, viewport: vp }).promise;
-      g.fillStyle = "#000000";
-      for (const r of hits.get(i)!) {
-        const [x1, y1] = vp.convertToViewportPoint(r.x, r.y) as [number, number], [x2, y2] = vp.convertToViewportPoint(r.x + r.w, r.y + r.h) as [number, number];
-        g.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
-      }
-      const blob = await canvas.convertToBlob({ type: "image/png" }), png = await out.embedPng(new Uint8Array(await blob.arrayBuffer()));
-      const np = out.addPage([vp1.width, vp1.height]);
-      np.drawImage(png, { x: 0, y: 0, width: vp1.width, height: vp1.height });
-      k++;
-      ctx.onProgress(0.5 + (i + 1) / src.getPageCount() / 2, `Redacting page ${i + 1}`);
-    }
-    const total = [...hits.values()].reduce((s, m) => s + m.length, 0), bytes = await out.save();
+    const burned = await burnRedactions(src, doc, hits, scale, ctx);
+    const k = burned.pages;
+    const total = [...hits.values()].reduce((s, m) => s + m.length, 0), bytes = burned.bytes;
     const text = [
       `Blacked out ${total} match${total === 1 ? "" : "es"} on ${hits.size} page${hits.size === 1 ? "" : "s"} (${[...hits.keys()].map((p) => p + 1).join(", ")}).`,
       `What this does: each affected page was drawn to a picture with black boxes burned in, then rebuilt as a picture-only page. Its text, links and form fields are gone, so the hidden words cannot be copied out.`,

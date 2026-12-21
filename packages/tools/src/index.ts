@@ -12,6 +12,13 @@ import { imagesBTools } from "./more/images-b";
 import { pdfATools } from "./more/pdf-a";
 import { pdfBTools } from "./more/pdf-b";
 import { longtailTools } from "./more/longtail";
+import { tranche1Tools } from "./more/tranche1";
+import { tranche2Tools } from "./more/tranche2";
+import { tranche3Tools } from "./more/tranche3";
+import { tranche4Tools } from "./more/tranche4";
+import { tranche5Tools } from "./more/tranche5";
+import { tranche6Tools } from "./more/tranche6";
+import { tranche7Tools } from "./more/tranche7";
 import { dailyTools } from "./more/daily";
 import { dataMoreTools } from "./more/data";
 import { devATools } from "./more/dev-a";
@@ -33,6 +40,6 @@ export { zipOutputs, uniqueName } from "./files";
 export { BACKDROPS } from "./image";
 export const allTools = [...developerTools, ...textTools, ...securityTools, ...utilityTools, ...pdfTools, ...fileTools, ...imageTools,
   ...imagesATools, ...imagesBTools, ...pdfATools, ...pdfBTools, ...dataMoreTools, ...devATools, ...devBTools, ...textMoreTools, ...designMoreTools, ...filesBusinessTools,
-  ...utilitiesATools, ...utilitiesBTools, ...socialTools, ...securityMoreTools, ...mediaATools, ...mediaBTools, ...studioTools, ...pdfQpdfTools, ...longtailTools, ...dailyTools];
+  ...utilitiesATools, ...utilitiesBTools, ...socialTools, ...securityMoreTools, ...mediaATools, ...mediaBTools, ...studioTools, ...pdfQpdfTools, ...longtailTools, ...dailyTools, ...tranche1Tools, ...tranche2Tools, ...tranche3Tools, ...tranche4Tools, ...tranche5Tools, ...tranche6Tools, ...tranche7Tools];
 export const registry = new Registry().register(...withExamples(allTools));
 export { exampleFile, SAMPLE_CSV, SAMPLE_JSON, SAMPLE_TEXT } from "./example-files";

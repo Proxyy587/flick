@@ -13,6 +13,57 @@
 - Releases publish only after every platform is uploaded, so installed apps never see a half-built `latest.json`.
 
 ## [Unreleased]
+#### Changed (UI)
+- All tools: "Most used" now sits above "New" and is a rotating, cylindrical accordion. The row facing you is open; drag, use the arrows or keys, or click a row to turn it. Falls back to a plain list without JavaScript.
+- Wheel: the lit slice now follows the pointer's angle on every move, so it always matches where the cursor is.
+- Download progress: updates now show a real progress bar (a sliding bar while the size is unknown) instead of only text.
+
+### Removed
+- The "Drop" wheel look: its liquid highlight was heavy and drifted off the slice. A saved Drop look switches to Ring.
+
+### Added (tranche 6)
+- File Splitter and File Joiner: numbered parts (.001, .002 …), rebuilt in order, with a clear message if one is missing or doubled.
+- .env File Formatter (sort, de-duplicate, .env.example and masked copies, problem report), SVG to React Component, Content Security Policy Builder with warnings.
+- Offer Letter and Experience Letter generators (exact length of service), Business Card Maker (single card or A4 sheet of ten with crop marks and a contact QR).
+- Late Payment Interest Calculator (grace days, flat fee, simple or compounded) and Text Summarizer (extractive, on-device).
+- Option-only tools (Colour Harmony and the new generators) no longer show an empty text box.
+
+### Added (tranche 5)
+- XML to JSON and JSON to XML: attributes, repeated elements, CDATA and entities; XML mistakes are pointed out by line.
+- CSV Group By and Pivot, and Join Two CSVs (VLOOKUP) with matched and unmatched counts.
+- HMAC Generator (SHA-1/256/384/512, hex or base64, signature check including the `sha256=` prefix).
+- Remove Accents (Latin letters only; Hindi, Arabic and other scripts are left alone), Colour Harmony Finder.
+- Pad Image to Square, Carousel Splitter (seamless 2 to 10 slides).
+- PDF Redaction Checker: finds text still hidden under black boxes.
+
+### Added (tranche 4)
+- Rent Receipt Generator: up to 24 monthly receipts in one PDF, three to a page, with the landlord's PAN (checked), the amount in words and an optional revenue-stamp box.
+- POS Bill Generator: an 80 mm counter bill as a PDF, with CGST/SGST split, inclusive or added tax, discount, round-off and a UPI pay QR.
+- Salary Slip Generator: earnings and deductions side by side, gross, net pay and net in words.
+- Invert PDF Colours and PDF to Grayscale (with a contrast control), rebuilt page by page in your browser.
+
+## Added (tranche 3: 7 tools)
+- **Compress PDF to Size:** name a limit (KB or MB, counted the way upload portals count) and get the best-quality file under it: tidy first, then pictures shrink only as far as needed. Says plainly when the limit cannot be reached.
+- **Auto-Redact PII in PDF:** finds Aadhaar, PAN, cards, GSTIN, IFSC, emails and phones, including numbers split across text runs, and burns black boxes into the pages (affected pages become pictures). Report-only mode, masked values.
+- **Find Duplicate Images:** byte-identical, same-picture-resized/recompressed, or merely similar (perceptual hash); names the best copy and can ZIP one of each. Nothing is deleted.
+- **Crop to Square, Story (9:16), 4:5 Portrait and 16:9:** choose which part survives (middle, top, bottom, left, right) and an output width.
+- Changed: Redact PDF's page-burning step is now shared (`burnRedactions`); the "no text layer" message on PDF to Text now points to Image to Text (OCR), which already reads scanned PDFs and makes searchable copies.
+
+### Added (tranche 2: 15 tools)
+- **PDF:** Split PDF by Size (parts under a portal limit, oversize pages flagged), Split PDF at a Word (one file per invoice), Remove Blank Pages.
+- **Excel:** CSV to Excel (bold frozen header, widths, leading zeros kept) and Excel to CSV (every sheet, dates as dates). No new dependency.
+- **Security and design:** Password Strength Checker (patterns, crack-time estimate), Tints and Shades Generator (50 to 950 as CSS, Tailwind or a contrast list).
+- **Calculators:** Age in Days, Birthday Countdown, Leap Year Checker, Zodiac Sign, BMR, Ideal Weight, Due Date, Download Time.
+
+### Added (tranche 7)
+- Compare Two CSVs (rows matched by an ID column: added, removed, changed), Transpose CSV, Unpivot CSV (wide to long), Readability Score (Flesch plus five grade levels), Photo Collage Maker, Link-in-Bio Page Generator (one script-free HTML file).
+
+### Added (tranche 1: 10 tools, plan in `docs/TOP25.md`)
+- **Subtitle Converter** (SRT and WebVTT both ways) and **Resync Subtitles** (shift, stretch, clip).
+- **JSON to Go, Python, Swift and Kotlin**: nested types, merged list shapes, optional and null fields, CodingKeys / SerialName only where names differ.
+- **Open Graph, Meta Tag and Robots.txt generators**: escaped output, length warnings, AI-crawler block list.
+- **Privacy Risk Scanner** for text and PDFs: Aadhaar (checksum), PAN, cards (Luhn), GSTIN, IFSC, email, phone; values masked in the report.
+
 ### Changed (wheel, Dock)
 - **New wheel.** Clean outline icons, the move's name in the centre, a lit slice that glides to your pointer and settles, the icon under it leans toward the pointer, and a soft light follows the pointer inside the glass.
 - **Make it yours** (Settings > Wheel): five styles (Ring, Orbit, Petals, Drop, Halo), three materials (Clear, Frosted, Solid), Dark / Light / Match system, and a highlight colour (six presets or any colour). The old theme list is replaced; every combination works.

@@ -7,6 +7,16 @@ import { BRAND } from "@/lib/brand";
 /** Shared by the popup and the Settings card. */
 type Phase = "idle" | "installing" | "error";
 
+/** A real progress bar for the update download. `pct` null means the size is unknown: the bar slides instead of filling. */
+export function DownloadBar({ pct, label = "Downloading the update" }: { pct: number | null; label?: string }) {
+  return (
+    <div className="dlbar" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct ?? undefined} data-indeterminate={pct == null ? "" : undefined}>
+      <div className="dlbar-track"><i style={pct == null ? undefined : { transform: `scaleX(${Math.max(0.02, pct / 100)})` }} /></div>
+      <span>{pct == null ? "Starting…" : `${pct}%`}</span>
+    </div>
+  );
+}
+
 /** Shared by the popup and the Settings card. */
 export function useUpdates() {
   const [info, setInfo] = useState<UpdateInfo | null>(null), [phase, setPhase] = useState<Phase>("idle"), [err, setErr] = useState<string | null>(null), [pct, setPct] = useState<number | null>(null);
@@ -35,7 +45,7 @@ export function UpdateWatcher() {
   const [later, setLater] = useState<string | null>(null);
   if (!info || later === info.version) return null;
   const c = updateCopy(info), busy = phase === "installing";
-  const progress = busy ? (pct == null ? "Updating…" : `Downloading… ${pct}%`) : null;
+  const progress = busy ? "Downloading…" : null;
   if (info.big) {
     return (
       <div className="scrim" style={{ alignItems: "center", paddingTop: 0 }}>
@@ -44,6 +54,7 @@ export function UpdateWatcher() {
           <p className="muted">{c.body}</p>
           {info.notes && <pre className="update-notes">{info.notes}</pre>}
           {err && <div className="notice err" role="alert"><span>{err}</span></div>}
+          {busy && <DownloadBar pct={pct} />}
           <div className="row-flex gap-2" style={{ justifyContent: "flex-end" }}>
             <button className="btn btn-ghost" disabled={busy} onClick={() => setLater(info.version)}>Later</button>
             <button className="btn btn-primary" disabled={busy} onClick={() => void install()}>{progress ?? c.cta}</button>
@@ -54,7 +65,7 @@ export function UpdateWatcher() {
   }
   return (
     <div className="update-banner" role="alert">
-      <div><b>{c.title}</b><span>{err ?? progress ?? c.body}</span></div>
+      <div><b>{c.title}</b>{busy && !err ? <DownloadBar pct={pct} /> : <span>{err ?? c.body}</span>}</div>
       <button className="btn btn-primary" disabled={busy} onClick={() => void install()}>{progress ? "Working…" : c.cta}</button>
       {!busy && <button className="icon-btn" aria-label="Dismiss" onClick={() => { setLater(info.version); dismiss(); }}>×</button>}
     </div>
@@ -73,10 +84,10 @@ export function UpdateCard() {
         <div style={{ maxWidth: 440 }}>
           <div style={{ fontWeight: 500 }}>Updates{ver && <span className="faint"> · version {ver}</span>}</div>
           <div className="faint" style={{ fontSize: "var(--t-sm)" }} role="status">
-            {info ? `${info.version} is available.` : state === "latest" ? "You have the latest version." : state === "checking" ? "Checking…" : `${BRAND.name} checks for updates by itself. You can also check now.`}
+            {phase === "installing" ? <DownloadBar pct={pct} /> : info ? `${info.version} is available.` : state === "latest" ? "You have the latest version." : state === "checking" ? "Checking…" : `${BRAND.name} checks for updates by itself. You can also check now.`}
           </div>
         </div>
-        {info ? <button className="btn btn-primary" disabled={phase === "installing"} onClick={() => void install()}>{phase === "installing" ? (pct == null ? "Updating…" : `${pct}%`) : "Update and restart"}</button>
+        {info ? <button className="btn btn-primary" disabled={phase === "installing"} onClick={() => void install()}>{phase === "installing" ? "Downloading…" : "Update and restart"}</button>
           : <button className="btn btn-secondary" disabled={state === "checking"} onClick={() => void run()}>Check for updates</button>}
       </div>
       {err && <div className="notice err" role="alert"><span>{err}</span></div>}
