@@ -31,6 +31,10 @@ Per-tool upgrade checklist = the nine points above; track it in the table's "Gap
 | Convert HEIC, MP4/MOV/MKV/WebM, MP3/FLAC/Opus, AVIF encode | **⚠ Decide: ffmpeg.wasm (GPL, ~30 MB) vs LGPL custom build** | The single biggest unlock for media: ~40 pasted tools become options of one converter. Licence review first. |
 | "Fix app is damaged", Wi-Fi password, Clipboard history | **Skip** | System tools, not Flick's job. |
 
+## Tranche 2 (shipped, 15 tools, 38 tests)
+Split PDF by size / at a word, Remove blank pages, CSV to Excel, Excel to CSV, Password strength, Tints and shades, Age in days, Birthday countdown, Leap year, Zodiac, BMR, Ideal weight, Due date, Download time.
+Moved to tranche 3 after review: Compress PDF to size, OCR a scanned PDF, Auto-redact PII (need the PDF rewrite and OCR wiring done properly, not rushed), Find duplicate images and crop presets (browser canvas, need Playwright checks).
+
 ## Tranche 1 (shipped on `feat/tranche-1`, 10 tools, 23 tests)
 Subtitle Converter, Resync Subtitles, JSON to Go / Python / Swift / Kotlin, Open Graph Tag Generator, Meta Tag Generator, Robots.txt Generator, Privacy Risk Scanner (text and PDF; Aadhaar by Verhoeff, PAN, cards by Luhn, GSTIN, IFSC, email, phone; masked in the report).
 
