@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Category, ToolDefinition } from "@flick/core";
 import { Sprite, PixelIcon } from "./pixel";
 import { ToolList } from "./home";
+import { MostUsedDrum } from "./drum";
 import { byPopularity, popularTools, searchPopular } from "@/lib/popular";
 import { CATEGORY_META, categories, counts, tools, toolIcon, toolsIn } from "@/lib/catalog";
 import { favoritesStore, recentStore, hapticsStore, themeStore, motionStore, applyTheme, clearAllLocalData } from "@/lib/store";
@@ -69,8 +70,8 @@ export function AllTools() {
       ) : (<>
         <div className="tx-strip" aria-hidden="true"><div className="tx-strip-track" style={{ ["--tape-s" as string]: `${36 * 22}s` }}>{strip}{strip}</div></div>
         <div className="tx-cats" role="group" aria-label="Category"><button aria-pressed={cat === "all"} onClick={() => setCat("all")}>All<small>{tools.length}</small></button>{categories.filter((c) => counts[c]).map((c) => <button key={c} aria-pressed={cat === c} onClick={() => setCat(c)}><span className="ico" data-cat={c} style={{ width: 20, height: 20, borderRadius: 6, display: "grid", placeItems: "center" }}><PixelIcon name={CATEGORY_META[c].icon} size={12} /></span>{CATEGORY_META[c].name}<small>{counts[c]}</small></button>)}</div>
+        {cat === "all" && <section className="tx-group tx-top" aria-label="Most used tools"><h2>Most used<small>what people open every day</small></h2><MostUsedDrum items={popularTools(tools, 12)} /></section>}
         {cat === "all" && <section className="tx-group" aria-label="New tools"><h2>New<small>just added</small></h2><div className="tx-grid">{newTools(tools, 8).map((t) => <Card key={t.id} t={t} />)}</div></section>}
-        {cat === "all" && <section className="tx-group tx-top" aria-label="Most used tools"><h2>Most used<small>what people open every day</small></h2><div className="tx-grid">{popularTools(tools, 12).map((t) => <Card key={t.id} t={t} />)}</div></section>}
         {groups.map(([c, list]) => {
           const all = cat !== "all" || open[c] || list.length <= LIMIT + 3, left = list.length - LIMIT;
           return <section key={c} className="tx-group"><h2>{CATEGORY_META[c].name}<small>{list.length}</small></h2>

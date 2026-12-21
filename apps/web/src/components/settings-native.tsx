@@ -91,7 +91,6 @@ function StyleThumb({ id }: { id: WheelStyle }) {
         : <><circle cx="22" cy="22" r="20" fill="currentColor" opacity={id === "halo" ? 0.08 : 0.22} />
           {id === "ring" && dots.map((_, i) => { const a = ((-60 + i * 60) * Math.PI) / 180; return <line key={i} x1={22 + 9 * Math.cos(a)} y1={22 + 9 * Math.sin(a)} x2={22 + 20 * Math.cos(a)} y2={22 + 20 * Math.sin(a)} stroke="currentColor" opacity="0.35" />; })}
           {id === "petals" && dots.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={5.5} fill="currentColor" opacity="0.28" />)}
-          {id === "drop" && <path d="M26 4c8 2 13 8 14 16l-12-2z" fill="currentColor" opacity="0.8" />}
           {id === "halo" && <path d="M12 6A20 20 0 0 1 32 6" stroke="currentColor" strokeWidth="3" strokeLinecap="round" fill="none" />}
           <circle cx="22" cy="22" r="8" fill="currentColor" opacity="0.35" /></>}
     </svg>

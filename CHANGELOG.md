@@ -13,7 +13,15 @@
 - Releases publish only after every platform is uploaded, so installed apps never see a half-built `latest.json`.
 
 ## [Unreleased]
-#### Added (tranche 6)
+#### Changed (UI)
+- All tools: "Most used" now sits above "New" and is a rotating, cylindrical accordion. The row facing you is open; drag, use the arrows or keys, or click a row to turn it. Falls back to a plain list without JavaScript.
+- Wheel: the lit slice now follows the pointer's angle on every move, so it always matches where the cursor is.
+- Download progress: updates now show a real progress bar (a sliding bar while the size is unknown) instead of only text.
+
+### Removed
+- The "Drop" wheel look: its liquid highlight was heavy and drifted off the slice. A saved Drop look switches to Ring.
+
+### Added (tranche 6)
 - File Splitter and File Joiner: numbered parts (.001, .002 …), rebuilt in order, with a clear message if one is missing or doubled.
 - .env File Formatter (sort, de-duplicate, .env.example and masked copies, problem report), SVG to React Component, Content Security Policy Builder with warnings.
 - Offer Letter and Experience Letter generators (exact length of service), Business Card Maker (single card or A4 sheet of ten with crop marks and a contact QR).
