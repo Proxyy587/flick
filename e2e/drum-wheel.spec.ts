@@ -44,9 +44,9 @@ test("The drum is keyboard operable and hides rows that are round the back", asy
 });
 test("The wheel lights the slice under the pointer all the way round", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "open the wheel" }).click();
   const wheel = page.locator(".mac-wheel-pos .wheel");
-  await expect(wheel).toBeVisible();
+  // On a slow CI runner the demo can finish hydrating after the first click, so click again until the wheel opens.
+  await expect(async () => { await page.getByRole("button", { name: "open the wheel" }).click(); await expect(wheel).toBeVisible({ timeout: 2000 }); }).toPass({ timeout: 30000 });
   const names = await wheel.locator(".wheel-petal").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")!));
   const bad = await wheel.evaluate(async (w, names) => {
     const r = w.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = r.width * 0.35, step = 360 / names.length, wrong: string[] = [];
