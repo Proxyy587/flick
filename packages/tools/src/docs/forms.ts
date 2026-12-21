@@ -1,5 +1,5 @@
 /** Rent receipts, counter bills and salary slips. Pure models plus layouts onto the shared page engine (so ₹ and Devanagari work); the tools only gather input and call renderPdf. */
-import { Flow, wrap, type FontKey, type Measure, type Page } from "./layout";
+import { Flow, fit, wrap, type Cmd, type FontKey, type Measure, type Page } from "./layout";
 import { amountInWords, fmtMoney, parseNum, prettyDate, qrCmds, toMinor, upiLink } from "./invoice";
 import { loadFonts, renderPdf, type FontLoader, type Fonts } from "./pdf";
 import { checkPan } from "../more/longtail-math";
@@ -196,4 +196,53 @@ export function layoutSlip(i: SlipInput, e: Row[], d: Row[], measure: Measure): 
   f.y = Math.max(f.y + 40, H - 120);
   T("This is a computer-generated payslip and does not need a signature.", f.left, 8, "i", "l", MUTED);
   return f.pages;
+}
+
+// ---------- letters (offer, experience) ----------
+export interface LetterInput { company: string; address: string; date: string; to: string; subject: string; paras: string[]; signer: string; signerTitle: string; accept: boolean }
+export function layoutLetter(i: LetterInput, measure: Measure): Page[] {
+  const [W, H, M] = [595.28, 841.89, 64] as const, f = new Flow(W, H, M, M, M, M), T = (s: string, x: number, size: number, font: FontKey, align: "l" | "r" | "c" = "l", color = INK) => f.text(s, x, size, font, color, align);
+  f.space(18); T((i.company.trim() || "Company").toUpperCase(), f.left, 15, "b", "l", ACCENT);
+  for (const l of wrap(measure, "r", 9, i.address.replace(/\s*\n\s*/g, ", "), f.cw)) if (l.trim()) { f.space(13); T(l, f.left, 9, "r", "l", MUTED); }
+  f.space(12); f.add({ k: "line", x1: f.left, y1: f.y, x2: f.right, y2: f.y, color: ACCENT, w: 1.2 });
+  f.space(30); T(`Date: ${prettyDate(i.date)}`, f.left, 10.5, "r");
+  if (i.to.trim()) for (const l of i.to.split(/\r?\n/)) { f.space(16); T(l, f.left, 10.5, "r"); }
+  f.space(30); T(i.subject, f.left, 11.5, "b");
+  const para = (txt: string) => { const lines = wrap(measure, "r", 10.5, txt, f.cw); f.space(8); for (const l of lines) { f.need(18); f.space(16); T(l, f.left, 10.5, "r"); } };
+  for (const p of i.paras) para(p);
+  f.need(120); f.space(34); T("Yours sincerely,", f.left, 10.5, "r"); f.space(46);
+  f.add({ k: "line", x1: f.left, y1: f.y, x2: f.left + 170, y2: f.y, color: MUTED, w: 0.7 }); f.space(15); T(i.signer, f.left, 10.5, "b");
+  if (i.signerTitle.trim()) { f.space(14); T(i.signerTitle, f.left, 9.5, "r", "l", MUTED); } f.space(14); T(i.company, f.left, 9.5, "r", "l", MUTED);
+  if (i.accept) {
+    f.need(110); f.space(34); f.add({ k: "rect", x: f.left, y: f.y, w: f.cw, h: 86, stroke: RULE, sw: 0.8, r: 4 });
+    f.add({ k: "text", x: f.left + 12, y: f.y + 20, s: "Acceptance", size: 10, font: "b", color: INK }); f.add({ k: "text", x: f.left + 12, y: f.y + 36, s: "I accept this offer on the terms above.", size: 9.5, font: "r", color: INK });
+    for (const [x, lab] of [[f.left + 12, "Name"], [f.left + 168, "Signature"], [f.left + 324, "Date"]] as const) { f.add({ k: "line", x1: x, y1: f.y + 68, x2: x + 130, y2: f.y + 68, color: MUTED, w: 0.6 }); f.add({ k: "text", x, y: f.y + 79, s: lab, size: 8, font: "r", color: MUTED }); }
+  }
+  return f.pages;
+}
+
+// ---------- business cards ----------
+export interface CardInput { name: string; title: string; company: string; phone: string; email: string; website: string; address: string; accent: string; qr: boolean; sheet: boolean }
+const CW = 252.28, CH = 144.57;
+function cardCmds(i: CardInput, x: number, y: number, measure: Measure): Cmd[] {
+  const out: Cmd[] = [], ac = i.accent, pad = 16, qrSize = i.qr ? 54 : 0, maxW = CW - pad * 2 - (i.qr ? qrSize + 8 : 0);
+  out.push({ k: "rect", x, y, w: 6, h: CH, fill: ac });
+  out.push({ k: "text", x: x + pad + 4, y: y + 34, s: fit(measure, "b", 15, i.name, CW - pad * 2 - 4), size: 15, font: "b", color: INK });
+  if (i.title.trim()) out.push({ k: "text", x: x + pad + 4, y: y + 49, s: fit(measure, "r", 9, i.title, CW - pad * 2 - 4), size: 9, font: "r", color: MUTED });
+  if (i.company.trim()) out.push({ k: "text", x: x + pad + 4, y: y + 66, s: fit(measure, "b", 9.5, i.company, CW - pad * 2 - 4), size: 9.5, font: "b", color: ac });
+  const lines = [i.phone, i.email, i.website, i.address].map((s) => s.trim()).filter(Boolean); let ly = y + CH - 14 - (lines.length - 1) * 12.5;
+  for (const l of lines) { out.push({ k: "text", x: x + pad + 4, y: ly, s: fit(measure, "r", 8.5, l, maxW - 4), size: 8.5, font: "r", color: INK }); ly += 12.5; }
+  if (i.qr) { const v = ["BEGIN:VCARD", "VERSION:3.0", `FN:${i.name.trim()}`, i.company.trim() && `ORG:${i.company.trim()}`, i.phone.trim() && `TEL:${i.phone.trim()}`, i.email.trim() && `EMAIL:${i.email.trim()}`, i.website.trim() && `URL:${i.website.trim()}`, "END:VCARD"].filter(Boolean).join("\n"); out.push(...qrCmds(v, x + CW - qrSize - 12, y + CH - qrSize - 12, qrSize)); }
+  return out;
+}
+export function layoutCards(i: CardInput, measure: Measure): Page[] {
+  if (!i.name.trim()) throw new Error("Add the name for the card.");
+  if (!/^#[0-9a-f]{6}$/i.test(i.accent.trim())) throw new Error("The accent colour must look like #2f54ff.");
+  const c = { ...i, accent: i.accent.trim() };
+  if (!c.sheet) return [{ w: CW, h: CH, cmds: cardCmds(c, 0, 0, measure) }];
+  const W = 595.28, H = 841.89, x0 = (W - CW * 2) / 2, y0 = (H - CH * 5) / 2, cmds: Cmd[] = [], mark = "#888888";
+  for (let r = 0; r < 5; r++) for (let k = 0; k < 2; k++) { const x = x0 + k * CW, y = y0 + r * CH; cmds.push({ k: "rect", x, y, w: CW, h: CH, fill: "#ffffff" }, ...cardCmds(c, x, y, measure)); }
+  for (let k = 0; k <= 2; k++) { const x = x0 + k * CW; cmds.push({ k: "line", x1: x, y1: y0 - 14, x2: x, y2: y0 - 4, color: mark, w: 0.4 }, { k: "line", x1: x, y1: y0 + CH * 5 + 4, x2: x, y2: y0 + CH * 5 + 14, color: mark, w: 0.4 }); }
+  for (let r = 0; r <= 5; r++) { const y = y0 + r * CH; cmds.push({ k: "line", x1: x0 - 14, y1: y, x2: x0 - 4, y2: y, color: mark, w: 0.4 }, { k: "line", x1: x0 + CW * 2 + 4, y1: y, x2: x0 + CW * 2 + 14, y2: y, color: mark, w: 0.4 }); }
+  return [{ w: W, h: H, cmds }];
 }

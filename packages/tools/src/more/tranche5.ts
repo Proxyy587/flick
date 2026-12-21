@@ -126,7 +126,7 @@ export const colourHarmony = defineTool({
   id: "colour-harmony", name: "Colour Harmony Finder", category: "design",
   description: "Give one colour and get its complementary, triadic, analogous and other matching colours, with CSS variables to paste.",
   keywords: ["color harmony", "colour harmony", "complementary color", "triadic colors", "color wheel", "matching colors", "analogous colors", "color scheme generator"],
-  accepts: { text: true, min: 0, max: 0 }, processing: "local",
+  accepts: {}, processing: "local",
   options: [T("color", "Colour", "#2f54ff", "#2f54ff"), SEL("scheme", "Scheme", "all", [["all", "Show all"], ...Object.entries(HARMONIES).map(([k, v]) => [k, v.name] as [string, string])])],
   example: { options: { color: "#2f54ff", scheme: "all" } },
   async run(input, o): Promise<ToolOutput> {

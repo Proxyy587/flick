@@ -252,6 +252,7 @@ const OPTIONS_ONLY = new Set(["box-shadow-generator", "border-radius-generator",
 export function withExamples(tools: ToolDefinition[]): ToolDefinition[] {
   return tools.map((t0) => {
     const t = OPTIONS_ONLY.has(t0.id) ? { ...t0, accepts: { ...t0.accepts, text: false }, example: t0.example ?? {} } : t0;
+    if (t.id === "file-joiner") return t; // needs parts named .001, .002: the splitter tool makes them
     if (t.id === "font-preview") return t; // needs a real font file; there is no sample font
     if (t.example) return t;
     const own = EXAMPLES[t.id];

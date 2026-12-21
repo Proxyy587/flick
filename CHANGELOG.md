@@ -13,7 +13,14 @@
 - Releases publish only after every platform is uploaded, so installed apps never see a half-built `latest.json`.
 
 ## [Unreleased]
-#### Added (tranche 5)
+#### Added (tranche 6)
+- File Splitter and File Joiner: numbered parts (.001, .002 …), rebuilt in order, with a clear message if one is missing or doubled.
+- .env File Formatter (sort, de-duplicate, .env.example and masked copies, problem report), SVG to React Component, Content Security Policy Builder with warnings.
+- Offer Letter and Experience Letter generators (exact length of service), Business Card Maker (single card or A4 sheet of ten with crop marks and a contact QR).
+- Late Payment Interest Calculator (grace days, flat fee, simple or compounded) and Text Summarizer (extractive, on-device).
+- Option-only tools (Colour Harmony and the new generators) no longer show an empty text box.
+
+### Added (tranche 5)
 - XML to JSON and JSON to XML: attributes, repeated elements, CDATA and entities; XML mistakes are pointed out by line.
 - CSV Group By and Pivot, and Join Two CSVs (VLOOKUP) with matched and unmatched counts.
 - HMAC Generator (SHA-1/256/384/512, hex or base64, signature check including the `sha256=` prefix).
