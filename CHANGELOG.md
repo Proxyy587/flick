@@ -55,6 +55,9 @@
 - **Security and design:** Password Strength Checker (patterns, crack-time estimate), Tints and Shades Generator (50 to 950 as CSS, Tailwind or a contrast list).
 - **Calculators:** Age in Days, Birthday Countdown, Leap Year Checker, Zodiac Sign, BMR, Ideal Weight, Due Date, Download Time.
 
+### Added (tranche 7)
+- Compare Two CSVs (rows matched by an ID column: added, removed, changed), Transpose CSV, Unpivot CSV (wide to long), Readability Score (Flesch plus five grade levels), Photo Collage Maker, Link-in-Bio Page Generator (one script-free HTML file).
+
 ### Added (tranche 1: 10 tools, plan in `docs/TOP25.md`)
 - **Subtitle Converter** (SRT and WebVTT both ways) and **Resync Subtitles** (shift, stretch, clip).
 - **JSON to Go, Python, Swift and Kotlin**: nested types, merged list shapes, optional and null fields, CodingKeys / SerialName only where names differ.

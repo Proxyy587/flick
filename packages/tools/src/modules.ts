@@ -33,6 +33,7 @@ export const MODULES: Record<string, Loader> = {
   tranche2: () => import("./more/tranche2").then((m) => m.tranche2Tools),
   tranche3: () => import("./more/tranche3").then((m) => m.tranche3Tools),
   tranche6: () => import("./more/tranche6").then((m) => m.tranche6Tools),
+  tranche7: () => import("./more/tranche7").then((m) => m.tranche7Tools),
   tranche5: () => import("./more/tranche5").then((m) => m.tranche5Tools),
   tranche4: () => import("./more/tranche4").then((m) => m.tranche4Tools),
   daily: () => import("./more/daily").then((m) => m.dailyTools),

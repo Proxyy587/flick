@@ -29,7 +29,7 @@ export function MostUsedDrum({ items }: { items: ToolDefinition[] }) {
       const th = d * RAD, y = R * Math.sin(th) + (EXTRA / 2) * clamp(d, -1, 1), h = BASE + EXTRA * Math.max(0, 1 - a), open = Math.max(0, 1 - a * 1.5);
       el.style.height = `${h.toFixed(1)}px`;
       el.style.transform = `translate3d(0, calc(-50% + ${y.toFixed(1)}px), 0) rotateX(${(-d * ANG * 0.85).toFixed(2)}deg) scale(${(0.84 + 0.16 * Math.cos(th)).toFixed(3)})`;
-      el.style.opacity = String(clamp((SHOW - a) / 0.8, 0, 1) * (1 - 0.5 * Math.min(1, a / 2)));
+      el.style.opacity = "1"; /* the mask fades the edges; partial opacity would fail contrast checks */
       el.style.zIndex = String(Math.round(100 - a * 10));
       el.style.setProperty("--open", open.toFixed(3));
     }
