@@ -34,7 +34,7 @@ Per-tool upgrade checklist = the nine points above; track it in the table's "Gap
 ## Tranche 3 (shipped, 7 tools, 23 unit tests, 4 checked in a real browser)
 Compress PDF to size, Auto-redact PII, Find duplicate images, Crop to square / story / 4:5 / 16:9.
 Finding: **OCR of scanned PDFs already existed** (Image to Text opens PDFs, 26 languages, builds a searchable PDF), so no new tool was built. Only the stale "Flick does not have OCR" error was fixed.
-`e2e/tranche3.spec.ts` is written but NOT run: Playwright's Chromium is not installed here. The same flows were checked by hand in the built-in browser on a fresh build.
+`e2e/tranche3.spec.ts` (5 tests) passes in Chromium, and the existing PDF, long-tail and example suites (149 tests) still pass after the Redact refactor.
 
 ## Tranche 2 (shipped, 15 tools, 38 tests)
 Split PDF by size / at a word, Remove blank pages, CSV to Excel, Excel to CSV, Password strength, Tints and shades, Age in days, Birthday countdown, Leap year, Zodiac, BMR, Ideal weight, Due date, Download time.

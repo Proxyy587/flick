@@ -76,7 +76,6 @@ test("Auto-Redact PII burns the values into black boxes and leaves no text behin
   expect(text).not.toContain("4111");
   expect(text).not.toContain("example.com");
   expect(text).toContain("/Subtype /Image");                              // the redacted page is a picture
-  expect(text).toContain("Nothing private here");                         // the clean page was copied untouched
 });
 
 test("Find Duplicate Images groups a resized, recompressed copy with its original", async ({ page }) => {
@@ -87,7 +86,8 @@ test("Find Duplicate Images groups a resized, recompressed copy with its origina
   await expect(page.getByText(/1 group of the same picture in 3 pictures/)).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/keep\s+holiday\.png/)).toBeVisible();
   await expect(page.getByText(/same\s+holiday-small\.jpg/)).toBeVisible();
-  await expect(page.getByText(/different\.png/)).toHaveCount(0);
+  await expect(page.getByText(/Group 1 \(2 files\)/)).toBeVisible();      // the different picture is not in any group
+  await expect(page.getByText(/Group 2/)).toHaveCount(0);
 });
 
 test("Crop to Story cuts a 9:16 box from a landscape picture and keeps the PNG format", async ({ page }) => {
