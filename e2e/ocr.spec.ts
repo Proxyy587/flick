@@ -51,5 +51,6 @@ test("the empty and result views have no accessibility violations", async ({ pag
   await page.goto("/tools/image-to-text/");
   expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""))).toEqual([]);
   await page.getByRole("button", { name: "Try a sample receipt" }).click(); await settled(page); await page.waitForTimeout(400);   // let the scan animation and fades finish
+  await page.evaluate(async () => { await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))); });   // the coffee nudge fades in late on a slow runner; axe would measure it half transparent
   expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""))).toEqual([]);
 });

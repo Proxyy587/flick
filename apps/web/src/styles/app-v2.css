@@ -55,7 +55,7 @@ html[data-host="desktop"] .app-ui .sidebar, html[data-host="desktop"][data-os="m
 html[data-host="desktop"] .app-ui .toolbar { background: color-mix(in srgb, var(--app) 90%, transparent); }
 /* the SEO block follows the page grid exactly */
 .app-ui .seo-block { max-width: 1040px; box-sizing: border-box; padding: 24px 32px 112px; }
-.app-ui .seo-block h2 { font-size: 18px; margin: 0 0 14px; } .app-ui .seo-links { gap: 8px; } .app-ui .seo-links a { padding: 8px 16px; background: var(--control); }
+.app-ui .seo-block h2 { font-size: 18px; margin: 40px 0 14px; } .app-ui .seo-block h2:first-child { margin-top: 0; } .app-ui .seo-links { gap: 8px; } .app-ui .seo-links a { padding: 8px 16px; background: var(--control); }
 @media (max-width: 860px) { .app-ui .seo-block { padding: 16px 16px 96px; } }
 
 /* accent swatches */

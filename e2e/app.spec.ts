@@ -291,9 +291,9 @@ test("a new tool loads lazily and runs in the worker", async ({ page }) => {
   await expect(page.locator(".result pre")).toContainText(/[0-9a-f]{8}-/);
 });
 
-test("most used tools come first on the tools page", async ({ page }) => {
+test("the tools page opens with a clickable reel of new and most-used tools", async ({ page }) => {
   await page.goto("/tools/");
-  await expect(page.getByText("Most used").first()).toBeVisible();
+  await expect(page.getByRole("region", { name: "New and most used tools" }).locator("a").first()).toBeVisible();
 });
 
 test.describe("phone", () => {

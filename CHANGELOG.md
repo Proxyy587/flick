@@ -14,6 +14,8 @@
 
 ## [Unreleased]
 #### Changed (UI)
+- All tools: the cylinder accordion and the separate "New" section are gone. The moving strip under the heading now mixes new and most-used tools, and every pill opens its tool. "New" and "Most used" are filter chips next to the categories.
+- Tool pages: headings in the About / How to use / Questions / Related block had lost their top spacing; restored.
 - All tools: "Most used" now sits above "New" and is a rotating, cylindrical accordion. The row facing you is open; drag, use the arrows or keys, or click a row to turn it. Falls back to a plain list without JavaScript.
 - Wheel: the lit slice now follows the pointer's angle on every move, so it always matches where the cursor is.
 - Download progress: updates now show a real progress bar (a sliding bar while the size is unknown) instead of only text.
