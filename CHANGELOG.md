@@ -1,4 +1,10 @@
 # Changelog
+## 0.1.6
+- Shift-drag wheel: the app now reads the pointer and the release itself, so you can pick a move while dragging (macOS).
+- Drop style: solid disc with a liquid highlight that follows the pointer.
+- Moves with choices (Convert) float them beside the slice; drop on one to pick the format.
+- Wheel size slider; themes and wheel look sync live across windows.
+
 ## 0.1.5
 - Shift-drag wheel: the desktop host now tells the wheel what is being dragged the moment it appears, so it opens as a full wheel you can drop on (before, it waited for an OS event that never came for a drag already in progress).
 - The shortcut does nothing when no file is selected (no empty wheel).
