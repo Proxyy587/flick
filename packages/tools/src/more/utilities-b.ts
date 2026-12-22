@@ -37,10 +37,19 @@ export function parseInstant(s: string): number {
   if (!t) throw new ToolError("Enter a date or time.");
   if (/^-?\d{9,}(\.\d+)?$/.test(t)) { const n = Number(t); return Math.abs(n) < 1e11 ? Math.round(n * 1000) : Math.round(n); }
   if (/^\d{4}[-/.]\d{1,2}[-/.]\d{1,2}$/.test(t)) return parseYmd(t);
-  const v = Date.parse(t);
+  // Date.parse rolls 30 February over into March and guesses a year for text like "room 5", so check both first.
+  const ymd = t.match(/^\d{4}-\d{1,2}-\d{1,2}/);
+  if (ymd) parseYmd(ymd[0]);
+  const v = /\d{4}/.test(t) ? Date.parse(t) : NaN;
   if (Number.isNaN(v)) throw new ToolError(`"${t}" is not a date or time I understand. Try 2026-12-31 or 2026-12-31T18:30:00Z.`);
   return v;
 }
+/** Like parseInstant, but a date on its own means the start of that day where you are. */
+const parseLocal = (s: string) => {
+  if (!/^\d{4}[-/.]\d{1,2}[-/.]\d{1,2}$/.test(s.trim())) return parseInstant(s);
+  const d = new Date(parseYmd(s));
+  return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()).getTime();
+};
 const nowOf = (o: Record<string, unknown>) => { const s = String(o.now ?? "").trim(); return s ? parseInstant(s) : Date.now(); };
 const NOW_OPT: OptionField = { kind: "text", key: "now", label: "Treat this moment as 'now' (leave blank for the real time)", default: "", placeholder: "2026-12-05T10:00:00Z" };
 
@@ -398,9 +407,10 @@ const dateDifference = defineTool({
     const ds = (needText(input, "two dates, one per line").match(/\d{4}[-/.]\d{1,2}[-/.]\d{1,2}/g) ?? []);
     if (ds.length !== 2) throw new ToolError("Enter exactly two dates, for example 2026-01-01 and 2026-12-31.");
     const a = parseYmd(ds[0]!), b = parseYmd(ds[1]!), inc = optB(o, "inclusive");
-    const r = dateDiff(a, b), bd = countWorkingDays(a, b, inc), days = r.days + (inc ? 1 : 0);
+    // "Count the last day too" must apply to every line, not only the headline number.
+    const r = dateDiff(Math.min(a, b), Math.max(a, b) + (inc ? DAY : 0)), bd = countWorkingDays(a, b, inc), days = r.days;
     const ymd = [r.years && plural(r.years, "year"), r.months && plural(r.months, "month"), plural(r.restDays, "day")].filter(Boolean).join(", ");
-    return { text: [`${plural(days, "day")}${r.negative ? " (the second date is earlier)" : ""}`, `${plural(r.weeks, "week")} and ${plural(r.remDays, "day")}`, ymd, `${plural(bd, "business day")} (Monday to Friday)`].join("\n"), meta: { Days: days, "Business days": bd } };
+    return { text: [`${plural(days, "day")}${b < a ? " (the second date is earlier)" : ""}`, `${plural(r.weeks, "week")} and ${plural(r.remDays, "day")}`, ymd, `${plural(bd, "business day")} (Monday to Friday)`].join("\n"), meta: { Days: days, "Business days": bd } };
   },
 });
 
@@ -448,16 +458,18 @@ const qrOptions: OptionField[] = [
 ];
 function qrOutput(payload: string, o: Record<string, string | number | boolean>, name: string) {
   const bytes = new TextEncoder().encode(payload);
+  if (optS(o, "fg").trim().toLowerCase() === optS(o, "bg").trim().toLowerCase()) throw new ToolError("The dark and light colours are the same, so nothing could scan it.");
+  const border = Math.min(20, Math.max(0, Math.round(optN(o, "border")) || 0));
   const qr = qrEncode(bytes, optS(o, "ecl") as Ecl);
   const meta = { Version: qr.version, "Error correction": qr.ecl, Mask: qr.mask, Modules: `${qr.size} x ${qr.size}` };
-  if (optS(o, "format") === "text") return { text: qrAscii(qr.modules, Math.min(optN(o, "border"), 4)), meta };
-  const svg = qrSvg(qr.modules, optN(o, "border"), optS(o, "fg"), optS(o, "bg"), optN(o, "size"));
+  if (optS(o, "format") === "text") return { text: qrAscii(qr.modules, Math.min(border, 4)), meta };
+  const svg = qrSvg(qr.modules, border, optS(o, "fg"), optS(o, "bg"), optN(o, "size"));
   return { text: svg, files: [{ name, mime: "image/svg+xml", bytes: new TextEncoder().encode(svg) }], meta };
 }
 
 const qrGenerator = defineTool({
   id: "qr-code-generator", name: "QR Code Generator", category: "utilities", alsoIn: ["business", "social"],
-  description: "Make a QR code (versions 1 to 10) from text or a link, as SVG.", keywords: ["qr", "qr code", "barcode", "link", "url", "generate"],
+  description: "Make a QR code from a link or short text (up to about 270 characters), as an SVG image.", keywords: ["qr", "qr code", "barcode", "link", "url", "generate"],
   accepts: { text: true }, processing: "local", options: [...qrOptions],
   async run(input, o) { return qrOutput(needText(input, "the text or link to encode"), o, "qr-code.svg"); },
 });
@@ -481,10 +493,10 @@ const contactQr = defineTool({
   description: "A QR code that saves a contact card to a phone when scanned.", keywords: ["vcard", "contact", "qr", "business card", "address book"],
   accepts: { text: true }, processing: "local",
   options: [
-    { kind: "text", key: "org", label: "Company", default: "" },
-    { kind: "text", key: "title", label: "Job title", default: "" },
     { kind: "text", key: "phone", label: "Phone", default: "" },
     { kind: "text", key: "email", label: "Email", default: "" },
+    { kind: "text", key: "org", label: "Company", default: "" },
+    { kind: "text", key: "title", label: "Job title", default: "" },
     { kind: "text", key: "url", label: "Website", default: "" },
     { kind: "text", key: "address", label: "Address", default: "" },
     ...qrOptions.map((f) => (f.key === "ecl" ? { ...f, default: "L" } : f) as OptionField),
@@ -502,7 +514,7 @@ const barcodeOpts: OptionField[] = [
 ];
 function barcodeOut(kind: BarcodeKind, text: string, o: Record<string, string | number | boolean>, name: string) {
   const { bits, label } = buildBarcode(kind, text);
-  const svg = barcodeSvg(bits, label, { height: optN(o, "height"), moduleWidth: optN(o, "width"), showText: optB(o, "text") });
+  const svg = barcodeSvg(bits, label, { height: Math.min(400, Math.max(20, optN(o, "height") || 80)), moduleWidth: Math.min(6, Math.max(1, optN(o, "width") || 2)), showText: optB(o, "text") });
   return { text: svg, files: [{ name, mime: "image/svg+xml", bytes: new TextEncoder().encode(svg) }], meta: { Encoded: label, Modules: bits.length } };
 }
 const barcodeGenerator = defineTool({
@@ -554,7 +566,7 @@ const relativeTimeTool = defineTool({
   accepts: { text: true }, processing: "local", options: [NOW_OPT],
   async run(input, o) {
     const ls = lines(needText(input, "a date or time, one per line")), now = nowOf(o);
-    const out = ls.map((l) => { const r = relativeTime(parseInstant(l), now); return ls.length === 1 ? r : `${l}: ${r}`; });
+    const out = ls.map((l) => { const r = relativeTime(parseLocal(l), now); return ls.length === 1 ? r : `${l}: ${r}`; });
     return { text: out.join("\n") };
   },
 });
@@ -563,7 +575,7 @@ const countdown = defineTool({
   description: "How much time is left until a date (a snapshot, not a live timer).", keywords: ["countdown", "days until", "time left", "deadline", "remaining"],
   accepts: { text: true }, processing: "local", options: [NOW_OPT],
   async run(input, o) {
-    const target = parseInstant(needText(input, "a target date like 2026-12-31 or 2026-12-31T18:00:00Z")), now = nowOf(o);
+    const target = parseLocal(needText(input, "a target date like 2026-12-31 or 2026-12-31T18:00:00Z")), now = nowOf(o);
     const diff = Math.round((target - now) / 1000), b = breakdown(diff);
     const parts = `${plural(b.d, "day")} ${plural(b.h, "hour")} ${plural(b.m, "minute")} ${plural(b.s, "second")}`;
     return { text: diff >= 0 ? `${parts} remaining\n${diff.toLocaleString("en-US")} seconds in total` : `That moment passed ${parts} ago`, meta: { "Total seconds": diff } };
@@ -622,7 +634,8 @@ const addSubtractDays = defineTool({
     const start = parseYmd(needText(input, "a start date like 2026-12-05"));
     const amt = Math.trunc(optN(o, "amount")) * (optS(o, "op") === "subtract" ? -1 : 1), unit = optS(o, "unit");
     const end = unit === "days" ? start + amt * DAY : unit === "weeks" ? start + amt * 7 * DAY : addMonths(start, unit === "years" ? amt * 12 : amt);
-    if (!Number.isFinite(end) || Math.abs(new Date(end).getUTCFullYear()) > 9999) throw new ToolError("That lands outside the supported years.");
+    const endYear = new Date(end).getUTCFullYear();
+    if (Number.isNaN(endYear) || endYear < 0 || endYear > 9999) throw new ToolError("That lands outside the supported years.");
     return { text: `${fmtYmd(end)} (${weekdayOf(end)})`, meta: { Date: fmtYmd(end) } };
   },
 });
@@ -641,7 +654,7 @@ const randomNumberTool = defineTool({
     { kind: "boolean", key: "sorted", label: "Sort smallest to largest", default: false },
   ],
   async run(_input, o) {
-    const nums = randomNumbers({ min: optN(o, "min"), max: optN(o, "max"), count: optN(o, "count"), unique: optB(o, "unique"), sorted: optB(o, "sorted"), decimals: Math.trunc(optN(o, "decimals")) });
+    const nums = randomNumbers({ min: optN(o, "min"), max: optN(o, "max"), count: optN(o, "count"), unique: optB(o, "unique"), sorted: optB(o, "sorted"), decimals: Math.min(10, Math.max(0, Math.trunc(optN(o, "decimals")) || 0)) });
     return { text: nums.join("\n"), meta: { Count: nums.length } };
   },
 });

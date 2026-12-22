@@ -22,7 +22,8 @@ export function DropZone({ onFiles, compact, title = "Drop to upload", overTitle
       onDragOver={(e) => { e.preventDefault(); setOver(true); }}
       onDragLeave={() => { depth.current = Math.max(0, depth.current - 1); if (!depth.current) setOver(false); }}
       onDrop={(e) => { e.preventDefault(); depth.current = 0; setOver(false); if (passthrough) { setDone(true); setTimeout(() => setDone(false), 700); } else take([...e.dataTransfer.files]); }}
-      onPaste={(e) => take([...e.clipboardData.files])}>
+      onPaste={(e) => { const f = [...e.clipboardData.files]; if (f.length) { e.preventDefault(); take(f); } }}
+      onClick={(e) => { if (!(e.target as Element).closest("button, a, input, label, select, textarea")) input.current?.click(); }}>
       <DitherBurst active={over} hover={hover} />
       <span className="dz-ico" ref={ico}><PixelIcon name="upload" size={compact ? 20 : 26} /></span>
       <h3 aria-live="polite">{over ? overTitle : title}</h3>

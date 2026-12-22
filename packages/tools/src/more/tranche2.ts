@@ -97,7 +97,8 @@ export const removeBlankPages: ToolDefinition = defineTool({
     for (let i = 1; i <= doc.numPages; i++) {
       throwIfAborted(ctx);
       const page = await doc.getPage(i), list = await page.getOperatorList();
-      const drawn = list.fnArray.some((fn: number) => paint.has(fn));
+      // pdf.js folds every vector path into constructPath, with the real paint operator as its first argument.
+      const drawn = list.fnArray.some((fn: number, k: number) => paint.has(fn) || (fn === ops.constructPath && (list.argsArray[k] as unknown[] | null)?.[0] !== ops.endPath));
       const text = (await page.getTextContent()).items.some((x) => ((x as { str?: string }).str ?? "").trim());
       if (!drawn && !text) blank.push(i - 1);
       ctx.onProgress(i / doc.numPages, `Page ${i} of ${doc.numPages}`);
@@ -146,7 +147,7 @@ export const tintsShades = defineTool({
   },
 });
 
-const today = (o: Options) => { const a = optS(o, "asOf").trim(); return a ? parseIso(a) : parseIso(new Date().toISOString().slice(0, 10)); };
+const today = (o: Options) => { const a = optS(o, "asOf").trim(); if (a) return parseIso(a); const n = new Date(); return new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())); }; // the local date, not the UTC one
 const AS_OF = T("asOf", "Count from (blank = today)", "", "2026-12-21");
 const dateLines = (input: ToolInput) => needText(input, "a date").split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 200);
 const fmtDate = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", weekday: "long", timeZone: "UTC" });
@@ -290,7 +291,7 @@ export const csvToExcel = defineTool({
   async run(input, o) {
     const f = input.files?.[0], raw = f ? new TextDecoder().decode(f.bytes) : needText(input, "some CSV");
     return guard(() => {
-      const t = readCsv(raw, optS(o, "delimiter") || "auto", true), rows = t.rows.length || t.header.length ? [t.header, ...t.rows] : [];
+      const rows = readCsv(raw, optS(o, "delimiter") || "auto", false).rows; // as typed: no invented "column 1" names
       if (!rows.length) throw new Error("The CSV is empty.");
       if (rows.length > 1_000_000) throw new Error("Excel holds at most 1,048,576 rows. Split the CSV first.");
       const bytes = writeXlsx(rows, stem(f?.name ?? "Sheet1"), optB(o, "header"));

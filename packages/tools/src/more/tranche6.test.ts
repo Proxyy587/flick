@@ -108,7 +108,7 @@ describe("letters", () => {
   it("tenure is exact", () => { expect(tenure("2022-03-01", "2026-11-30")).toEqual({ years: 4, months: 8, days: 29 }); expect(tenure("2024-01-31", "2024-03-01")).toMatchObject({ years: 0, months: 1 }); expect(() => tenure("2026-02-01", "2026-01-01")).toThrow(/before the joining/); });
   it("experience text follows the pronoun", () => {
     const e = { company: "Acme", address: "", employee: "Asha", designation: "Designer", department: "", from: "2022-03-01", to: "2026-11-30", conduct: "", signer: "R", signerTitle: "", date: "2026-12-21", pronoun: "she" as const };
-    expect(experienceBody(e).paras.join("\n")).toContain("4 years and 8 months"); expect(experienceBody(e).paras.join("\n")).toContain("During this time she was found"); expect(experienceBody({ ...e, pronoun: "they" }).paras.join("\n")).toContain("they were found"); expect(experienceBody({ ...e, conduct: "Great." }).paras[2]).toBe("Great.");
+    expect(experienceBody(e).paras.join("\n")).toContain("4 years and 9 months"); expect(experienceBody(e).paras.join("\n")).toContain("During this time she was found"); expect(experienceBody({ ...e, pronoun: "they" }).paras.join("\n")).toContain("they were found"); expect(experienceBody({ ...e, conduct: "Great." }).paras[2]).toBe("Great.");
   });
   it("offer PDF: one page with the words on it", async () => {
     const r = await run(offerLetter, {}, { candidate: "Asha Verma", position: "Senior Designer", startDate: "2027-01-04", ctc: 1200000, company: "Acme Pvt Ltd", address: "5 Business Park", signer: "R. Kumar", signerTitle: "HR", date: "2026-12-21", currency: "INR", probation: 3, notice: 60, valid: 7, department: "", reportsTo: "", location: "" });
@@ -117,7 +117,7 @@ describe("letters", () => {
   });
   it("experience PDF", async () => {
     const r = await run(experienceLetter, {}, { employee: "Asha Verma", designation: "Designer", from: "2022-03-01", to: "2026-11-30", company: "Acme", address: "", department: "", pronoun: "she", conduct: "", date: "2026-12-21", signer: "R. Kumar", signerTitle: "HR" });
-    const t = await pdfText(r.files[0].bytes); expect(t).toContain("Experience certificate"); expect(t).toContain("4 years and 8 months"); expect(t).not.toContain("Acceptance");
+    const t = await pdfText(r.files[0].bytes); expect(t).toContain("Experience certificate"); expect(t).toContain("4 years and 9 months"); expect(t).not.toContain("Acceptance");
   });
 });
 

@@ -4,15 +4,11 @@ import { GRID, iconPath, type IconName } from "@/lib/pixel-icons";
 import { PixelIcon } from "./pixel";
 import { WHEEL_ICONS } from "@/lib/wheel-icons";
 import { onColor, wheelLookStore } from "@/lib/store";
+import { SAT_D, satPos } from "@/lib/wheel-hit";
 import { tick, pick, success } from "@/lib/haptics";
 
 export interface WheelItem { id: string; label: string; icon: IconName }
-/** Satellites: when a slice has choices of its own (Convert: JPG, PNG, WebP) they float just outside the ring, beside that slice. */
-export const SAT_R = 242, SAT_D = 27;
-export function satPos(active: number, n: number, count: number) {
-  const mid = -90 + (active * 360) / n, gap = Math.min(22, 120 / Math.max(1, count));
-  return Array.from({ length: count }, (_, j) => { const a = rad(mid + (j - (count - 1) / 2) * gap); return { x: SAT_R * Math.cos(a), y: SAT_R * Math.sin(a) }; });
-}
+/* Satellites: when a slice has choices of its own (Convert: JPG, PNG, WebP) they float just outside the ring, beside that slice. */
 export interface WheelPreview { src?: string; icon?: IconName; name?: string; size?: string }
 
 const R_OUT = 178, R_IN = 102, RC = 13, C = 200, ICON = 34;

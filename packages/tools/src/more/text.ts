@@ -29,7 +29,8 @@ const metaOf = (rows: [string, string | number][]) => Object.fromEntries(rows);
 /* ---------- text statistics ---------- */
 
 export const wordList = (t: string) => t.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) ?? [];
-export const sentenceList = (t: string) => (t.match(/[^.!?]+(?:[.!?]+|$)/g) ?? []).filter((s) => /[\p{L}\p{N}]/u.test(s));
+// A full stop only ends a sentence before a space, so "3.14" and "example.com" do not.
+export const sentenceList = (t: string) => t.split(/(?<=[.!?…]["'”’)\]]?)\s+|(?<=[。！？])|\r?\n\s*\r?\n/).filter((s) => /[\p{L}\p{N}]/u.test(s));
 export const paragraphList = (t: string) => t.split(/\r?\n\s*\r?\n/).filter((p) => p.trim());
 export const countSyllables = (word: string) => {
   const w = word.toLowerCase().replace(/[^a-z]/g, "");
@@ -77,7 +78,7 @@ export const characterCounter = textTool({
     const rows: [string, string | number][] = [
       ["With spaces", [...t].length], ["Without spaces", [...t.replace(/\s/g, "")].length],
       ["Letters", (t.match(/\p{L}/gu) ?? []).length], ["Digits", (t.match(/\p{N}/gu) ?? []).length],
-      ["Bytes (UTF-8)", enc.encode(t).length], ["Lines", t.split(/\r?\n/).length],
+      ["Bytes (UTF-8)", enc.encode(t).length], ["Lines", t.replace(/\r?\n$/, "").split(/\r?\n/).length],
     ];
     return { text: report(rows), meta: metaOf(rows) };
   },
@@ -118,7 +119,7 @@ export const lineCounter = textTool({
   id: "line-counter", name: "Line Counter", description: "Count lines, blank lines and find the longest line.",
   keywords: ["lines", "count", "blank", "longest"],
   run(t) {
-    const lines = t.split(/\r?\n/);
+    const lines = t.replace(/\r?\n$/, "").split(/\r?\n/);
     let longest = 0, at = 1;
     lines.forEach((l, i) => { if ([...l].length > longest) { longest = [...l].length; at = i + 1; } });
     const blank = lines.filter((l) => !l.trim()).length;
@@ -199,9 +200,11 @@ export const smartQuotesToStraight = textTool({
   keywords: ["smart quotes", "curly", "straight", "quotes", "apostrophe"],
   options: [bool("dashes", "Also convert dashes and ellipsis (-, --, ...)", false)],
   run(t, o) {
-    let s = t.replace(/[‘’‚‛′`´]/g, "'").replace(/[“”„‟″]/g, '"');
-    if (optB(o, "dashes")) s = s.replace(/…/g, "...").replace(/—/g, "--").replace(/–/g, "-");
-    return { text: s, meta: { changed: [...t].filter((c, i) => c !== [...s][i]).length } };
+    // Backticks are left alone: they are code markers, not curly quotes.
+    let changed = 0;
+    let s = t.replace(/[‘’‚‛′´]/g, () => { changed++; return "'"; }).replace(/[“”„‟″]/g, () => { changed++; return '"'; });
+    if (optB(o, "dashes")) s = s.replace(/[…—–]/g, (c) => { changed++; return c === "…" ? "..." : c === "—" ? "--" : "-"; });
+    return { text: s, meta: { changed } };
   },
 });
 
@@ -214,13 +217,16 @@ const extract = (id: string, name: string, what: string, re: RegExp, kw: string[
     run(t, o) {
       let m = (t.match(re) ?? []).map((x) => (post ? post(x) : x)).filter((x): x is string => !!x);
       if (optB(o, "unique")) m = [...new Set(m)];
-      if (optB(o, "sort")) m = [...m].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      if (optB(o, "sort")) {
+        const value = (x: string) => Number(x.replace(/,/g, ""));
+        m = [...m].sort(id === "extract-numbers" ? (a, b) => value(a) - value(b) : (a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      }
       return { text: m.length ? m.join("\n") : "Nothing found.", meta: { found: m.length } };
     },
   });
 export const extractHashtags = extract("extract-hashtags", "Extract Hashtags", "hashtag", /(?<![\p{L}\p{N}_&#])#[\p{L}\p{N}_]*\p{L}[\p{L}\p{N}_]*/gu, ["hashtag", "tags", "social", "twitter"], ["social"]);
 export const extractMentions = extract("extract-mentions", "Extract Mentions", "@mention", /(?<![\p{L}\p{N}_@.])@[A-Za-z0-9_]{1,30}(?![A-Za-z0-9_]*@)/gu, ["mention", "handle", "username", "social"], ["social"]);
-export const extractNumbers = extract("extract-numbers", "Extract Numbers", "number", /-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|-?\.\d+/g, ["numbers", "digits", "extract", "figures"]);
+export const extractNumbers = extract("extract-numbers", "Extract Numbers", "number", /(?:(?<![\p{L}\p{N}])-)?(?:(?:\d{1,3}(?:,\d{3})+(?!\d)|\d+)(?:\.\d+)?|(?<!\d)\.\d+)/gu, ["numbers", "digits", "extract", "figures"]);
 export const extractPhoneNumbers = extract("extract-phone-numbers", "Extract Phone Numbers", "phone number",
   /(?<![\w.])(?:\+?\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)[\s.-]?|\d{2,4}[\s.-])\d{3,4}[\s.-]\d{3,4}(?![\d-])|(?<![\w.])\+?\d{10,14}(?!\d)/g,
   ["phone", "telephone", "mobile", "numbers"], undefined, (m) => { const d = m.replace(/\D/g, "").length; return d >= 7 && d <= 15 ? m.trim() : null; });
@@ -242,7 +248,8 @@ export const convertCaseEx = (line: string, style: string): string => {
   const out = convertCase(line, style);
   if (style !== "title" && style !== "sentence") return out;
   // Keep acronyms (NASA, API) the way they were typed instead of turning them into "Nasa" and "api".
-  const acr = new Set(line.match(/\b[A-Z]{2,4}\b/g) ?? []);
+  // In an ALL CAPS line every short word looks like an acronym, so only trust mixed-case lines.
+  const acr = new Set(/\p{Ll}/u.test(line) ? line.match(/\b[A-Z]{2,4}\b/g) ?? [] : []);
   return acr.size ? out.replace(/\b[A-Za-z]{2,}\b/g, (w) => (acr.has(w.toUpperCase()) ? w.toUpperCase() : w)) : out;
 };
 const caseTool = (id: string, name: string, style: string, desc: string, kw: string[], dev = true) =>
@@ -327,10 +334,11 @@ export const shuffleLinesTool = textTool({
 /* ---------- line numbers & whitespace ---------- */
 
 export function addLineNumbers(t: string, start: number, sep: string, pad: boolean): string {
-  const lines = t.split(/\r?\n/), width = String(start + lines.length - 1).length;
-  return lines.map((l, i) => `${pad ? String(start + i).padStart(width, " ") : start + i}${sep}${l}`).join("\n");
+  const end = /\r?\n$/.test(t);
+  const lines = (end ? t.replace(/\r?\n$/, "") : t).split(/\r?\n/), width = String(start + lines.length - 1).length;
+  return lines.map((l, i) => `${pad ? String(start + i).padStart(width, " ") : start + i}${sep}${l}`).join("\n") + (end ? "\n" : "");
 }
-export const removeLineNumbers = (t: string) => t.split(/\r?\n/).map((l) => l.replace(/^[ \t]*\d+(?:[.:)]|[ \t]*\|)(?: |\t)?/, "")).join("\n");
+export const removeLineNumbers = (t: string) => t.split(/\r?\n/).map((l) => l.replace(/^[ \t]*\d+(?:[.:)](?:[ \t]|$)|[ \t]*\|[ \t]?)/, "")).join("\n");
 export const lineNumbers = textTool({
   id: "line-numbers", name: "Line Numbers", description: "Add line numbers to text, or strip them off again.",
   keywords: ["line numbers", "number lines", "add", "remove"],
@@ -370,7 +378,8 @@ const STOP = new Set("the a an and or but of to in on at for with is are was wer
 export function findRepeatedWords(t: string, min: number, skipCommon: boolean) {
   const words = wordList(t).map((w) => w.toLowerCase().replace(/^['’-]+|['’-]+$/g, "")).filter(Boolean);
   const doubles = new Map<string, number>();
-  for (let i = 1; i < words.length; i++) if (words[i] === words[i - 1]) doubles.set(words[i] as string, (doubles.get(words[i] as string) ?? 0) + 1);
+  // Only words separated by spaces or line breaks are a double: "the end. End of" is not.
+  for (const m of t.toLowerCase().matchAll(/(?<![\p{L}\p{N}'’-])([\p{L}\p{N}][\p{L}\p{N}'’-]*)(?=\s+\1(?![\p{L}\p{N}'’-]))/gu)) doubles.set(m[1]!, (doubles.get(m[1]!) ?? 0) + 1);
   const freq = new Map<string, number>();
   for (const w of words) if (w.length > 2 && !(skipCommon && STOP.has(w))) freq.set(w, (freq.get(w) ?? 0) + 1);
   const top = [...freq].filter(([, c]) => c >= min).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
@@ -504,15 +513,20 @@ export const markdownDiff = defineTool({
   async run(input, o) {
     const t = getText(input);
     const lines = t.replace(/\r\n?/g, "\n").split("\n");
-    const cut = lines.findIndex((l) => /^---\s*$/.test(l));
+    let cut = lines.findIndex((l) => /^---\s*$/.test(l));
+    if (cut === 0) {
+      // Leading "---" is front matter, not the separator: skip past its closing line.
+      const close = lines.findIndex((l, i) => i > 0 && /^---\s*$/.test(l));
+      const next = lines.findIndex((l, i) => i > close && /^---\s*$/.test(l));
+      if (close > 0 && next > close) cut = next;
+    }
     if (cut < 0) throw new ToolError('Put the old document first, then a line containing only "---", then the new document.');
     const d = diffLines(lines.slice(0, cut), lines.slice(cut + 1));
     const added = d.filter((x) => x.op === "+").length, removed = d.filter((x) => x.op === "-").length;
     if (!added && !removed) return { text: "No differences.", meta: { added, removed, unchanged: d.length } };
     let shown = d;
     if (optB(o, "changesOnly")) {
-      const keep = d.map((x) => x.op !== " ");
-      const near = d.map((_x, i) => keep.some((k, j) => k && Math.abs(i - j) <= 2));
+      const near = d.map((_x, i) => [-2, -1, 0, 1, 2].some((k) => (d[i + k]?.op ?? " ") !== " "));
       shown = []; let gap = false;
       d.forEach((x, i) => { if (near[i]) { if (gap) shown.push({ op: " ", line: "..." }); shown.push(x); gap = false; } else gap = true; });
     }
@@ -606,7 +620,14 @@ export function applyStyle(text: string, st: TextStyle): string {
     if (st.wide) return chars.join(" ");
     if (st.mark) return chars.map((c) => (/\s/.test(c) ? c : c + st.mark)).join("");
     const m = st.map as Map<string, string>;
-    const out = chars.map((c) => m.get(c) ?? (st.id === "small-caps" ? m.get(c.toLowerCase()) : undefined) ?? c);
+    // Accented letters have no styled form, so style the base letter and keep its accent.
+    const out = chars.map((c) => {
+      const direct = m.get(c) ?? (st.id === "small-caps" ? m.get(c.toLowerCase()) : undefined);
+      if (direct !== undefined) return direct;
+      const [base, ...marks] = c.normalize("NFD");
+      const styled = marks.length ? m.get(base!) : undefined;
+      return styled === undefined ? c : styled + marks.join("");
+    });
     return (st.flip ? out.reverse() : out).join("");
   };
   return text.split(/\r?\n/).map(one).join("\n");
@@ -620,21 +641,24 @@ for (const st of STYLES) st.map?.forEach((fancy, plain) => {
 const UNFLIP = new Map<string, string>();
 flipMap.forEach((f, p) => { if (!UNFLIP.has(f)) UNFLIP.set(f, p); });
 export function toPlainText(text: string, wasUpsideDown = false): string {
-  const stripped = text.replace(/[̀-ͯ]/g, "");
+  // Remove only the marks our styles add; real accents ("café") must survive.
+  const stripped = text.replace(/[\u0305\u0307\u0330\u0332\u0333\u0336\u0338]/g, "").normalize("NFC");
   return stripped.split(/\r?\n/).map((line) => {
     let chars = [...line];
     if (wasUpsideDown) chars = chars.reverse().map((c) => UNFLIP.get(c) ?? PLAIN.get(c) ?? c);
     else chars = chars.map((c) => PLAIN.get(c) ?? c);
-    return chars.join("");
+    return chars.join("").normalize("NFC");
   }).join("\n");
 }
 
 export const fancyTextGenerator = textTool({
-  id: "fancy-text-generator", name: "Fancy Text Generator", description: "Turn text into 30 Unicode styles you can paste anywhere.",
+  id: "fancy-text-generator", name: "Fancy Text Generator", description: "Turn text into 31 Unicode styles you can paste anywhere.",
   keywords: ["fancy text", "unicode", "fonts", "cool text", "stylish", "generator"],
   run(t) {
-    const line = t.split(/\r?\n/)[0] ?? "";
-    return { text: STYLES.map((s) => `${s.name}: ${applyStyle(line, s)}`).join("\n"), meta: { styles: STYLES.length } };
+    if (t.length > 5000) throw new ToolError("That is a lot of text for 31 styles. Use 5,000 characters or fewer.");
+    const body = t.trim(), many = body.includes("\n");
+    const text = STYLES.map((s) => `${s.name}:${many ? "\n" : " "}${applyStyle(body, s)}`).join(many ? "\n\n" : "\n");
+    return { text, meta: { styles: STYLES.length } };
   },
 });
 const styleTool = (id: string, name: string, description: string, styleId: string, kw: string[]) =>

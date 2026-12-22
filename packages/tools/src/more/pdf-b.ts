@@ -1,7 +1,8 @@
 import { PDFDocument, rgb } from "pdf-lib";
 import { ToolError, throwIfAborted, type FileInput, type OptionField, type Options, type ToolContext, type ToolDefinition, type ToolInput } from "@flick/core";
 import { MAX_TEXT, defineTool, formatBytes, needText, optB, optN, optS } from "../util";
-import { MAX_PDF_BYTES, parseRanges } from "../pdf";
+import { MAX_PDF_BYTES, loadDoc, parseRanges } from "../pdf";
+import { dropUnreachable } from "../pdf-edit/cleanup";
 import { openPdf } from "../pdfjs";
 import { FontSet, PAGE_SIZES, layoutBlocks, drawPlaced, renderBlocksToPdf, toPrintable, unsupportedNote, type Block, type FontFamily, type Rendered } from "./pdf-b-layout";
 import { docxToBlocks, headingBlock, htmlToBlocks, markdownToBlocks, readPptx, type Deck } from "./pdf-b-parse";
@@ -71,7 +72,7 @@ export function textToBlocks(text: string, size: number): Block[] {
 
 export const textToPdf = defineTool({
   id: "text-to-pdf", name: "Text to PDF", category: "pdf", alsoIn: ["text"],
-  description: "Turn plain text into a paginated PDF. Characters outside Latin text print as ?.", keywords: ["text to pdf", "txt to pdf", "plain text", "make pdf", "print text", "convert"],
+  description: "Turn plain text into a paginated PDF. Latin alphabets only; other characters print as ?.", keywords: ["text to pdf", "txt to pdf", "plain text", "make pdf", "print text", "convert"],
   accepts: textLike, processing: "local",
   options: [...baseOptions(), { kind: "select", key: "font", label: "Font", default: "sans", options: [{ value: "sans", label: "Sans-serif (Helvetica)" }, { value: "serif", label: "Serif (Times)" }, { value: "mono", label: "Monospace (Courier)" }] }],
   async run(input, o) {
@@ -85,7 +86,7 @@ export const textToPdf = defineTool({
 
 export const markdownToPdf = defineTool({
   id: "markdown-to-pdf", name: "Markdown to PDF", category: "pdf", alsoIn: ["text"],
-  description: "Make a styled PDF from Markdown: headings, lists, quotes, code, bold and italic.", keywords: ["markdown", "md to pdf", "readme", "document", "headings", "convert"],
+  description: "Make a styled PDF from Markdown: headings, lists, quotes and code. Latin alphabets only.", keywords: ["markdown", "md to pdf", "readme", "document", "headings", "convert"],
   accepts: textLike, processing: "local",
   options: [...baseOptions(), { kind: "select", key: "font", label: "Body font", default: "sans", options: [{ value: "sans", label: "Sans-serif (Helvetica)" }, { value: "serif", label: "Serif (Times)" }] }],
   async run(input, o) {
@@ -101,7 +102,7 @@ export const markdownToPdf = defineTool({
 
 export const htmlToPdf = defineTool({
   id: "html-to-pdf", name: "HTML to PDF", category: "pdf", alsoIn: ["developer"],
-  description: "Print the text of an HTML page as a PDF. Styles, scripts and pictures are not drawn.", keywords: ["html to pdf", "web page", "print html", "convert html", "strip tags"],
+  description: "Print the text of an HTML page as a PDF. No styles, scripts or pictures; Latin alphabets only.", keywords: ["html to pdf", "web page", "print html", "convert html", "strip tags"],
   accepts: textLike, processing: "local",
   options: [...baseOptions(), { kind: "select", key: "font", label: "Body font", default: "sans", options: [{ value: "sans", label: "Sans-serif (Helvetica)" }, { value: "serif", label: "Serif (Times)" }] }],
   async run(input, o) {
@@ -117,7 +118,7 @@ export const htmlToPdf = defineTool({
 
 export const wordToPdf = defineTool({
   id: "word-to-pdf", name: "Word to PDF", category: "pdf",
-  description: "DOCX to PDF with selectable text. Pictures and table layout are simplified or left out.", keywords: ["word to pdf", "docx", "doc", "microsoft word", "convert document"],
+  description: "DOCX to PDF with selectable text. No pictures or table layout; Latin alphabets only.", keywords: ["word to pdf", "docx", "microsoft word", "convert document"],
   accepts: { mime: [DOCX_MIME], min: 1, max: 1 }, processing: "local",
   options: [pageOpt(), { kind: "number", key: "fontSize", label: "Body text size (points)", default: 11, min: 6, max: 36, step: 1 }, { kind: "number", key: "margin", label: "Page margin (mm)", default: 20, min: 8, max: 60, step: 1 }, { kind: "select", key: "font", label: "Font", default: "sans", options: [{ value: "sans", label: "Sans-serif (Helvetica)" }, { value: "serif", label: "Serif (Times)" }] }, { kind: "boolean", key: "pageNumbers", label: "Add page numbers", default: false }],
   async run(input, o) {
@@ -126,7 +127,8 @@ export const wordToPdf = defineTool({
     const blocks = docxToBlocks(f.bytes, baseSize(o));
     const r = await renderBlocksToPdf({ blocks, family: optS(o, "font") as FontFamily, page: pageSizeOf(o), marginPt: marginPt(o), pageNumbers: optB(o, "pageNumbers"), title: stem(f.name) });
     const imgNote = "Pictures, shapes and exact table layout are not reproduced; tables become rows of text.";
-    return finish({ ...r }, stem(f.name) + ".pdf", { note: imgNote });
+    const done = finish(r, stem(f.name) + ".pdf");
+    return { ...done, text: [done.text, imgNote].filter(Boolean).join("\n") };
   },
 });
 function pdfFilesAny(i: ToolInput): FileInput {
@@ -227,7 +229,7 @@ async function readPdfLines(f: FileInput, ctx: ToolContext): Promise<{ pages: Pd
     ctx.onProgress(i / doc.numPages, `Page ${i} of ${doc.numPages}`);
     page.cleanup();
   }
-  if (!texts.some(Boolean)) throw new ToolError("This PDF has no text layer. It is probably scanned, and reading it would need OCR, which Flick does not have yet.");
+  if (!texts.some(Boolean)) throw new ToolError("This PDF has no text layer. It is probably scanned: open it in Image to Text (OCR), which reads PDFs and can make a searchable copy.");
   return { pages, texts };
 }
 
@@ -324,7 +326,7 @@ function renderTool(id: string, name: string, mime: string, ext: string, descrip
       if (typeof OffscreenCanvas === "undefined") throw new ToolError("This browser can't draw PDF pages here. Try a recent Chrome, Edge, Firefox or Safari.");
       const f = pdfFiles(input)[0]!;
       const doc = await openPdf(f.bytes, f.name, true);
-      const idx = optS(o, "pages").trim() ? parseRanges(optS(o, "pages"), doc.numPages) : Array.from({ length: doc.numPages }, (_, i) => i);
+      const idx = optS(o, "pages").trim() ? [...new Set(parseRanges(optS(o, "pages"), doc.numPages))] : Array.from({ length: doc.numPages }, (_, i) => i);
       if (idx.length > 200) throw new ToolError("That is more than 200 pages. Pick a range.");
       const q = Math.min(1, Math.max(0.01, (optN(o, "quality") || 90) / 100)), base = stem(f.name), out = [];
       for (const [n, i] of idx.entries()) {
@@ -359,16 +361,18 @@ export const pdfOddEven = defineTool({
     { kind: "boolean", key: "reverse", label: "Reverse the page order", default: false },
   ],
   async run(input, o) {
-    const f = pdfFiles(input)[0]!, src = await loadPdfFile(f), n = src.getPageCount();
+    const f = pdfFiles(input)[0]!, src = await loadDoc(f), n = src.getPageCount();
     const which = optS(o, "which") === "even" ? ["even" as const] : optS(o, "which") === "both" ? ["odd" as const, "even" as const] : ["odd" as const];
     const files = [];
     const meta: Record<string, string | number> = { "source pages": n };
     for (const w of which) {
       let idx = parityPages(n, w);
-      if (!idx.length) throw new ToolError(`This PDF has no ${w} pages.`);
+      if (!idx.length && which.length > 1) continue;
+      if (!idx.length) throw new ToolError(`This PDF has only one page, so there are no ${w} pages.`);
       if (optB(o, "reverse")) idx = idx.reverse();
       const d = await PDFDocument.create();
       for (const p of await d.copyPages(src, idx)) d.addPage(p);
+      dropUnreachable(d);
       files.push(pdfOut(outName(f.name, `-${w}`), await d.save()));
       meta[`${w} pages`] = idx.length;
     }
@@ -485,7 +489,7 @@ export const pdfCrop = defineTool({
     { kind: "text", key: "pages", label: "Pages (blank = all)", default: "", placeholder: "1-3, 5" },
   ],
   async run(input, o, ctx) {
-    const f = pdfFiles(input)[0]!, d = await loadPdfFile(f), n = d.getPageCount();
+    const f = pdfFiles(input)[0]!, d = await loadDoc(f), n = d.getPageCount();
     const idx = optS(o, "pages").trim() ? [...new Set(parseRanges(optS(o, "pages"), n))] : d.getPageIndices();
     const u = unitPt(o);
     const boxes = new Map<number, Box>();
@@ -606,12 +610,12 @@ export const pdfMergeFrontBack = defineTool({
   options: [{ kind: "boolean", key: "reverse", label: "The back scans are in reverse order (stack was flipped over)", default: true }],
   async run(input, o) {
     const fs = pdfFiles(input, 2, 2);
-    const a = await loadPdfFile(fs[0]!), b = await loadPdfFile(fs[1]!);
-    const fronts = a.getPageIndices().map((i) => ({ doc: a, i })), backs = b.getPageIndices().map((i) => ({ doc: b, i }));
-    const order = interleave(fronts, backs, optB(o, "reverse"));
+    const a = await loadDoc(fs[0]!), b = await loadDoc(fs[1]!);
     const out = await PDFDocument.create();
     out.setProducer("Flick");
-    for (const s of order) { const [p] = await out.copyPages(s.doc, [s.i]); out.addPage(p!); }
+    const order = interleave(await out.copyPages(a, a.getPageIndices()), await out.copyPages(b, b.getPageIndices()), optB(o, "reverse"));
+    for (const p of order) out.addPage(p);
+    dropUnreachable(out);
     const bytes = await out.save();
     return { files: [pdfOut(outName(fs[0]!.name, "-merged"), bytes)], text: `Order: the first file is used for fronts, the second for backs${optB(o, "reverse") ? " (read from the last page to the first)" : ""}. If the pages come out wrong, swap the two files or flip the reverse option.`, meta: { pages: order.length, size: formatBytes(bytes.length) } };
   },

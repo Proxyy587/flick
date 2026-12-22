@@ -20,6 +20,35 @@ export function tokenizeSql(src: string): SqlTok[] {
       if (j < 0) throw new ToolError("A /* comment is never closed.");
       toks.push({ t: "bc", v: src.slice(i, j + 2) }); i = j + 2; continue;
     }
+    // MySQL "# comment", but keep SQL Server #temp table names.
+    if (c === "#") {
+      const prev = toks[toks.length - 1]?.v.toUpperCase() ?? "";
+      const temp = /##?[A-Za-z_]\w*/y; temp.lastIndex = i;
+      const name = temp.exec(src);
+      if (name && /^(FROM|INTO|JOIN|TABLE|UPDATE|EXISTS|,)$/.test(prev)) { toks.push({ t: "word", v: name[0] }); i += name[0].length; continue; }
+      if (/^#(\s|$)/.test(src.slice(i, i + 2)) && !/^#\s*['\d@:?(]/.test(src.slice(i, i + 4)) && /(^|\n)[ \t]*$/.test(src.slice(Math.max(0, i - 200), i))) {
+        let j = i; while (j < n && src[j] !== "\n") j++;
+        toks.push({ t: "lc", v: src.slice(i, j).trimEnd() }); i = j; continue;
+      }
+    }
+    // N'...', E'...', X'...' and B'...' are one literal.
+    const prefix = /[NnEeXxBb]/.test(c) && src[i + 1] === "'" ? 1 : 0;
+    if (prefix) {
+      let j = i + 2;
+      for (;;) {
+        if (j >= n) throw new ToolError("A ' quote is never closed.");
+        if (src[j] === "\\") { j += 2; continue; }
+        if (src[j] === "'") { if (src[j + 1] === "'") { j += 2; continue; } break; }
+        j++;
+      }
+      toks.push({ t: "str", v: src.slice(i, j + 1) }); i = j + 1; continue;
+    }
+    const tag = c === "$" ? /^\$[A-Za-z_]\w{0,62}\$/.exec(src.slice(i, i + 66))?.[0] : undefined;
+    if (tag) {
+      const j = src.indexOf(tag, i + tag.length);
+      if (j < 0) throw new ToolError(`A ${tag} string is never closed.`);
+      toks.push({ t: "str", v: src.slice(i, j + tag.length) }); i = j + tag.length; continue;
+    }
     if (c === "'" || c === '"' || c === "`") {
       let j = i + 1;
       for (;;) {
@@ -40,11 +69,11 @@ export function tokenizeSql(src: string): SqlTok[] {
       toks.push({ t: "str", v: src.slice(i, j + 2) }); i = j + 2; continue;
     }
     let m: RegExpExecArray | null;
-    const rest = src.slice(i, i + 200);
-    if ((m = /^\d+(\.\d+)?([eE][+-]?\d+)?/.exec(rest)) || (m = /^\.\d+/.exec(rest))) { toks.push({ t: "num", v: m[0] }); i += m[0].length; continue; }
-    if ((m = /^[A-Za-z_\u0080-￿][\w$\u0080-￿]*/.exec(rest))) { toks.push({ t: "word", v: m[0] }); i += m[0].length; continue; }
-    if ((m = /^(?:[@:]{1,2}[A-Za-z_]\w*|\$\d+|\?)/.exec(rest)) && !rest.startsWith("::")) { toks.push({ t: "param", v: m[0] }); i += m[0].length; continue; }
-    if ((m = /^(?:::|<=>|<>|!=|<=|>=|\|\||->>|->|=>|:=|<<|>>|[-+*\/%=<>!&|^~])/.exec(rest))) { toks.push({ t: "op", v: m[0] }); i += m[0].length; continue; }
+    const at = (re: RegExp) => { re.lastIndex = i; return re.exec(src); }; // sticky: no length limit on a token
+    if ((m = at(/0x[0-9a-fA-F]+/y)) || (m = at(/\d+(\.\d+)?([eE][+-]?\d+)?/y)) || (m = at(/\.\d+/y))) { toks.push({ t: "num", v: m[0] }); i += m[0].length; continue; }
+    if ((m = at(/[A-Za-z_\u0080-￿][\w$\u0080-￿]*/y))) { toks.push({ t: "word", v: m[0] }); i += m[0].length; continue; }
+    if ((m = at(/(?:[@:]{1,2}[A-Za-z_]\w*|\$\d+|\?)/y)) && !src.startsWith("::", i)) { toks.push({ t: "param", v: m[0] }); i += m[0].length; continue; }
+    if ((m = at(/(?:::|<=>|<>|!=|<=|>=|\|\||->>|->|=>|:=|<<|>>|[-+*\/%=<>!&|^~])/y))) { toks.push({ t: "op", v: m[0] }); i += m[0].length; continue; }
     if ("(),;.".includes(c)) { toks.push({ t: "punct", v: c }); i++; continue; }
     toks.push({ t: "op", v: c }); i++;
   }
@@ -160,7 +189,7 @@ export function minifySql(src: string): string {
   let prev: SqlTok | undefined;
   for (const t of toks) {
     if (prev) {
-      const need = (wordy(prev) && wordy(t)) || (prev.t === "op" && t.t === "op") || (prev.t === "str" && t.t === "str") ||
+      const need = (wordy(prev) && wordy(t)) || (prev.t === "op" && t.t === "op") || ((prev.t === "str" || prev.t === "qid") && (t.t === "str" || t.t === "qid")) ||
         ((prev.t === "str" || prev.t === "qid") && wordy(t)) || (wordy(prev) && (t.t === "str" || t.t === "qid"));
       if (need) out += " ";
     }

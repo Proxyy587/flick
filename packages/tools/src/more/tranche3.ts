@@ -94,12 +94,13 @@ export const autoRedactPii = defineTool({
 
 // ---------- Find duplicate images ----------
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
-async function grayHash(f: FileInput): Promise<{ hash: string; width: number; height: number }> {
+async function grayHash(f: FileInput): Promise<{ hash: string; width: number; height: number; mean: [number, number, number] }> {
   const bmp = await decode(f);
   try {
     const g = draw(bmp, 9, 8, "#ffffff").getContext("2d")!.getImageData(0, 0, 9, 8).data, gray = new Uint8Array(72);
     for (let i = 0; i < 72; i++) gray[i] = Math.round(0.299 * g[i * 4]! + 0.587 * g[i * 4 + 1]! + 0.114 * g[i * 4 + 2]!);
-    return { hash: dhash(gray), width: bmp.width, height: bmp.height };
+    const mean = [0, 1, 2].map((c) => { let s = 0; for (let i = 0; i < 72; i++) s += g[i * 4 + c]!; return s / 72; }) as [number, number, number];
+    return { hash: dhash(gray), width: bmp.width, height: bmp.height, mean };
   } finally { bmp.close(); }
 }
 export const findDuplicateImages = defineTool({
@@ -118,7 +119,7 @@ export const findDuplicateImages = defineTool({
       try {
         const sha = hex(await crypto.subtle.digest("SHA-256", f.bytes as BufferSource));
         if (maxDist === 0) { const facts = readImageFacts(f.bytes); pics.push({ name: f.name, size: f.size, width: facts.width ?? 0, height: facts.height ?? 0, sha, hash: "0".repeat(16) }); }
-        else { const h = await grayHash(f); pics.push({ name: f.name, size: f.size, width: h.width, height: h.height, sha, hash: h.hash }); }
+        else { const h = await grayHash(f); pics.push({ name: f.name, size: f.size, width: h.width, height: h.height, sha, hash: h.hash, mean: h.mean }); }
         used.push(f);
       } catch (e) { if ((e as Error).name === "AbortError") throw e; skipped.push(`${f.name}: ${(e as Error).message}`); }
       ctx.onProgress((i + 1) / fs.length, `Looked at ${i + 1} of ${fs.length}`);

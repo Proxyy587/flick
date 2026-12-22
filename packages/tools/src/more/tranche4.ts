@@ -12,9 +12,11 @@ const T = (key: string, label: string, def = "", placeholder?: string): OptionFi
 const TA = (key: string, label: string, def = "", placeholder?: string): OptionField => ({ kind: "textarea", key, label, default: def, placeholder });
 const BOOL = (key: string, label: string, def: boolean): OptionField => ({ kind: "boolean", key, label, default: def });
 const guard = async <R,>(fn: () => Promise<R> | R): Promise<R> => { try { return await fn(); } catch (e) { if (e instanceof ToolError || (e as Error).name === "AbortError") throw e; throw new ToolError((e as Error).message); } };
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`; };
+/** April of the financial year that is running now. */
+const fyStart = () => { const [y, m] = today().split("-").map(Number); return `${m! >= 4 ? y : y! - 1}-04`; };
 const CUR: [string, string][] = [["INR", "Indian rupee (₹)"], ["USD", "US dollar ($)"], ["EUR", "Euro (€)"], ["GBP", "Pound (£)"]];
-const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
+const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(`${s}T00:00:00Z`).toISOString().startsWith(s); // rejects 31 February
 const pdfBytes = async (pages: Parameters<typeof renderPdf>[0], title: string, subject: string) => {
   const r = await renderPdf(pages, await getFonts(), { title, subject });
   return r;
@@ -27,13 +29,13 @@ export const rentReceiptTool = defineTool({
   keywords: ["rent receipt", "hra receipt", "house rent receipt", "rent receipt for income tax", "landlord receipt", "rent slip", "12 month rent receipts"],
   accepts: {}, processing: "local", needsBrowser: true,
   options: [T("tenant", "Tenant's name", "", "Asha Verma"), T("landlord", "Landlord's name", "", "Ravi Kumar"), T("landlordPan", "Landlord's PAN (needed if rent is above ₹1 lakh a year)", "", "ABCPE1234F"), TA("address", "Rented property address", "", "Flat 4B, Lotus Apartments, Indiranagar, Bengaluru 560038"),
-    N("rent", "Monthly rent", 25000, 1, 100000000, 100), T("startMonth", "First month (year-month)", `${new Date().getFullYear()}-04`, "2026-04"), N("months", "Number of months", 12, 1, 24, 1),
+    N("rent", "Monthly rent", 25000, 1, 100000000, 100), T("startMonth", "First month (year-month, blank = April of this financial year)", "", "2026-04"), N("months", "Number of months", 12, 1, 24, 1),
     SEL("payDay", "Receipt dated", "last", [["last", "Last day of each month"], ["1", "1st of each month"], ["5", "5th of each month"], ["10", "10th of each month"]]), SEL("mode", "Paid by", "Bank transfer", [["Bank transfer", "Bank transfer"], ["UPI", "UPI"], ["Cheque", "Cheque"], ["Cash", "Cash"]]),
     T("prefix", "Receipt number prefix", "RR"), BOOL("stampBox", "Leave a box for a revenue stamp", false)],
   example: { options: { tenant: "Asha Verma", landlord: "Ravi Kumar", landlordPan: "ABCPE1234F", address: "Flat 4B, Lotus Apartments, Indiranagar, Bengaluru 560038", rent: 25000, startMonth: "2026-04", months: 12, payDay: "last", mode: "Bank transfer", prefix: "RR", stampBox: false } },
   async run(_i, o, ctx): Promise<ToolOutput> {
     return guard(async () => {
-      const inp: RentInput = { tenant: optS(o, "tenant"), landlord: optS(o, "landlord"), landlordPan: optS(o, "landlordPan"), address: optS(o, "address"), rent: optN(o, "rent"), startMonth: optS(o, "startMonth").trim(), months: optN(o, "months"), payDay: optS(o, "payDay"), mode: optS(o, "mode"), prefix: optS(o, "prefix"), stampBox: optB(o, "stampBox") };
+      const inp: RentInput = { tenant: optS(o, "tenant"), landlord: optS(o, "landlord"), landlordPan: optS(o, "landlordPan"), address: optS(o, "address"), rent: optN(o, "rent"), startMonth: optS(o, "startMonth").trim() || fyStart(), months: optN(o, "months"), payDay: optS(o, "payDay"), mode: optS(o, "mode"), prefix: optS(o, "prefix"), stampBox: optB(o, "stampBox") };
       const { receipts, notes } = rentReceipts(inp);
       ctx.onProgress(0.2, "Laying out the receipts");
       const fonts = await getFonts(), pages = layoutRent(inp, receipts, fonts.measure), r = await pdfBytes(pages, `Rent receipts ${monthLabel(receipts[0]!.date.slice(0, 7))}`, "Rent receipts");
@@ -50,7 +52,7 @@ export const posBillTool = defineTool({
   description: "A counter bill as a PDF sized for 80 mm roll paper, with GST split, round-off and an optional UPI QR code.",
   keywords: ["pos bill", "thermal receipt", "80mm bill", "counter bill", "shop bill", "cash memo", "gst bill", "upi qr bill", "restaurant bill"],
   accepts: {}, processing: "local", needsBrowser: true,
-  options: [TA("items", "Items, one per line: name | quantity | price", BILL_EXAMPLE), T("shop", "Shop name", "Corner Cafe"), SEL("taxMode", "Tax", "exclusive", [["none", "No tax"], ["exclusive", "Added on top of the prices"], ["inclusive", "Already in the prices"]]), N("taxRate", "Tax rate (%)", 5, 0, 100, 0.5), T("discount", "Discount (an amount, or a percentage like 10%)", ""), SEL("payment", "Paid by", "Cash", [["Cash", "Cash"], ["UPI", "UPI"], ["Card", "Card"]]), TA("address", "Address", "12 Market Road\nPune 411001"), T("phone", "Phone", ""), T("gstin", "GSTIN", ""), T("billNo", "Bill number", "101"), T("date", "Date (year-month-day)", today()), T("time", "Time", ""), T("customer", "Customer (optional)", ""), SEL("currency", "Currency", "INR", CUR), BOOL("splitGst", "Show as CGST + SGST halves", true), BOOL("roundOff", "Round the total to the nearest whole amount", true), T("upi", "UPI ID for a pay-now QR (INR only)", "", "shop@upi"), T("footer", "Footer message", "Thank you. Visit again!")],
+  options: [TA("items", "Items, one per line: name | quantity | price", BILL_EXAMPLE), T("shop", "Shop name", "Corner Cafe"), SEL("taxMode", "Tax", "exclusive", [["none", "No tax"], ["exclusive", "Added on top of the prices"], ["inclusive", "Already in the prices"]]), N("taxRate", "Tax rate (%)", 5, 0, 100, 0.5), T("discount", "Discount (an amount, or a percentage like 10%)", ""), SEL("payment", "Paid by", "Cash", [["Cash", "Cash"], ["UPI", "UPI"], ["Card", "Card"]]), TA("address", "Address", "12 Market Road\nPune 411001"), T("phone", "Phone", ""), T("gstin", "GSTIN", ""), T("billNo", "Bill number", "101"), T("date", "Date (year-month-day, blank = today)", ""), T("time", "Time", ""), T("customer", "Customer (optional)", ""), SEL("currency", "Currency", "INR", CUR), BOOL("splitGst", "Show as CGST + SGST halves", true), BOOL("roundOff", "Round the total to the nearest whole amount", true), T("upi", "UPI ID for a pay-now QR (INR only)", "", "shop@upi"), T("footer", "Footer message", "Thank you. Visit again!")],
   example: { options: { shop: "Corner Cafe", address: "12 Market Road\nPune 411001", billNo: "101", date: "2026-12-21", items: BILL_EXAMPLE, currency: "INR", taxMode: "exclusive", taxRate: 5, splitGst: true, roundOff: true, payment: "Cash" } },
   async run(_i, o, ctx): Promise<ToolOutput> {
     return guard(async () => {
@@ -75,12 +77,12 @@ export const salarySlipTool = defineTool({
   description: "A payslip PDF: earnings and deductions side by side, gross, net pay and the net in words.",
   keywords: ["salary slip", "payslip", "pay slip", "salary slip format", "pay stub", "monthly payslip", "salary certificate"],
   accepts: {}, processing: "local", needsBrowser: true,
-  options: [T("employee", "Employee name", "Asha Verma"), TA("earnings", "Earnings, one per line: name | amount", "Basic | 50000\nHRA | 20000\nSpecial allowance | 10000"), TA("deductions", "Deductions, one per line: name | amount", "Provident fund | 6000\nProfessional tax | 200\nIncome tax (TDS) | 4500"), T("month", "Pay month (year-month)", new Date().toISOString().slice(0, 7), "2026-12"), T("company", "Company name", "Acme Pvt Ltd"), SEL("currency", "Currency", "INR", CUR), TA("address", "Company address", "5 Business Park, Mumbai 400051"), T("empId", "Employee ID", "E-1042"), T("designation", "Designation", "Senior Designer"), T("department", "Department", "Design"), T("pan", "PAN", ""), T("paidDays", "Paid days", "31"), T("payDate", "Pay date (year-month-day)", ""), T("bank", "Bank account (last digits only)", "")],
+  options: [T("employee", "Employee name", "Asha Verma"), TA("earnings", "Earnings, one per line: name | amount", "Basic | 50000\nHRA | 20000\nSpecial allowance | 10000"), TA("deductions", "Deductions, one per line: name | amount", "Provident fund | 6000\nProfessional tax | 200\nIncome tax (TDS) | 4500"), T("month", "Pay month (year-month, blank = this month)", "", "2026-12"), T("company", "Company name", "Acme Pvt Ltd"), SEL("currency", "Currency", "INR", CUR), TA("address", "Company address", "5 Business Park, Mumbai 400051"), T("empId", "Employee ID", "E-1042"), T("designation", "Designation", "Senior Designer"), T("department", "Department", "Design"), T("pan", "PAN", ""), T("paidDays", "Paid days", "31"), T("payDate", "Pay date (year-month-day)", ""), T("bank", "Bank account (last digits only)", "")],
   example: { options: { company: "Acme Pvt Ltd", address: "5 Business Park, Mumbai 400051", employee: "Asha Verma", empId: "E-1042", designation: "Senior Designer", department: "Design", month: "2026-12", paidDays: "31", earnings: "Basic | 50000\nHRA | 20000\nSpecial allowance | 10000", deductions: "Provident fund | 6000\nProfessional tax | 200\nIncome tax (TDS) | 4500", currency: "INR" } },
   async run(_i, o, ctx): Promise<ToolOutput> {
     return guard(async () => {
       if (!optS(o, "employee").trim()) throw new ToolError("Add the employee's name.");
-      const month = optS(o, "month").trim();
+      const month = optS(o, "month").trim() || today().slice(0, 7);
       if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new ToolError("The pay month must look like 2026-12.");
       const payDate = optS(o, "payDate").trim();
       if (payDate && !isDate(payDate)) throw new ToolError("The pay date must look like 2026-12-31, or be empty.");

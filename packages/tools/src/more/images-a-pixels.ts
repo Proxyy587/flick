@@ -159,8 +159,10 @@ export function boxBlur(d: Rgba, w: number, h: number, radius: number, passes = 
   const r = Math.min(Math.round(radius), Math.max(w, h));
   if (r < 1) return;
   let a = Float32Array.from(d), b = new Float32Array(a.length);
+  // blur colour weighted by opacity, so invisible pixels do not leave dark halos around the edges of cut-outs
+  for (let i = 0; i < a.length; i += 4) { const al = a[i + 3]! / 255; a[i] = a[i]! * al; a[i + 1] = a[i + 1]! * al; a[i + 2] = a[i + 2]! * al; }
   for (let p = 0; p < passes; p++) { blurAxis(a, b, w, h, r, true); blurAxis(b, a, w, h, r, false); }
-  for (let i = 0; i < d.length; i++) d[i] = a[i]!;
+  for (let i = 0; i < d.length; i += 4) { const al = a[i + 3]!, k = al > 0 ? 255 / al : 0; d[i] = a[i]! * k; d[i + 1] = a[i + 1]! * k; d[i + 2] = a[i + 2]! * k; d[i + 3] = al; }
 }
 export function sketch(d: Rgba, w: number, h: number, radius = 6) {
   grayscale(d);
@@ -175,10 +177,11 @@ export function sketch(d: Rgba, w: number, h: number, radius = 6) {
 /** Dot screen: each cell becomes a round dot whose size follows the cell's darkness. */
 export function halftone(d: Rgba, w: number, h: number, size = 8, color = false) {
   const s = Math.max(2, Math.round(size)), out = new Uint8ClampedArray(d.length).fill(255);
+  for (let i = 3; i < d.length; i += 4) out[i] = d[i]!; // dots keep the picture's transparency
   for (let cy = 0; cy < h; cy += s) for (let cx = 0; cx < w; cx += s) {
     const x1 = Math.min(w, cx + s), y1 = Math.min(h, cy + s);
     let r = 0, g = 0, b = 0, n = 0;
-    for (let y = cy; y < y1; y++) for (let x = cx; x < x1; x++) { const i = (y * w + x) * 4; r += d[i]!; g += d[i + 1]!; b += d[i + 2]!; n++; }
+    for (let y = cy; y < y1; y++) for (let x = cx; x < x1; x++) { const i = (y * w + x) * 4, al = d[i + 3]! / 255, white = 255 * (1 - al); r += d[i]! * al + white; g += d[i + 1]! * al + white; b += d[i + 2]! * al + white; n++; }
     r /= n; g /= n; b /= n;
     const dark = 1 - lum(r, g, b) / 255, rad = s * 0.7072 * Math.sqrt(dark), mx = cx + s / 2 - 0.5, my = cy + s / 2 - 0.5;
     const ink: RGB = color ? [r * 0.85, g * 0.85, b * 0.85] : [0, 0, 0];
@@ -208,9 +211,9 @@ export function pixelate(d: Rgba, w: number, h: number, block: number, rect?: Re
   const bs = Math.max(1, Math.round(block)), r = rect ?? { x: 0, y: 0, w, h };
   for (let by = r.y; by < r.y + r.h; by += bs) for (let bx = r.x; bx < r.x + r.w; bx += bs) {
     const x1 = Math.min(r.x + r.w, bx + bs), y1 = Math.min(r.y + r.h, by + bs), a = [0, 0, 0, 0];
-    for (let y = by; y < y1; y++) for (let x = bx; x < x1; x++) { const i = (y * w + x) * 4; for (let c = 0; c < 4; c++) a[c]! += d[i + c]!; }
-    const n = (x1 - bx) * (y1 - by);
-    for (let y = by; y < y1; y++) for (let x = bx; x < x1; x++) { const i = (y * w + x) * 4; for (let c = 0; c < 4; c++) d[i + c] = a[c]! / n; }
+    for (let y = by; y < y1; y++) for (let x = bx; x < x1; x++) { const i = (y * w + x) * 4, al = d[i + 3]!; for (let c = 0; c < 3; c++) a[c]! += d[i + c]! * al; a[3]! += al; }
+    const n = (x1 - bx) * (y1 - by), solid = a[3]! || 1;
+    for (let y = by; y < y1; y++) for (let x = bx; x < x1; x++) { const i = (y * w + x) * 4; for (let c = 0; c < 3; c++) d[i + c] = a[c]! / solid; d[i + 3] = a[3]! / n; }
   }
   void h;
 }
@@ -328,6 +331,8 @@ export const EFFECTS: Record<string, { label: string; apply: (d: Rgba, w: number
 };
 
 // ---- layouts ---------------------------------------------------------------
+/** The longest canvas side browsers can draw. */
+export const MAX_SIDE = 32767;
 /** Splits w × h into rows × cols rectangles that cover the image exactly. */
 export function splitGrid(w: number, h: number, rows: number, cols: number): Rect[] {
   if (!(rows >= 1 && cols >= 1) || rows * cols > 400) throw new ToolError("Choose between 1 and 400 tiles in total.");
@@ -356,6 +361,7 @@ export function combineLayout(sizes: { w: number; h: number }[], dir: "horizonta
     W = tw + pad * 2; H = y - gap + pad;
   }
   if (W * H > MAX_PIXELS) throw new ToolError("The joined image would be larger than 100 megapixels. Use fewer or smaller images.");
+  if (Math.max(W, H) > MAX_SIDE) throw new ToolError(`The joined image would be ${W} × ${H}. Browsers cannot draw a side longer than ${MAX_SIDE} px, so use fewer or smaller images.`);
   return { W, H, items };
 }
 export function gridCells(n: number, cols: number, cellW: number, cellH: number, gap: number, captionH: number): { W: number; H: number; cells: Rect[] } {
@@ -376,10 +382,10 @@ export function studioLayout(w: number, h: number, pad: number, bar: number, rat
   return { W, H, x: Math.round((W - w) / 2), y: Math.round((H - h - bar) / 2 + bar) };
 }
 /** Where to draw watermark text. Positions are text centres. */
-export function watermarkSpots(w: number, h: number, fontPx: number, layout: "center" | "corner" | "tiled"): { x: number; y: number }[] {
+export function watermarkSpots(w: number, h: number, fontPx: number, layout: "center" | "corner" | "tiled", textWidth = 0): { x: number; y: number }[] {
   if (layout === "center") return [{ x: w / 2, y: h / 2 }];
   if (layout === "corner") return [{ x: w - fontPx * 3, y: h - fontPx * 1.2 }];
-  const out: { x: number; y: number }[] = [], sx = fontPx * 8, sy = fontPx * 4;
+  const out: { x: number; y: number }[] = [], sx = Math.max(fontPx * 8, textWidth + fontPx * 2), sy = fontPx * 4;
   for (let y = sy / 2, row = 0; y < h + sy; y += sy, row++) for (let x = (row % 2) * (sx / 2); x < w + sx; x += sx) out.push({ x, y });
   return out;
 }

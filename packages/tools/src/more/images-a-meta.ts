@@ -12,6 +12,19 @@ function join(parts: Uint8Array[]): Uint8Array {
   return out;
 }
 
+/** Index just past the end-of-image marker that closes the scan data starting at `p`. */
+function endOfImage(b: Uint8Array, p: number): number {
+  while (p + 1 < b.length) {
+    if (b[p] !== 0xff) { p++; continue; }
+    const m = b[p + 1]!;
+    if (m === 0xd9) return p + 2;
+    // progressive JPEGs have tables and further scan headers between scans: step over them
+    if ((m === 0xc4 || m === 0xda || m === 0xdb || m === 0xdc || m === 0xdd) && p + 3 < b.length) p += 2 + ((b[p + 2]! << 8) | b[p + 3]!);
+    else p += m === 0xff ? 1 : 2;
+  }
+  return b.length;
+}
+
 /** Drops EXIF/XMP (APP1), Photoshop/IPTC (APP13), other APPn extras and comments. Keeps JFIF, ICC colour profile, Adobe colour flag and all image data untouched. */
 export function stripJpeg(b: Uint8Array): Stripped {
   if (b[0] !== 0xff || b[1] !== 0xd8) throw new ToolError("This does not look like a JPEG file.");
@@ -21,11 +34,16 @@ export function stripJpeg(b: Uint8Array): Stripped {
     if (b[p] !== 0xff) throw new ToolError("This JPEG looks damaged, so it was left alone.");
     const m = b[p + 1]!;
     if (m === 0xff) { p++; continue; }
-    if (m === 0xd9) { parts.push(b.subarray(p)); p = b.length; break; }
+    if (m === 0xd9) { parts.push(b.subarray(p, p + 2)); if (p + 2 < b.length) removed.push("data appended after the picture"); p = b.length; break; }
     if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) { parts.push(b.subarray(p, p + 2)); p += 2; continue; }
     const len = dv.getUint16(p + 2);
     if (len < 2 || p + 2 + len > b.length) throw new ToolError("This JPEG looks damaged, so it was left alone.");
-    if (m === 0xda) { parts.push(b.subarray(p)); p = b.length; break; } // scan data: copy the rest untouched
+    if (m === 0xda) { // scan data: copy it untouched, but not whatever is appended after the image (extra photos and videos carry their own GPS)
+      const end = endOfImage(b, p + 2 + len);
+      parts.push(b.subarray(p, end));
+      if (end < b.length) removed.push("data appended after the picture");
+      p = b.length; break;
+    }
     const seg = b.subarray(p, p + 2 + len);
     let drop = false, label = "";
     if (m === 0xe1) { drop = true; label = ascii(b, p + 4, p + 8) === "Exif" ? "EXIF" : "XMP"; }
@@ -36,7 +54,7 @@ export function stripJpeg(b: Uint8Array): Stripped {
     if (drop) removed.push(label); else parts.push(seg);
     p += 2 + len;
   }
-  if (p < b.length && parts.length && b.subarray(p).length) parts.push(b.subarray(p));
+  if (p < b.length) parts.push(b.subarray(p));
   return { bytes: join(parts), removed };
 }
 

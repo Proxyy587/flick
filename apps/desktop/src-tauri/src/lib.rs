@@ -6,6 +6,7 @@ mod files;
 mod selection;
 mod layout;
 mod drag;
+mod triggers;
 mod haptics;
 mod latex;
 #[cfg(target_os = "macos")]
@@ -71,6 +72,24 @@ const EDITOR: &str = "editor";
 #[derive(Default)]
 pub struct EditorMode(pub std::sync::Mutex<String>);
 
+/// The cursor in logical points. On macOS the windowing layer reports it scaled by the *primary* screen, whichever screen it is on,
+/// so dividing by that screen's factor is the only way to get it right with two displays of different density.
+fn cursor_logical(app: &AppHandle) -> Option<(f64, f64)> {
+    let c = app.cursor_position().ok()?;
+    let sf = if cfg!(target_os = "macos") { app.primary_monitor().ok().flatten().map(|m| m.scale_factor()) } else { monitor_at(app, c.x, c.y).map(|m| m.1) }.unwrap_or(1.0);
+    Some(layout::to_logical(c.x, c.y, sf))
+}
+/// The monitor under the cursor, as a logical rectangle.
+fn monitor_under_cursor(app: &AppHandle) -> Option<layout::Rect> {
+    if cfg!(target_os = "macos") {
+        let (cx, cy) = cursor_logical(app)?;
+        let rects: Vec<layout::Rect> = app.available_monitors().unwrap_or_default().iter().map(|m| { let s = m.scale_factor(); (m.position().x as f64 / s, m.position().y as f64 / s, m.size().width as f64 / s, m.size().height as f64 / s) }).collect();
+        return layout::pick_monitor(cx, cy, &rects).map(|i| rects[i]);
+    }
+    let c = app.cursor_position().ok()?;
+    monitor_at(app, c.x, c.y).map(|m| m.0)
+}
+
 /// Monitor under the physical point (else the primary one) as (logical rect, scale factor).
 fn monitor_at(app: &AppHandle, px: f64, py: f64) -> Option<(layout::Rect, f64)> {
     let mons = app.available_monitors().unwrap_or_default();
@@ -83,12 +102,12 @@ fn monitor_at(app: &AppHandle, px: f64, py: f64) -> Option<(layout::Rect, f64)> 
 /// The floating wheel/editor: a transparent borderless window that appears at the cursor, with no app chrome around it.
 fn place_editor(app: &AppHandle, mode: &str) {
     let Some(w) = app.get_webview_window(EDITOR) else { return };
-    let cursor = app.cursor_position().ok();
-    let Some((mon, sf)) = monitor_at(app, cursor.map_or(0.0, |c| c.x), cursor.map_or(0.0, |c| c.y)) else { return };
+    let Some(mon) = monitor_under_cursor(app).or_else(|| monitor_at(app, 0.0, 0.0).map(|m| m.0)) else { return };
     let (mx, my, mw, mh) = mon;
-    let (ww, wh) = if mode == "wheel" { (460.0, 460.0) } else { (700.0_f64.min(mw - 20.0), 860.0_f64.min(mh - 40.0)) };
-    let (x, y) = if mode == "wheel" {
-        let (cx, cy) = cursor.map(|c| layout::to_logical(c.x, c.y, sf)).unwrap_or((mx + mw / 2.0, my + mh / 2.0));
+    let ring = mode != "sheet";
+    let (ww, wh) = if ring { (500.0, 500.0) } else { (700.0_f64.min(mw - 20.0), 860.0_f64.min(mh - 40.0)) };
+    let (x, y) = if ring {
+        let (cx, cy) = cursor_logical(app).unwrap_or((mx + mw / 2.0, my + mh / 2.0));
         layout::centred_on(cx, cy, ww, wh, mon)
     } else { (mx + (mw - ww) / 2.0, my + (mh - wh) / 2.0) };
     let _ = w.set_size(LogicalSize::new(ww, wh));
@@ -100,7 +119,7 @@ pub(crate) fn show_editor(app: &AppHandle, mode: &str) {
     if let Some(w) = app.get_webview_window(EDITOR) { let _ = w.show(); let _ = w.set_focus(); }
 }
 #[tauri::command]
-fn editor_layout(app: AppHandle, mode: String) { if mode == "wheel" || mode == "sheet" { place_editor(&app, &mode); } }
+fn editor_layout(app: AppHandle, mode: String) { if ["wheel", "empty", "sheet"].contains(&mode.as_str()) { place_editor(&app, &mode); } }
 #[tauri::command]
 fn hide_editor(app: AppHandle) { if let Some(w) = app.get_webview_window(EDITOR) { let _ = w.hide(); } }
 
@@ -121,8 +140,7 @@ fn place_dock(app: &AppHandle, expanded: bool) {
     let anchor = if expanded { *app.state::<DockAnchor>().0.lock().unwrap() } else { None };
     let _ = w.set_size(LogicalSize::new(dw, dh));
     if let Some((cx, cy)) = anchor {
-        let sf = app.cursor_position().ok().and_then(|c| monitor_at(app, c.x, c.y)).or_else(|| monitor_at(app, 0.0, 0.0));
-        if let Some((mon, _)) = sf { let (x, y) = layout::centred_on(cx, cy, dw, dh, mon); let _ = w.set_position(LogicalPosition::new(x, y)); return; }
+        if let Some(mon) = monitor_under_cursor(app).or_else(|| monitor_at(app, 0.0, 0.0).map(|m| m.0)) { let (x, y) = layout::centred_on(cx, cy, dw, dh, mon); let _ = w.set_position(LogicalPosition::new(x, y)); return; }
     }
     let Ok(Some(m)) = w.current_monitor().or_else(|_| app.primary_monitor()) else { return };
     let sf = m.scale_factor(); let (mw, mh) = (m.size().width as f64 / sf, m.size().height as f64 / sf);
@@ -133,9 +151,8 @@ fn place_dock(app: &AppHandle, expanded: bool) {
 /// Drag + Shift: bring the wheel up under the cursor without stealing focus from the drag.
 pub(crate) fn begin_drag_wheel(app: &AppHandle) {
     let Some(w) = app.get_webview_window(DOCK) else { return };
-    let Ok(c) = app.cursor_position() else { return };
-    let Some((_, sf)) = monitor_at(app, c.x, c.y) else { return };
-    *app.state::<DockAnchor>().0.lock().unwrap() = Some(layout::to_logical(c.x, c.y, sf));
+    let Some(c) = cursor_logical(app) else { return };
+    *app.state::<DockAnchor>().0.lock().unwrap() = Some(c);
     DRAG_GEN.fetch_add(1, Ordering::SeqCst);
     place_dock(app, true);
     let _ = w.show();
@@ -153,7 +170,12 @@ pub(crate) fn begin_drag_wheel(app: &AppHandle) {
 pub(crate) fn dock_cursor(app: &AppHandle) {
     let Some(w) = app.get_webview_window(DOCK) else { return };
     let (Ok(c), Ok(p), Ok(sf)) = (app.cursor_position(), w.outer_position(), w.scale_factor()) else { return };
-    let _ = app.emit_to(DOCK, "dock-cursor", serde_json::json!({ "x": (c.x - p.x as f64) / sf, "y": (c.y - p.y as f64) / sf }));
+    // Both points in logical units before subtracting (see `cursor_logical` for why macOS needs the primary screen's factor).
+    let (x, y) = if cfg!(target_os = "macos") {
+        let Some((cx, cy)) = cursor_logical(app) else { return };
+        (cx - p.x as f64 / sf, cy - p.y as f64 / sf)
+    } else { ((c.x - p.x as f64) / sf, (c.y - p.y as f64) / sf) };
+    let _ = app.emit_to(DOCK, "dock-cursor", serde_json::json!({ "x": x, "y": y }));
 }
 /// The mouse was released. If the drop already ran, the dock has collapsed itself; otherwise put it away.
 pub(crate) fn end_drag_wheel(app: &AppHandle) {
@@ -241,6 +263,64 @@ fn set_drag_wheel(app: AppHandle, enabled: bool) {
     drag::ENABLED.store(enabled, Ordering::Relaxed);
     write_setting(&app, "dragWheel", serde_json::json!(enabled));
 }
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Triggers { drag_wheel: bool, drag_key: String, chord: String, has_fn: bool }
+
+fn stored<'a>(v: &'a serde_json::Value, key: &str, default: &'a str, valid: fn(&str) -> Option<u8>) -> &'a str {
+    v.get(key).and_then(|x| x.as_str()).filter(|s| valid(s).is_some()).unwrap_or(default)
+}
+/// The drag key and tap chord that summon the wheel (Settings > Wheel).
+#[tauri::command]
+fn get_wheel_triggers(app: AppHandle) -> Triggers {
+    let v = read_settings(&app);
+    Triggers { drag_wheel: get_drag_wheel(app.clone()), drag_key: stored(&v, "dragKey", "shift", triggers::drag_key).into(), chord: stored(&v, "chord", triggers::default_chord(), triggers::chord).into(), has_fn: cfg!(target_os = "macos") }
+}
+fn apply_triggers(app: &AppHandle) {
+    let t = get_wheel_triggers(app.clone());
+    drag::ENABLED.store(t.drag_wheel, Ordering::Relaxed);
+    drag::DRAG_KEY.store(triggers::drag_key(&t.drag_key).unwrap_or(triggers::SHIFT), Ordering::Relaxed);
+    drag::CHORD.store(triggers::chord(&t.chord).unwrap_or(0), Ordering::Relaxed);
+}
+#[tauri::command]
+fn set_wheel_triggers(app: AppHandle, drag_key: Option<String>, chord: Option<String>) -> Result<Triggers, String> {
+    if let Some(k) = drag_key { triggers::drag_key(&k).ok_or("That key can't be used here.")?; write_setting(&app, "dragKey", serde_json::json!(k)); }
+    if let Some(c) = chord { triggers::chord(&c).ok_or("Those keys can't be used here.")?; write_setting(&app, "chord", serde_json::json!(c)); }
+    apply_triggers(&app);
+    Ok(get_wheel_triggers(app))
+}
+
+/// The tap chord: opens the wheel on the selected files, or empty (drop or choose a file). Tapping again closes it.
+pub(crate) fn chord_wheel(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window(EDITOR) {
+        let ring = app.state::<EditorMode>().0.lock().unwrap().as_str() != "sheet";
+        if w.is_visible().unwrap_or(false) { if ring { let _ = w.hide(); } else { let _ = w.set_focus(); } return; }
+    }
+    if GRABBING.swap(true, Ordering::SeqCst) { return; }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let result = selection::selected_files();
+        GRABBING.store(false, Ordering::SeqCst);
+        match result {
+            selection::Selection::Files(f) => files::deliver(&app, f, Some("wheel".into())),
+            other => {
+                show_editor(&app, "empty");
+                let _ = app.emit_to(EDITOR, "wheel-empty", ());
+                if other == selection::Selection::NeedsPermission { ask_for_accessibility(&app); }
+            }
+        }
+    });
+}
+
+fn ask_for_accessibility(app: &AppHandle) {
+    #[cfg(target_os = "macos")]
+    if !ASKED_ACCESSIBILITY.swap(true, Ordering::SeqCst) { mac::request_accessibility(); }
+    let _ = app.emit("needs-permission", serde_json::json!({
+        "kind": "accessibility",
+        "message": "Allow Flick under Privacy & Security > Accessibility so it can see the files you selected.",
+    }));
+}
+
 #[tauri::command]
 fn set_start_hidden(app: AppHandle, hidden: bool) { write_setting(&app, "startHidden", serde_json::json!(hidden)); }
 
@@ -313,14 +393,7 @@ pub(crate) fn trigger_wheel(app: &AppHandle) {
             // Nothing selected: the shortcut does nothing at all (no empty wheel, no window).
             selection::Selection::Nothing => {}
             // No permission to read the selection: ask once for it, and say so in the app, but do not open an empty wheel.
-            selection::Selection::NeedsPermission => {
-                #[cfg(target_os = "macos")]
-                if !ASKED_ACCESSIBILITY.swap(true, Ordering::SeqCst) { mac::request_accessibility(); }
-                let _ = app.emit("needs-permission", serde_json::json!({
-                    "kind": "accessibility",
-                    "message": "Allow Flick under Privacy & Security > Accessibility so the shortcut can see the files you selected.",
-                }));
-            }
+            selection::Selection::NeedsPermission => ask_for_accessibility(&app),
         }
     });
 }
@@ -362,7 +435,7 @@ pub fn run() {
                 })
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![hide_launcher, open_route, debug_report, files::take_pending, files::open_files, files::read_file, editor_layout, hide_editor, files::save_next_to, dock_expand, set_dock_enabled, get_drag_wheel, set_drag_wheel, install_context_actions, get_shortcut, set_shortcut, get_background, set_hide_dock, set_start_hidden, open_permission_settings, open_support, haptics::haptic, latex::latex_compile, latex::latex_info, latex::latex_forget, updater::update_status, updater::update_check, updater::update_install])
+        .invoke_handler(tauri::generate_handler![hide_launcher, open_route, debug_report, files::take_pending, files::open_files, files::read_file, editor_layout, hide_editor, files::save_next_to, dock_expand, set_dock_enabled, get_drag_wheel, set_drag_wheel, get_wheel_triggers, set_wheel_triggers, install_context_actions, get_shortcut, set_shortcut, get_background, set_hide_dock, set_start_hidden, open_permission_settings, open_support, haptics::haptic, latex::latex_compile, latex::latex_info, latex::latex_forget, updater::update_status, updater::update_check, updater::update_install])
         .on_menu_event(|app, event| match event.id.as_ref() {
             "close-main" => { if let Some(w) = app.get_webview_window("main") { let _ = w.hide(); } }
             "quit-all" => app.exit(0),
@@ -424,7 +497,9 @@ pub fn run() {
             // The floating wheel/editor window, created hidden so the shortcut feels instant.
             let editor = WebviewWindowBuilder::new(app, EDITOR, WebviewUrl::App("editor/".into()))
                 .initialization_script(&host_script()).title("Flick").inner_size(460.0, 460.0).resizable(false).decorations(false).transparent(true)
-                .always_on_top(true).skip_taskbar(true).shadow(false).visible(false).build()?;
+                .always_on_top(true).visible_on_all_workspaces(true).skip_taskbar(true).shadow(false).visible(false)
+                // Tauri's own file-drop interception would swallow drops: the wheel is a web page and takes them itself.
+                .disable_drag_drop_handler().build()?;
             let ed = editor.clone(); let eh = app.handle().clone();
             editor.on_window_event(move |e| {
                 // A wheel dismisses itself when you click elsewhere; an open editor stays until you close it.
@@ -435,11 +510,11 @@ pub fn run() {
             if std::env::var("GIZMOBIT_NO_DOCK").is_err() {
                 let dock = WebviewWindowBuilder::new(app, DOCK, WebviewUrl::App("dock/".into()))
                     .initialization_script(&host_script()).title("Flick dock").inner_size(DOCK_TAB.0, DOCK_TAB.1).resizable(false).decorations(false).transparent(true)
-                    .always_on_top(true).skip_taskbar(true).focused(false).shadow(false).visible(false).build()?;
+                    .always_on_top(true).visible_on_all_workspaces(true).skip_taskbar(true).focused(false).shadow(false).visible(false).build()?;
                 let _ = dock.set_ignore_cursor_events(false);
             }
 
-            drag::ENABLED.store(get_drag_wheel(app.handle().clone()), Ordering::Relaxed);
+            apply_triggers(app.handle());
             if std::env::var("GIZMOBIT_NO_DRAGWHEEL").is_err() { drag::start(app.handle().clone()); }
 
             // Files from deep links (Finder actions) and from the command line this instance was started with.

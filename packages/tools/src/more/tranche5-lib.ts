@@ -6,7 +6,7 @@ export interface XNode { name: string; attrs: [string, string][]; children: (XNo
 const ENT: Record<string, string> = { lt: "<", gt: ">", amp: "&", quot: '"', apos: "'" };
 export const unescapeXml = (s: string) => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {
   if (e[0] === "#") { const cp = e[1]!.toLowerCase() === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10); try { return String.fromCodePoint(cp); } catch { return m; } }
-  return ENT[e] ?? m;
+  return Object.hasOwn(ENT, e) ? ENT[e]! : m;
 });
 export const escapeXml = (s: string, attr = false) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(attr ? /"/g : /(?!)/g, "&quot;");
 const NAME = /^[A-Za-z_][\w.\-]*(:[A-Za-z_][\w.\-]*)?$/;
@@ -33,7 +33,9 @@ export function parseXml(src: string): XNode {
       i = e + 1; continue;
     }
     // start tag
-    const m = /^<([^\s/>]+)((?:\s+[^\s=/>]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>/.exec(s.slice(i, i + 20000));
+    // Sticky on the whole string: icon paths and inline images can make one tag far longer than any fixed window.
+    const tag = /<([^\s/>]+)((?:\s+[^\s=/>]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>/y; tag.lastIndex = i;
+    const m = tag.exec(s);
     if (!m) throw new Error(`The tag on line ${lineAt(i)} is not valid XML: ${s.slice(i, i + 40).split("\n")[0]}`);
     const node: XNode = { name: m[1]!, attrs: [], children: [] };
     if (!NAME.test(node.name)) throw new Error(`"${node.name}" on line ${lineAt(i)} is not a valid element name.`);
@@ -62,8 +64,8 @@ export function xmlToValue(n: XNode, o: ToJsonOpts): unknown {
   for (const c of kids) {
     const v = xmlToValue(c, o);
     if (many.has(c.name)) (out[c.name] as unknown[]).push(v);
-    else if (c.name in out) { out[c.name] = [out[c.name], v]; many.add(c.name); }
-    else out[c.name] = v;
+    else if (Object.hasOwn(out, c.name)) { out[c.name] = [out[c.name], v]; many.add(c.name); }
+    else Object.defineProperty(out, c.name, { value: v, enumerable: true, writable: true, configurable: true }); // "constructor" and "__proto__" are ordinary tag names
   }
   if (txt) out["#text"] = typed(txt, o.typed);
   return out;
@@ -79,7 +81,7 @@ export function valueToXml(name: string, v: unknown, prefix: string, depth = 0, 
   const attrs: string[] = [], kids: string[] = []; let text = "";
   for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
     if (prefix && k.startsWith(prefix) && k.length > prefix.length && !Array.isArray(x) && (x === null || typeof x !== "object")) {
-      const an = k.slice(prefix.length); if (!isXmlName(an)) throw new Error(`"${an}" cannot be an attribute name.`); attrs.push(` ${an}="${escapeXml(String(x ?? ""), true)}"`);
+      const an = k.slice(prefix.length); if (!isXmlName(an) && !/^(xmlns(:[\w.\-]+)?|xml:(lang|space|id|base))$/.test(an)) throw new Error(`"${an}" cannot be an attribute name.`); attrs.push(` ${an}="${escapeXml(String(x ?? ""), true)}"`);
     } else if (k === "#text") text = escapeXml(String(x ?? ""));
     else kids.push(valueToXml(k, x, prefix, depth + 1, indent));
   }
@@ -90,7 +92,9 @@ export function valueToXml(name: string, v: unknown, prefix: string, depth = 0, 
 export function jsonToXml(src: string, rootName: string, prefix: string, declaration: boolean): string {
   let v: unknown; try { v = JSON.parse(src); } catch (e) { throw new Error(`That is not valid JSON: ${(e as Error).message}`); }
   const keys = v && typeof v === "object" && !Array.isArray(v) ? Object.keys(v) : [];
-  const single = keys.length === 1 && !keys[0]!.startsWith(prefix || "\u0000") && keys[0] !== "#text";
+  const only = keys.length === 1 ? (v as Record<string, unknown>)[keys[0]!] : undefined;
+  // A list under the only key would give several root elements, which is not XML.
+  const single = keys.length === 1 && !(prefix && keys[0]!.startsWith(prefix)) && keys[0] !== "#text" && !(Array.isArray(only) && only.length !== 1);
   const body = single ? valueToXml(keys[0]!, (v as Record<string, unknown>)[keys[0]!], prefix) : valueToXml(rootName || "root", Array.isArray(v) ? { item: v } : v, prefix);
   return (declaration ? '<?xml version="1.0" encoding="UTF-8"?>\n' : "") + body + "\n";
 }
@@ -124,7 +128,7 @@ function aggregate(rows: string[][], idx: number, fn: Agg): string {
   if (!nums.length) return "";
   if (fn === "sum") return fmtN(nums.reduce((a, b) => a + b, 0));
   if (fn === "avg") return fmtN(nums.reduce((a, b) => a + b, 0) / nums.length);
-  return fmtN(fn === "min" ? Math.min(...nums) : Math.max(...nums));
+  return fmtN(nums.reduce((a, b) => (fn === "min" ? Math.min(a, b) : Math.max(a, b)))); // no spread: it overflows on large columns
 }
 export interface GroupResult { header: string[]; rows: string[][]; groups: number; skippedNonNumeric: number }
 export function groupBy(header: string[], rows: string[][], by: string[], aggs: AggSpec[], pivot = ""): GroupResult {

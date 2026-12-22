@@ -28,7 +28,23 @@ export function guardBomb(entries: ZipEntry[]) {
   if (total > MAX_UNPACKED) throw new ToolError(`Unpacking would produce ${formatBytes(total)}, over the ${formatBytes(MAX_UNPACKED)} safety limit.`);
   if (packed > 0 && total / packed > MAX_RATIO && total > 50 * 1024 * 1024) throw new ToolError("This ZIP expands by a suspiciously large factor (possible zip bomb), so it was not opened.");
 }
-const cleanPath = (n: string) => n.split("/").filter((p) => p && p !== "." && p !== "..").join("/").replace(/[\\:*?"<>|\u0000-\u001f]/g, "_");
+/** Makes an entry name safe to write anywhere: no "..", no drive letters, no characters a file system refuses. */
+export const cleanPath = (n: string) => n.split(/[/\\]/).filter((p) => p && !/^[. ]+$/.test(p)).map((p) => (p === "__proto__" ? "_proto_" : p.replace(/[:*?"<>|\u0000-\u001f]/g, "_"))).join("/");
+
+/** True if any entry is password-protected. fflate would otherwise hand back the scrambled bytes as if they were the file. */
+export function isEncryptedZip(b: Uint8Array): boolean {
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  for (let end = b.length - 22; end >= 0 && end >= b.length - 65557; end--) {
+    if (v.getUint32(end, true) !== 0x06054b50) continue;
+    let at = v.getUint32(end + 16, true);
+    for (let i = v.getUint16(end + 10, true); i > 0 && at + 46 <= b.length && v.getUint32(at, true) === 0x02014b50; i--) {
+      if (v.getUint16(at + 8, true) & 1) return true;
+      at += 46 + v.getUint16(at + 28, true) + v.getUint16(at + 30, true) + v.getUint16(at + 32, true);
+    }
+    return false;
+  }
+  return false;
+}
 
 /** Matches names against lines: plain text is a substring, * and ? are wildcards. */
 export function matchSelector(name: string, selectors: string[]): boolean {
@@ -80,6 +96,7 @@ export const zipExtractor = defineTool({
     const chosen = entries.filter((e) => !e.dir && matchSelector(e.name, sel));
     if (!chosen.length) throw new ToolError(sel.length ? "No files in the ZIP match what you typed." : "This ZIP has no files in it.");
     guardBomb(chosen);
+    if (isEncryptedZip(f.bytes)) throw new ToolError("This ZIP is password-protected, which this tool cannot open.");
     const names = new Set(chosen.map((e) => e.name));
     let data: Record<string, Uint8Array>;
     try { data = unzipSync(f.bytes, { filter: (x) => names.has(x.name) }); }
@@ -264,7 +281,7 @@ export const hexViewer = defineTool({
     const text = f ? null : new TextEncoder().encode(getText(input));
     const total = f ? f.size : text!.length;
     if (!total) throw new ToolError("Add a file or some text first.");
-    const offset = Math.floor(optN(o, "offset")), length = Math.floor(optN(o, "length"));
+    const offset = Math.max(0, Math.floor(optN(o, "offset")) || 0), length = Math.min(65536, Math.max(1, Math.floor(optN(o, "length")) || 512));
     if (offset >= total) throw new ToolError(`That start is past the end. The data is ${total} bytes long.`);
     // Only the window on screen is read, so the file can be any size.
     const bytes = f ? await readRange(f, offset, offset + length) : text!;
@@ -350,7 +367,7 @@ export const calc = {
     return { units: Math.ceil(units - 1e-9), exact: units, revenue: Math.ceil(units - 1e-9) * price, contribution, contributionMargin: (contribution / price) * 100 };
   },
   revenue(start: number, growthPct: number, months: number) {
-    need(start >= 0, "Starting revenue cannot be negative."); need(months >= 1 && months <= 120, "Months must be between 1 and 120.");
+    need(start >= 0, "Starting revenue cannot be negative."); need(growthPct >= -100, "Revenue cannot fall by more than 100% in a month."); need(months >= 1 && months <= 120, "Months must be between 1 and 120.");
     const list: number[] = []; let v = start;
     for (let i = 0; i < months; i++) { list.push(v); v *= 1 + growthPct / 100; }
     return { list, total: list.reduce((a, b) => a + b, 0), last: list[list.length - 1] };
@@ -362,6 +379,7 @@ export const calc = {
   },
   salary(value: number, dir: string, hoursWeek: number, weeks: number) {
     need(value >= 0, "Enter an amount above zero."); need(hoursWeek > 0 && weeks > 0, "Hours and weeks must be above zero.");
+    need(hoursWeek <= 168 && weeks <= 53, "A week has 168 hours and a year has at most 53 weeks.");
     const hours = hoursWeek * weeks;
     return dir === "annual" ? { hourly: value / hours, annual: value, hours } : { hourly: value, annual: value * hours, hours };
   },
@@ -371,11 +389,13 @@ export const calc = {
     const annual = years > 0 && final > 0 ? (Math.pow(final / invested, 1 / years) - 1) * 100 : NaN;
     return { gain: final - invested, roi, annual };
   },
-  ratio(a: number, b: number, what: string) { need(b > 0, `${what} must be above zero.`); return a / b; },
+  ratio(a: number, b: number, what: string) { need(b > 0, `${what} must be above zero.`); need(a >= 0, "The numbers cannot be negative."); return a / b; },
   freelance(income: number, expenses: number, hoursWeek: number, weeksOff: number, taxPct: number, billablePct: number, profitPct: number) {
     need(hoursWeek > 0 && billablePct > 0 && billablePct <= 100, "Hours and billable share must make sense (billable 1 to 100%).");
     need(weeksOff >= 0 && weeksOff < 52, "Weeks off must be between 0 and 51."); need(taxPct >= 0 && taxPct < 100, "Tax must be between 0 and 99%.");
-    const net = income, gross = (net + expenses) / (1 - taxPct / 100) * (1 + profitPct / 100);
+    need(income >= 0 && expenses >= 0 && profitPct >= 0, "Income, costs and buffer cannot be negative.");
+    // Business costs come out before tax, so only the take-home income is grossed up.
+    const gross = (income / (1 - taxPct / 100) + expenses) * (1 + profitPct / 100);
     const hours = hoursWeek * (52 - weeksOff) * (billablePct / 100);
     return { rate: gross / hours, gross, hours };
   },
@@ -396,7 +416,7 @@ export const calculatorTools: ToolDefinition[] = [
     (n) => { const r = calc.breakEven(n("fixed"), n("price"), n("variable")); return { text: `Break-even units  ${r.units}\nBreak-even revenue  ${money(r.revenue)}\nProfit per unit  ${money(r.contribution)} (${pct(r.contributionMargin)} of price)`, meta: { units: r.units } }; }),
   calcTool("revenue-calculator", "Revenue Calculator", "Project revenue month by month with steady monthly growth.", ["revenue", "projection", "growth", "forecast", "monthly"],
     [num("start", "Revenue this month", 10000, 0), num("growth", "Monthly growth (%)", 5), num("months", "Months to project", 12, 1, 1)],
-    (n) => { const m = Math.floor(n("months")), r = calc.revenue(n("start"), n("growth"), m); return { text: `Now  ${money(r.list[0] ?? 0)}\n${r.list.map((v, i) => `Month ${String(i + 1).padStart(2)}  ${money(v).padStart(14)}`).join("\n")}\n\nTotal over ${m} months  ${money(r.total)}\nFinal month  ${money(r.last ?? 0)}`, meta: { total: money(r.total) } }; }),
+    (n) => { const m = Math.floor(n("months")), r = calc.revenue(n("start"), n("growth"), m); return { text: `Month 1 is this month.\n${r.list.map((v, i) => `Month ${String(i + 1).padStart(2)}  ${money(v).padStart(14)}`).join("\n")}\n\nTotal over ${m} months  ${money(r.total)}\nFinal month  ${money(r.last ?? 0)}`, meta: { total: money(r.total) } }; }),
   calcTool("commission-calculator", "Commission Calculator", "Calculate sales commission, with an optional bonus above a target.", ["commission", "sales", "bonus", "earnings", "rate"],
     [num("sales", "Sales made", 50000, 0), num("rate", "Commission rate (%)", 5, 0, 0.1), num("base", "Base pay (optional)", 0, 0), num("target", "Bonus above sales of (0 for none)", 0, 0), num("bonusRate", "Rate above target (%)", 8, 0, 0.1)],
     (n) => { const r = calc.commission(n("sales"), n("rate"), n("base"), n("target"), n("bonusRate")); return { text: `Commission  ${money(r.basic)}${r.bonus ? `\nBonus above target  ${money(r.bonus)}` : ""}\nTotal commission  ${money(r.commission)}\nTotal with base pay  ${money(r.total)}`, meta: { commission: money(r.commission) } }; }),

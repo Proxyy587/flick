@@ -59,16 +59,17 @@ export function indianFormat(raw: string): { grouped: string; short: string } | 
   if (!m) return null;
   const [, sign, int, frac = ""] = m;
   const grouped = `${sign}${indianGroup(int!.replace(/^0+(?=\d)/, ""))}${frac}`;
-  const n = Number(int);
+  const n = Number(int! + frac);
   const unit = (v: number, name: string) => `${sign}${(Math.round(v * 100) / 100).toString()} ${name}`;
-  const short = n >= 1e7 ? unit(n / 1e7, "crore") : n >= 1e5 ? unit(n / 1e5, "lakh") : n >= 1e3 ? unit(n / 1e3, "thousand") : `${sign}${n}`;
+  // Round first, so 99,99,999 reads as 1 crore and not "100 lakh".
+  const short = n >= 99_99_500 ? unit(n / 1e7, "crore") : n >= 99_995 ? unit(n / 1e5, "lakh") : n >= 1e3 ? unit(n / 1e3, "thousand") : `${sign}${n}`;
   return { grouped, short };
 }
 
 // ---- Words ----
 const STOP = new Set("a an and are as at be but by for from has have he her his i if in into is it its me my no not of on or our she so that the their them they this to us was we were what when which who will with you your".split(" "));
 export function wordFrequency(text: string, opts: { top: number; minLength: number; skipCommon: boolean; ignoreCase: boolean }) {
-  const words = (text.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) ?? []).map((w) => w.replace(/['’-]+$/, ""));
+  const words = (text.match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}'’-]*/gu) ?? []).map((w) => w.replace(/['’-]+$/, ""));
   const counts = new Map<string, number>();
   let total = 0;
   for (const w0 of words) {
@@ -80,7 +81,9 @@ export function wordFrequency(text: string, opts: { top: number; minLength: numb
   return { rows: rows.map(([word, count]) => ({ word, count, pct: total ? (count / total) * 100 : 0 })), total, unique: counts.size };
 }
 export function isPalindrome(s: string, ignoreCase: boolean, alnumOnly: boolean): boolean {
-  let c = Array.from(s);
+  let c: string[];
+  // Compare whole written letters, so accents and vowel signs stay with their letter.
+  c = [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(s.normalize("NFC"))].map((x) => x.segment);
   if (alnumOnly) c = c.filter((ch) => /[\p{L}\p{N}]/u.test(ch));
   if (ignoreCase) c = c.map((ch) => ch.toLowerCase());
   return c.length > 0 && c.join("") === [...c].reverse().join("");
@@ -94,7 +97,8 @@ export function parseDate(raw: string, order: DateOrder): Date | null {
   let y: number, mo: number, d: number;
   const [a, b, c] = [Number(m[1]), Number(m[2]), Number(m[3])];
   if (m[1]!.length === 4) [y, mo, d] = [a, b, c]; else if (order === "mdy") [mo, d, y] = [a, b, c]; else if (order === "ymd") [y, mo, d] = [a, b, c]; else [d, mo, y] = [a, b, c];
-  if (y < 100) y += 2000;
+  // A two-digit year more than ten years ahead means last century (birth years).
+  if (y < 100 && m[1]!.length !== 4 && (order === "ymd" ? m[1]! : m[3]!).length <= 2) y += y <= (new Date().getUTCFullYear() % 100) + 10 ? 2000 : 1900;
   const dt = new Date(Date.UTC(y, mo - 1, d));
   return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d ? dt : null;
 }
@@ -126,11 +130,13 @@ export function linesToList(text: string, delim: string, quote: Quote, trim: boo
   const q = quote === "double" ? '"' : quote === "single" ? "'" : quote === "backtick" ? "`" : "";
   let ls = text.split(/\r?\n/).map((l) => (trim ? l.trim() : l)).filter((l) => l !== "");
   if (dedupe) ls = [...new Set(ls)];
-  const body = ls.map((l) => q + (q ? l.split(q).join("\\" + q) : l) + q).join(delim);
+  // A ( ) list is for SQL, which doubles a single quote ('O''Brien'). Code escapes with a backslash.
+  const sep = delim === "\\t" ? "\t" : delim === "\\n" ? "\n" : delim;
+  const body = ls.map((l) => q + (q ? l.split(q).join(q === "'" && wrap === "()" ? "''" : "\\" + q) : l) + q).join(sep);
   return wrap === "none" ? body : wrap[0] + body + wrap[1];
 }
 export function listToLines(text: string, delim: string, trim: boolean): string {
-  const d = delim === "\\t" ? "\t" : delim;
+  const d = delim === "\\t" ? "\t" : trim && delim.trim() ? delim.trim() : delim;
   const strip = (s: string) => s.replace(/^[\[({]\s*|\s*[\])}]$/g, "");
-  return strip(text.trim()).split(d || ",").map((s) => { let x = trim ? s.trim() : s; x = x.replace(/^(["'`])(.*)\1$/s, "$2"); return x; }).filter((s) => s !== "").join("\n");
+  return strip(text.trim()).split(d || ",").map((s) => { let x = trim ? s.trim() : s; x = x.replace(/^(["'`])(.*)\1$/s, (_, q: string, body: string) => (q === "'" ? body.replace(/''/g, "'") : body)); return x; }).filter((s) => s !== "").join("\n");
 }

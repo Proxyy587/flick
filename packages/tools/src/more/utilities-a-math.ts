@@ -30,7 +30,10 @@ function tokenize(src: string): Tok[] {
     if (/\s/.test(c)) { i++; continue; }
     const rest = s.slice(i);
     const num = /^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i.exec(rest);
-    if (num) { out.push({ t: "n", v: Number(num[0]) }); i += num[0].length; continue; }
+    if (num) {
+      if (out[out.length - 1]?.t === "n") throw new ToolError("Two numbers are next to each other. Add an operator, and write big numbers without spaces or commas.");
+      out.push({ t: "n", v: Number(num[0]) }); i += num[0].length; continue;
+    }
     const id = /^[a-z_][a-z0-9_]*/i.exec(rest);
     if (id) { out.push({ t: "i", v: id[0].toLowerCase() }); i += id[0].length; continue; }
     if ("+-*/^%!(),".includes(c)) { out.push({ t: "o", v: c }); i++; continue; }
@@ -262,11 +265,13 @@ export function prevPrime(n: bigint): bigint | null {
   return null;
 }
 export function factorize(n: bigint): { factors: Map<bigint, number>; unsplit?: bigint } {
+  // Each step costs more on longer numbers, so allow fewer of them or a hard one freezes the page.
+  const bits = n.toString(2).length;
   const factors = new Map<bigint, number>();
   const add = (p: bigint) => factors.set(p, (factors.get(p) ?? 0) + 1);
   let m = n;
   for (let d = 2n; d < 10000n && d * d <= m; d += d === 2n ? 1n : 2n) while (m % d === 0n) { add(d); m /= d; }
-  let budget = 3_000_000;
+  let budget = bits <= 128 ? 3_000_000 : bits <= 320 ? 300_000 : 30_000;
   let unsplit: bigint | undefined;
   const rho = (v: bigint): bigint | null => {
     for (let c = 1n; c < 20n; c++) {
@@ -495,11 +500,11 @@ const dim = (y: number, m0: number) => new Date(Date.UTC(y, m0 + 1, 0)).getUTCDa
 export const isoDate = (d: Date) => d.toISOString().slice(0, 10);
 export function ageBetween(birth: Date, asOf: Date) {
   if (asOf < birth) throw new ToolError("The birth date is after the \"as of\" date.");
-  let y = asOf.getUTCFullYear() - birth.getUTCFullYear();
-  let m = asOf.getUTCMonth() - birth.getUTCMonth();
-  let d = asOf.getUTCDate() - birth.getUTCDate();
-  if (d < 0) { m--; const pm = asOf.getUTCMonth() - 1; d += pm < 0 ? dim(asOf.getUTCFullYear() - 1, 11) : dim(asOf.getUTCFullYear(), pm); }
-  if (m < 0) { y--; m += 12; }
+  // Count whole months from the birth date (clamped to short months), then the days left over.
+  const after = (n: number) => { const t = birth.getUTCMonth() + n, yr = birth.getUTCFullYear() + Math.floor(t / 12), mo = t % 12; return Date.UTC(yr, mo, Math.min(birth.getUTCDate(), dim(yr, mo))); };
+  let months = (asOf.getUTCFullYear() - birth.getUTCFullYear()) * 12 + asOf.getUTCMonth() - birth.getUTCMonth();
+  if (after(months) > asOf.getTime()) months--;
+  const y = Math.floor(months / 12), m = months % 12, d = Math.round((asOf.getTime() - after(months)) / 86400000);
   const totalDays = Math.round((asOf.getTime() - birth.getTime()) / 86400000);
   let ny = asOf.getUTCFullYear();
   const nb = (yr: number) => new Date(Date.UTC(yr, birth.getUTCMonth(), Math.min(birth.getUTCDate(), dim(yr, birth.getUTCMonth()))));

@@ -6,7 +6,7 @@ use core_graphics::event::{CGEvent, CGEventFlags, CGEventTapLocation};
 use core_graphics::event_source::{CGEventSource, CGEventSourceStateID};
 use objc2::{rc::Retained, runtime::ProtocolObject};
 use objc2_app_kit::{NSHapticFeedbackManager, NSHapticFeedbackPattern, NSHapticFeedbackPerformanceTime, NSHapticFeedbackPerformer, NSPasteboardWriting, NSEvent, NSEventModifierFlags, NSPasteboard, NSPasteboardItem, NSWorkspace};
-use objc2_foundation::{NSArray, NSData, NSString};
+use objc2_foundation::{NSArray, NSData, NSString, NSURL};
 use std::{path::PathBuf, process::Command, time::{Duration, Instant}};
 
 #[link(name = "ApplicationServices", kind = "framework")]
@@ -49,7 +49,27 @@ fn modifiers_down() -> bool {
     let f = NSEvent::modifierFlags_class();
     f.intersects(NSEventModifierFlags::Command | NSEventModifierFlags::Shift | NSEventModifierFlags::Option | NSEventModifierFlags::Control)
 }
-pub fn shift_down() -> bool { NSEvent::modifierFlags_class().contains(NSEventModifierFlags::Shift) }
+#[link(name = "CoreGraphics", kind = "framework")]
+extern "C" {
+    fn CGEventSourceFlagsState(state: i32) -> u64;
+    fn CGEventSourceSecondsSinceLastEventType(state: i32, event_type: u32) -> f64;
+}
+/// The login session's state, so it is right even while another app is in front. Needs no permission.
+const SESSION: i32 = 0;
+
+/// Modifier keys held right now, as the bits in `triggers.rs`.
+pub fn modifiers() -> u8 {
+    use crate::triggers::*;
+    let f = unsafe { CGEventSourceFlagsState(SESSION) };
+    [(0x2_0000, SHIFT), (0x4_0000, CONTROL), (0x8_0000, OPTION), (0x10_0000, COMMAND), (0x80_0000, FUNCTION)]
+        .iter().filter(|(mask, _)| f & mask != 0).fold(0, |acc, (_, bit)| acc | bit)
+}
+/// Time since the last key press, click or scroll anywhere. Only the age is read, never which key.
+pub fn since_input() -> Duration {
+    const KEY_DOWN: u32 = 10; const LEFT_DOWN: u32 = 1; const RIGHT_DOWN: u32 = 3; const SCROLL: u32 = 22; const OTHER_DOWN: u32 = 25;
+    let s = [KEY_DOWN, LEFT_DOWN, RIGHT_DOWN, SCROLL, OTHER_DOWN].iter().map(|&t| unsafe { CGEventSourceSecondsSinceLastEventType(SESSION, t) }).fold(f64::MAX, f64::min);
+    Duration::from_secs_f64(s.clamp(0.0, 3600.0))
+}
 pub fn left_mouse_down() -> bool { NSEvent::pressedMouseButtons() & 1 == 1 }
 
 fn type_str(t: &str) -> Retained<NSString> { NSString::from_str(t) }
@@ -60,9 +80,18 @@ fn pasteboard_files(pb: &NSPasteboard) -> Vec<PathBuf> {
     let t = type_str(FILE_URL);
     let raw: Vec<PathBuf> = items.iter().filter_map(|it| {
         let data = unsafe { it.dataForType(&t) }?;
-        file_url_to_path(&String::from_utf8_lossy(data.to_vec().as_slice()))
+        resolve_file_url(&String::from_utf8_lossy(data.to_vec().as_slice()))
     }).collect();
     keep_files(raw)
+}
+
+/// Finder often puts a *file reference* URL (`file:///.file/id=...`) on the pasteboard, which has no name or extension.
+/// Ask Foundation for the real path, so the wheel knows what is being dragged.
+fn resolve_file_url(url: &str) -> Option<PathBuf> {
+    let text = url.trim().trim_matches('\0');
+    if !text.starts_with("file:") { return None; }
+    let real = NSURL::URLWithString(&NSString::from_str(text)).and_then(|u| u.filePathURL()).and_then(|u| u.path());
+    real.map(|p| PathBuf::from(p.to_string())).or_else(|| file_url_to_path(text))
 }
 
 type Snapshot = Vec<Vec<(String, Vec<u8>)>>;
@@ -148,6 +177,14 @@ pub fn drag_change_count() -> isize { unsafe { NSPasteboard::pasteboardWithName(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test] fn a_finder_file_reference_url_resolves_to_the_real_name() {
+        let f = std::env::temp_dir().join(format!("gb ref {}.png", std::process::id())); std::fs::write(&f, "x").unwrap();
+        let url = NSURL::fileURLWithPath(&NSString::from_str(&f.to_string_lossy()));
+        let reference = url.fileReferenceURL().and_then(|u| u.absoluteString()).expect("a reference URL").to_string();
+        assert!(reference.contains("/.file/id="), "{reference}");
+        assert_eq!(resolve_file_url(&reference).unwrap().file_name(), f.file_name());
+        std::fs::remove_file(f).unwrap();
+    }
     /// Uses a private named pasteboard, so the user's clipboard is never touched and no permission is needed.
     #[test] fn pasteboard_roundtrip_and_file_urls() {
         let f = std::env::temp_dir().join(format!("gb pb {}.txt", std::process::id())); std::fs::write(&f, "x").unwrap();

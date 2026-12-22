@@ -51,8 +51,8 @@ export function refineAlpha(a: Uint8ClampedArray, w: number, h: number, r: Refin
 /** Grow (max filter) or shrink (min filter) by `radius` pixels, separable. */
 function morph(a: Uint8ClampedArray, w: number, h: number, radius: number, grow: boolean): Uint8ClampedArray {
   const tmp = new Uint8ClampedArray(a.length), out = new Uint8ClampedArray(a.length), pick = grow ? Math.max : Math.min;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = grow ? 0 : 255; for (let k = -radius; k <= radius; k++) { const xx = x + k; if (xx >= 0 && xx < w) v = pick(v, a[y * w + xx]!); else if (!grow) v = 0; } tmp[y * w + x] = v; }
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = grow ? 0 : 255; for (let k = -radius; k <= radius; k++) { const yy = y + k; if (yy >= 0 && yy < h) v = pick(v, tmp[yy * w + x]!); else if (!grow) v = 0; } out[y * w + x] = v; }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = grow ? 0 : 255; for (let k = -radius; k <= radius; k++) { const xx = x + k; if (xx >= 0 && xx < w) v = pick(v, a[y * w + xx]!);} tmp[y * w + x] = v; }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = grow ? 0 : 255; for (let k = -radius; k <= radius; k++) { const yy = y + k; if (yy >= 0 && yy < h) v = pick(v, tmp[yy * w + x]!); } out[y * w + x] = v; }
   return out;
 }
 

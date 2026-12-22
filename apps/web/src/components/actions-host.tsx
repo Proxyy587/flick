@@ -7,6 +7,7 @@ import { formatBytes } from "@/lib/format";
 import { kindFromDetected, kindFromMime, kindIcon, outputHint, customWheelFor, wheelFor, type Kind, type QuickAction, type WheelSpec } from "@/lib/actions";
 import { FILES_EVENT, readFiles, stashDropped } from "@/lib/files";
 import { getTool } from "@/lib/catalog";
+import { fitsWheel, toolMove, TOOL_MOVE } from "@/lib/wheel-moves";
 import { desktop } from "@/lib/platform";
 import { wheelLookStore, wheelSize } from "@/lib/store";
 import { errMsg, readHostFile, takePending } from "@/lib/desktop";
@@ -33,7 +34,10 @@ export function ActionsHost({ children }: { children: ReactNode }) {
       if (!files.length) { setNote("That file couldn’t be read."); return null; }
       const d = detectFile(files[0]!.name, files[0]!.type, files[0]!.bytes);
       const s: Session = { at, files, kind: files.length > 1 && files.some((f) => detectFile(f.name, f.type, f.bytes).kind !== d.kind) ? "other" : kindFromDetected(d.kind) };
-      const direct = actionId && actionId !== "wheel" ? wheelFor(s.kind, s.files.length).actions.flatMap((a) => [a, ...(a.menu ?? [])]).find((a) => a.id === actionId) : undefined;
+      const listed = actionId && actionId !== "wheel" ? [...customWheelFor(s.kind, s.files.length).actions, ...wheelFor(s.kind, s.files.length).actions].flatMap((a) => [a, ...(a.menu ?? [])]).find((a) => a.id === actionId) : undefined;
+      // A tool the user added: honour it even if this window has not caught up with the setting yet.
+      const own = actionId?.startsWith(TOOL_MOVE) ? actionId.slice(TOOL_MOVE.length) : "", t = own ? getTool(own) : undefined;
+      const direct = listed ?? (t && fitsWheel(t, s.kind, s.files.length) ? toolMove(own, s.kind) : undefined);
       if (direct && direct.mode !== "menu") { setSession(null); setSheet({ action: direct, files }); return s; }   // e.g. a Finder "Compress" entry goes straight to the editor
       setSession(s); setActive(-1); return s;
     } finally { setBusy(false); }
@@ -109,8 +113,8 @@ export function ActionsHost({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!inEditor) return;
     const t = desktop(); if (!t) return;
-    const mode = sheet ? "sheet" : session || empty ? "wheel" : null;
-    if (mode && mode !== prevMode.current) { void t.core.invoke("editor_layout", { mode }); void t.core.invoke("debug_report", { msg: `editor ${mode}: ${sheet ? sheet.action.id : `${session!.kind} wheel with ${spec?.actions.length ?? 0} moves, ${session!.files.length} file(s)`}` }); }
+    const mode = sheet ? "sheet" : session ? "wheel" : empty ? "empty" : null;   // "empty" does not close on focus loss, so a file can be dragged onto it
+    if (mode && mode !== prevMode.current) { void t.core.invoke("editor_layout", { mode }); void t.core.invoke("debug_report", { msg: `editor ${mode}: ${sheet ? sheet.action.id : !session ? "empty wheel" : `${session.kind} wheel with ${spec?.actions.length ?? 0} moves, ${session!.files.length} file(s)`}` }); }
     if (!mode && prevMode.current) { void t.core.invoke("hide_editor"); void t.core.invoke("debug_report", { msg: "editor closed" }); }
     prevMode.current = mode;
   }, [inEditor, sheet, session, empty, spec]);

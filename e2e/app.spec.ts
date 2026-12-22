@@ -37,7 +37,7 @@ test("home search opens a tool and the JSON formatter works live", async ({ page
   await page.getByLabel("Input text").fill('{"b":1,"a":[1,2]}');
   await expect(page.locator(".result pre")).toContainText('"a": [');
   await page.getByLabel("Input text").fill("{oops");
-  await expect(page.locator(".notice.err")).toContainText("Not valid JSON");
+  await expect(page.locator(".notice.err")).toContainText("That is not valid JSON");
 });
 
 test("⌘K palette finds and opens a tool by keyboard", async ({ page }) => {
@@ -351,7 +351,7 @@ test.describe("workflows", () => {
     await page.getByRole("button", { name: /JSON to tidy YAML/ }).click();
     await page.getByLabel("Workflow input text").fill("{broken");
     await page.getByRole("button", { name: "Run workflow" }).click();
-    await expect(page.locator(".notice.err")).toContainText("Step 1 (JSON Formatter): Not valid JSON");
+    await expect(page.locator(".notice.err")).toContainText("Step 1 (JSON Formatter): That is not valid JSON");
     await expect(page.locator(".step[data-state='skipped']")).toHaveCount(1);
   });
 

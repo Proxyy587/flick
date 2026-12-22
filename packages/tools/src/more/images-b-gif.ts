@@ -91,12 +91,14 @@ export function encodeGif(frames: GifFrame[], o: { loop?: number } = {}): Uint8A
   if (w > 65535 || h > 65535) throw new ToolError("GIFs can be at most 65535 pixels wide or tall.");
   const out: number[] = [...[..."GIF89a"].map((c) => c.charCodeAt(0)), w & 255, w >> 8, h & 255, h >> 8, 0x70, 0, 0];
   out.push(0x21, 0xff, 11, ...[..."NETSCAPE2.0"].map((c) => c.charCodeAt(0)), 3, 1, (o.loop ?? 0) & 255, ((o.loop ?? 0) >> 8) & 255, 0);
+  // if any frame has see-through areas, clear the canvas between frames so the previous one does not show through
+  const seeThrough = frames.some((f) => { const d = f.bitmap.data; for (let i = 3; i < d.length; i += 4) if (d[i]! < 128) return true; return false; });
   for (const f of frames) {
     if (f.bitmap.w !== w || f.bitmap.h !== h) throw new ToolError("All frames must be the same size.");
     const q = quantize(f.bitmap.data, 256), colors = q.palette.length / 3;
     let bits = 1; while (1 << bits < colors) bits++;
     const delay = Math.max(2, Math.round(f.delayMs / 10)), tr = q.transparentIndex >= 0;
-    out.push(0x21, 0xf9, 4, (tr ? 2 << 2 : 1 << 2) | (tr ? 1 : 0), delay & 255, delay >> 8, tr ? q.transparentIndex : 0, 0);
+    out.push(0x21, 0xf9, 4, (seeThrough ? 2 << 2 : 1 << 2) | (tr ? 1 : 0), delay & 255, delay >> 8, tr ? q.transparentIndex : 0, 0);
     out.push(0x2c, 0, 0, 0, 0, w & 255, w >> 8, h & 255, h >> 8, 0x80 | (bits - 1));
     for (let i = 0; i < (1 << bits) * 3; i++) out.push(q.palette[i] ?? 0);
     const minCode = Math.max(2, bits), data = lzwEncode(q.indices, minCode);
@@ -130,6 +132,8 @@ export function lzwDecode(data: Uint8Array, minCode: number, total: number): Uin
   return out;
 }
 
+/** All frames of one GIF, unpacked, may use about 1 GB of memory. */
+export const MAX_GIF_PIXELS = 250_000_000;
 export interface DecodedGif { width: number; height: number; frames: GifFrame[] }
 /** Full-canvas RGBA frames with disposal and transparency applied. */
 export function decodeGif(b: Uint8Array, maxFrames = 2000): DecodedGif {
@@ -162,6 +166,8 @@ export function decodeGif(b: Uint8Array, maxFrames = 2000): DecodedGif {
     while (p < b.length && b[p] !== 0) { parts.push(b.subarray(p + 1, p + 1 + b[p]!)); len += b[p]!; p += b[p]! + 1; }
     p++;
     const data = new Uint8Array(len); let o = 0; for (const x of parts) { data.set(x, o); o += x.length; }
+    if (fw * fh > MAXPX) throw bad();
+    if ((frames.length + 1) * W * H > MAX_GIF_PIXELS) throw new ToolError("This GIF is too large to unpack: its frames add up to more than 250 megapixels.");
     const idx = lzwDecode(data, minCode, fw * fh);
     // dispose of the previous frame first
     if (prevRect && prevDisposal === 2) for (let y = prevRect[1]; y < Math.min(H, prevRect[1] + prevRect[3]); y++) for (let x = prevRect[0]; x < Math.min(W, prevRect[0] + prevRect[2]); x++) canvas.data.fill(0, (y * W + x) * 4, (y * W + x) * 4 + 4);

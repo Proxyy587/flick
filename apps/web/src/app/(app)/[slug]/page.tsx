@@ -8,6 +8,7 @@ import { JsonLd } from "@/components/seo-json-ld";
 import { CATEGORY_META, getTool } from "@/lib/catalog";
 import { appLd, breadcrumbLd, faqLd, howToLd } from "@/lib/seo/jsonld";
 import { HUBS, LANDINGS } from "@/lib/seo/landings";
+import { STUDIO_IDS } from "@/lib/seo/pages";
 import { pageMetadata } from "@/lib/seo/meta";
 import { categoryPath, landingPath } from "@/lib/seo/site";
 
@@ -40,6 +41,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   const t = getTool(l.tool);
   if (!t) notFound();
   return (<>
+    {STUDIO_IDS.has(t.id) && <noscript><h1 className="page-title">{l.h1}</h1></noscript>}
     <StudioFor id={t.id} preset={l.preset} heading={l.h1} blurb={l.desc}><ToolView key={l.slug} id={t.id} preset={l.preset} heading={l.h1} blurb={l.desc} /></StudioFor>
     <SeoBlock copy={l} subject={l.h1} />
     <JsonLd data={[breadcrumbLd([["Home", "/"], [CATEGORY_META[t.category].name, categoryPath(t.category)], [l.h1, path]]), appLd(l.h1, l.desc, path, "UtilitiesApplication"), howToLd(`How to use: ${l.h1}`, l.steps), faqLd(l.faq)]} />

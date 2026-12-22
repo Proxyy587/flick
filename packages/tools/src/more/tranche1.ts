@@ -37,7 +37,7 @@ export const subtitleResync = defineTool({
   accepts: { text: true, mime: ["text/", "application/x-subrip"], min: 1, max: 1 }, processing: "local",
   options: [
     { kind: "number", key: "seconds", label: "Shift by seconds (negative = earlier)", default: 2, min: -3600, max: 3600, step: 0.1 },
-    { kind: "number", key: "factor", label: "Stretch factor (1 = none, 1.0427 = 23.976 to 25 fps)", default: 1, min: 0.5, max: 2, step: 0.0001 },
+    { kind: "number", key: "factor", label: "Stretch factor (1 = none; 0.95904 for 23.976 to 25 fps, 1.04271 for 25 to 23.976)", default: 1, min: 0.5, max: 2, step: 0.00001 },
   ],
   example: { text: SRT_EXAMPLE, options: { seconds: 2.5 } },
   async run(input, o) {
@@ -120,7 +120,7 @@ export const robotsGenerator = defineTool({
     { kind: "textarea", key: "allow", label: "Paths to allow inside a blocked path (one per line)", default: "" },
     { kind: "textarea", key: "sitemaps", label: "Sitemap addresses (one per line)", default: "https://useflick.site/sitemap.xml" },
     { kind: "number", key: "crawlDelay", label: "Crawl delay in seconds (0 = none)", default: 0, min: 0, max: 600, step: 1 },
-    BOOL("blockAi", `Block AI training crawlers (${AI_CRAWLERS.slice(0, 3).join(", ")} and ${AI_CRAWLERS.length - 3} more)`, false),
+    BOOL("blockAi", `Block AI crawlers (${AI_CRAWLERS.slice(0, 3).join(", ")} and ${AI_CRAWLERS.length - 3} more)`, false),
   ],
   example: { options: {} },
   async run(_i, o) {

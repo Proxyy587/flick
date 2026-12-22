@@ -1,11 +1,7 @@
-import type { Category, ToolDefinition } from "@flick/core";
+import type { ToolDefinition } from "@flick/core";
 import type { PageCopy } from "./types";
 
 /** Copy for tools that have no hand-written page. Built only from what the tool definition really says, so it can never promise more than the tool does. */
-const WHAT: Record<Category, string> = {
-  images: "pictures", pdf: "PDF files", media: "audio and video", developer: "code and developer data", data: "CSV and JSON data", text: "text",
-  design: "colours, CSS and design assets", utilities: "numbers, dates and everyday calculations", business: "business figures and documents", social: "social posts and images", security: "secrets, keys and private data", files: "files",
-};
 const MIME_LABEL = (m: string) => (m === "*/*" ? "any file" : m.endsWith("/") ? `${m.slice(0, -1)} files` : m.split("/")[1]!.replace(/^x-/, "").toUpperCase() + " files");
 const cut = (s: string, n: number) => (s.length <= n ? s : s.slice(0, n - 1).replace(/[\s,;:.-]+\S*$/, "") + ".");
 const first = <T,>(xs: T[], ok: (x: T) => boolean) => xs.find(ok) ?? xs[xs.length - 1]!;
@@ -26,9 +22,9 @@ export function autoToolSeo(t: ToolDefinition, siblings: ToolDefinition[]): Page
   const i = siblings.findIndex((s) => s.id === t.id), rel = [...siblings.slice(i + 1), ...siblings.slice(0, Math.max(0, i))].slice(0, 4).map((s) => s.id);
   const steps = [
     files ? "Drop your file onto the tool, or choose it from your device." : "Type or paste your input into the box.",
-    ...(opts.length ? [`Set the options you need: ${opts.join(", ")}.`] : []),
+    ...(opts.length ? [`Set the options you need: ${opts.join(", ")}.`] : ["There are no settings to choose."]),
     "Run the tool and read the result.",
-    "Copy the result or download it.",
+    "Download the result, or copy it if it is text.",
   ];
   const faq: [string, string][] = [
     [`Is my ${files ? "file" : "input"} uploaded anywhere?`, `No. ${name} runs in your browser or the desktop app, so your ${files ? "files" : "text"} stay on your device.`],
@@ -36,12 +32,12 @@ export function autoToolSeo(t: ToolDefinition, siblings: ToolDefinition[]): Page
     [`What can I use with ${name}?`, `It works with ${accepts(t)}.`],
     t.needsBrowser
       ? ["Which browsers does it need?", "It uses graphics, audio or video features built into modern browsers, so use a recent Chrome, Edge, Firefox or Safari, or the desktop app."]
-      : files ? ["Is there a file size limit?", "There is no fixed limit, but very large files depend on how much memory your device has."] : ["Is there a size limit?", "Text input is limited to 5 MB per run, far more than most jobs need."],
+      : files ? ["Is there a file size limit?", "There is no fixed limit, but very large files depend on how much memory your device has."] : ["Is there a size limit?", "There is no fixed limit for typed or pasted text, but very large inputs depend on your device's memory."],
   ];
   return {
     keyword: lower, more: [...new Set([...t.keywords, `${lower} online`, `free ${lower}`])].slice(0, 6),
-    title, desc: cut(d, 155), h1: `${lower} online`,
-    intro: `${desc} It works on ${WHAT[t.category]} and runs on your device, so nothing is sent to a server. Choose your options, run it, and copy or download the result.`,
+    title, desc: cut(d, 155), h1: `${name} online`,
+    intro: `${desc} ${name} runs on your device, so nothing is sent to a server. ${opts.length ? "Choose your options, run it" : "Run it"}, then download or copy the result.`,
     steps: steps.slice(0, 5), faq, related: rel,
   };
 }

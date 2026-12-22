@@ -9,6 +9,7 @@ import { motionAllowed } from "./pixel";
 import { getTool } from "@/lib/catalog";
 import { downloadOutput, downloadZip } from "@/lib/files";
 import { isCancel, runTool, type Run } from "@/lib/runner";
+import { runEach } from "@/lib/run-each";
 import { RAN_EVENT } from "@/lib/support";
 import { formatBytes } from "@/lib/format";
 import { platform, desktop } from "@/lib/platform";
@@ -34,13 +35,19 @@ function useToolRun(toolId: string) {
     run.current?.cancel(); const mine = ++seq.current; setRunning(true); setErr(null); setProg(0);
     const t = getTool(toolId), textual = (f: FileInput) => !/^(image|audio|video)\//.test(f.type) && f.type !== "application/pdf" && f.type !== "application/zip";
     // Tools that work on text get the file's contents as text; the rest get the files.
-    const input = t?.accepts.text && files.length === 1 && textual(files[0]!) ? { text: new TextDecoder().decode(files[0]!.bytes.slice(0, 5_000_000)) } : { files };
-    const r = runTool(toolId, input, options, (p) => mine === seq.current && setProg(p)); run.current = r;
-    try { const o = await r.promise; if (mine === seq.current) { setOut(o); setRunning(false); window.dispatchEvent(new Event(RAN_EVENT)); } return o; }
+    const one = (list: FileInput[], done: number, of: number) => {
+      const input = t?.accepts.text && list.length === 1 && textual(list[0]!) ? { text: new TextDecoder().decode(list[0]!.bytes.slice(0, 5_000_000)) } : { files: list };
+      const r = runTool(toolId, input, options, (p) => mine === seq.current && setProg((done + p) / of)); run.current = r;
+      return r.promise;
+    };
+    const work = () => files.length > (t?.accepts.max ?? 1)
+      ? runEach(files, EXT[toolId] ?? ".txt", (f, i) => (mine === seq.current ? one([f], i, files.length) : Promise.reject(Object.assign(new Error("Cancelled"), { name: "AbortError" }))))
+      : one(files, 0, 1);
+    try { const o = await work(); if (mine === seq.current) { setOut(o); setRunning(false); window.dispatchEvent(new Event(RAN_EVENT)); } return o; }
     catch (e) { if (isCancel(e)) return null; if (mine === seq.current) { setErr((e as Error).message); setOut(null); setRunning(false); } return null; }
   }, [toolId]);
   useEffect(() => () => run.current?.cancel(), []);
-  return { out, err, running, prog, start, cancel: () => run.current?.cancel(), reset: () => { setOut(null); setErr(null); } };
+  return { out, err, running, prog, start, cancel: () => { seq.current++; run.current?.cancel(); setRunning(false); }, reset: () => { setOut(null); setErr(null); } };
 }
 
 /* ---------- previews of files and results ---------- */
@@ -91,7 +98,7 @@ function ResultView({ out, inputBytes, onChain, onClose, name, toolId, srcPath }
   const textFile = out.text && !(out.files?.length) ? { name: `${(name ?? "result").replace(/\.[^.]+$/, "")}${EXT[toolId ?? ""] ?? ".txt"}`, mime: "text/plain", bytes: new TextEncoder().encode(out.text) } : null;
   const files = out.files?.length ? out.files : textFile ? [textFile] : [], [saved, setSaved] = useState("");
   const total = files.reduce((s, f) => s + f.bytes.length, 0), delta = inputBytes ? Math.round((1 - total / inputBytes) * 100) : 0;
-  const save = async (f: OutputFile) => { await downloadOutput(f); setSaved(`Saved ${f.name}`); };
+  const save = async (f: OutputFile) => { try { await downloadOutput(f); setSaved(`Saved ${f.name}`); } catch (e) { setSaved(errMsg(e)); } };
   const beside = !!srcPath && !!desktop();
   const saveBeside = async () => { try { const paths: string[] = []; for (const f of files) paths.push(await saveNextTo(srcPath!, f.name, f.bytes)); setSaved(`Saved next to the original: ${paths.map((p) => p.split(/[\\/]/).pop()).join(", ")}`); } catch (e) { setSaved(errMsg(e)); } };
   const meta = Object.entries(out.meta ?? {}).filter(([k]) => !["swatches", "before", "after", "saved", "done"].includes(k));
@@ -109,8 +116,8 @@ function ResultView({ out, inputBytes, onChain, onClose, name, toolId, srcPath }
       <div className="row-flex gap-2 wrap">
         {beside && files.length > 0 && <button className="btn btn-primary" onClick={saveBeside}><PixelIcon name="download" size={18} />Save next to original</button>}
         {files.length === 1 && <button className={beside ? "btn btn-secondary" : "btn btn-primary"} onClick={() => save(files[0]!)}><PixelIcon name="download" size={18} />{beside ? "Save as…" : "Save"}</button>}
-        {files.length > 1 && <button className={beside ? "btn btn-secondary" : "btn btn-primary"} onClick={async () => { await downloadZip(files); setSaved("Saved ZIP"); }}><PixelIcon name="download" size={18} />Save all as ZIP</button>}
-        {out.text && <button className="btn btn-secondary" onClick={async () => { await platform.copyText(out.text!); setSaved("Copied"); }}><PixelIcon name="copy" size={18} />Copy text</button>}
+        {files.length > 1 && <button className={beside ? "btn btn-secondary" : "btn btn-primary"} onClick={async () => { try { await downloadZip(files); setSaved("Saved ZIP"); } catch (e) { setSaved(errMsg(e)); } }}><PixelIcon name="download" size={18} />Save all as ZIP</button>}
+        {out.text && <button className="btn btn-secondary" onClick={async () => { try { await platform.copyText(out.text!); setSaved("Copied"); } catch (e) { setSaved(errMsg(e)); } }}><PixelIcon name="copy" size={18} />Copy text</button>}
         {files.length > 0 && <button className="btn btn-secondary" onClick={() => onChain(files.map((f) => ({ name: f.name, type: f.mime, size: f.bytes.length, bytes: f.bytes })))}><PixelIcon name="wand" size={18} />Keep going</button>}
         <button className="btn btn-ghost" onClick={onClose}>Done</button>
         {saved && <span className="faint" role="status" style={{ fontSize: 13 }}>{saved}</span>}
@@ -122,9 +129,12 @@ function ResultView({ out, inputBytes, onChain, onClose, name, toolId, srcPath }
 function Frame({ title, onClose: close, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   const onClose = (why = "button") => { void desktop()?.core.invoke("debug_report", { msg: `sheet "${title}" closed via ${why}` }); close(); };
   useEffect(() => { const h = (e: KeyboardEvent) => e.key === "Escape" && onClose("escape key"); window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); /* eslint-disable-next-line */ }, [close]);
+  // Move focus into the dialog, and give it back when it closes.
+  const dialog = useRef<HTMLDivElement>(null);
+  useEffect(() => { const from = document.activeElement as HTMLElement | null; if (!dialog.current?.contains(from)) dialog.current?.focus({ preventScroll: true }); return () => from?.focus?.({ preventScroll: true }); }, []);
   return (
     <div className="scrim" style={{ alignItems: "center", paddingTop: 0, zIndex: 140 }} onMouseDown={(e) => e.target === e.currentTarget && document.documentElement.dataset.surface !== "editor" && onClose("click outside")}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={title}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label={title} ref={dialog} tabIndex={-1} style={{ outline: "none" }}>
         <header className="sheet-head"><button className="icon-btn" onClick={() => onClose("x button")} aria-label="Close"><PixelIcon name="x" /></button><h2>{title}</h2><span style={{ width: 32 }} /></header>
         <div className="sheet-body">{children}</div>
       </div>
@@ -200,12 +210,13 @@ function BackgroundEditor({ files, onApply }: { files: FileInput[]; onApply: (o:
   useEffect(() => { const first = files.slice(0, 1); const id = setTimeout(() => { void run.start(first, { ...o, scale: 0.25 }); }, 160); return () => clearTimeout(id); /* eslint-disable-next-line */ }, [o, files]);
   const before = useMemo(() => files.slice(0, 1).map(asBlobish), [files]), after = useMemo(() => run.out?.files?.[0] ? [{ ...run.out.files[0], mime: "image/png" }] : null, [run.out]);
   const set = (k: string, v: string | number) => setO((x) => ({ ...x, [k]: v }));
-  const Slider = ({ k, label, max }: { k: string; label: string; max: number }) => <label className="row-flex gap-3"><span className="label" style={{ width: 70 }}>{label}</span><input type="range" min={0} max={max} value={Number(o[k])} onChange={(e) => set(k, Number(e.target.value))} aria-label={label} className="grow range" /><span className="num faint" style={{ width: 54, textAlign: "right", fontSize: 13 }}>{String(o[k])} px</span></label>;
+  const slider = (k: string, label: string, max: number) => <label className="row-flex gap-3"><span className="label" style={{ width: 70 }}>{label}</span><input type="range" min={0} max={max} value={Number(o[k])} onChange={(e) => set(k, Number(e.target.value))} aria-label={label} className="grow range" /><span className="num faint" style={{ width: 54, textAlign: "right", fontSize: 13 }}>{String(o[k])} px</span></label>;
   return (
     <div className="stack gap-4">
       <BeforeAfter before={before} after={after} busy={run.running} afterNote="preview" />
       <div className="row-flex gap-4"><span className="label" style={{ width: 70 }}>Background</span><div className="swatches grow" role="group" aria-label="Background">{Object.keys(BACKDROPS).map((k) => <button key={k} className="swatch" aria-pressed={o.background === k} aria-label={BACKDROPS[k]!.label} title={BACKDROPS[k]!.label} style={{ background: grad(k) }} onClick={() => set("background", k)} />)}</div></div>
-      <Slider k="padding" label="Padding" max={400} /><Slider k="radius" label="Corners" max={200} /><Slider k="shadow" label="Shadow" max={120} />
+      {slider("padding", "Padding", 400)}{slider("radius", "Corners", 200)}{slider("shadow", "Shadow", 120)}
+      {run.err && <div className="notice err" role="alert"><PixelIcon name="alert" /><span>{run.err}</span></div>}
       <div className="row-flex gap-3"><span className="label" style={{ width: 70 }}>Ratio</span><div className="seg" role="group" aria-label="Ratio">{["auto", "1:1", "16:9", "4:5"].map((r) => <button key={r} aria-pressed={o.ratio === r} onClick={() => set("ratio", r)}>{r === "auto" ? "Auto" : r}</button>)}</div></div>
       <div className="row-flex" style={{ justifyContent: "flex-end" }}><button className="btn btn-primary" onClick={() => onApply({ ...o, scale: 1 })}>Apply</button></div>
     </div>
@@ -220,7 +231,7 @@ function CompressEditor({ files, onApply }: { files: FileInput[]; onApply: (o: O
   return (
     <div className="stack gap-4">
       <BeforeAfter before={bf} after={af} busy={run.running} />
-      <div className="row-flex between"><div><div className="label">Original</div><div className="mono" style={{ fontSize: 22, fontWeight: 600 }}>{formatBytes(before)}</div></div><PixelIcon name="chevron" size={24} /><div style={{ textAlign: "right" }}><div className="label">Compressed</div><div className="mono num" style={{ fontSize: 22, fontWeight: 600, color: "var(--ok)" }}>{run.running || after === undefined ? "…" : `${formatBytes(after)} (−${Math.max(0, Math.round((1 - after / before) * 100))}%)`}</div></div></div>
+      <div className="row-flex between"><div><div className="label">Original</div><div className="mono" style={{ fontSize: 22, fontWeight: 600 }}>{formatBytes(before)}</div></div><PixelIcon name="chevron" size={24} /><div style={{ textAlign: "right" }}><div className="label">Compressed</div><div className="mono num" style={{ fontSize: 22, fontWeight: 600, color: "var(--ok)" }}>{run.running || after === undefined ? "…" : `${formatBytes(after)} (${after > before ? "+" : "−"}${Math.abs(Math.round((1 - after / before) * 100))}%)`}</div></div></div>
       <label className="row-flex gap-3"><span className="label" style={{ width: 70 }}>Quality</span><input type="range" min={10} max={100} value={q} onChange={(e) => setQ(Number(e.target.value))} className="grow range" aria-label="Quality" /><span className="num" style={{ width: 40, textAlign: "right" }}>{q}</span></label>
       <div className="row-flex gap-3"><span className="label" style={{ width: 70 }}>Format</span><div className="seg" role="group" aria-label="Format">{[["auto", "Auto"], ["image/jpeg", "JPEG"], ["image/webp", "WebP"]].map(([v, l]) => <button key={v} aria-pressed={fmt === v} onClick={() => setFmt(v!)}>{l}</button>)}</div></div>
       {run.err && <div className="notice err" role="alert"><PixelIcon name="alert" /><span>{run.err}</span></div>}

@@ -1,6 +1,8 @@
 import type { Options } from "@flick/core";
 import type { IconName } from "./pixel-icons";
 import { wheelPrefsStore, type WheelPrefs } from "./store";
+import { getTool } from "./catalog";
+import { fitsWheel, toolMove, MAX_MOVES } from "./wheel-moves";
 
 export type Kind = "image" | "pdf" | "json" | "csv" | "text" | "zip" | "other";
 export interface QuickAction {
@@ -89,15 +91,28 @@ export function wheelFor(kind: Kind, count = 1): WheelSpec {
   }
 }
 
+/** The kind shared by every file, else "other": three photos get the image wheel, a photo and a PDF do not. */
+export function kindOfNames(names: string[]): Kind {
+  const kinds = new Set(names.map((n) => kindFromMime("", n)));
+  return kinds.size === 1 ? [...kinds][0]! : "other";
+}
+
+/** The built-in moves plus the tools the user added to this wheel (those that can take this many files). */
+export function withAdded(spec: WheelSpec, prefs: WheelPrefs, count = 1): WheelSpec {
+  const extra = (prefs.added?.[spec.kind] ?? []).flatMap((id) => { const t = getTool(id), m = t && fitsWheel(t, spec.kind, count) ? toolMove(id, spec.kind) : undefined; return m ? [m] : []; });
+  return extra.length ? { ...spec, actions: [...spec.actions, ...extra] } : spec;
+}
+
 /** The wheel as the user arranged it: hidden moves removed, the rest in their chosen order (new moves go last). Never empty. */
-export function arrange(spec: WheelSpec, prefs: WheelPrefs): WheelSpec {
+export function arrange(base: WheelSpec, prefs: WheelPrefs, count = 1): WheelSpec {
+  const spec = withAdded(base, prefs, count);
   const order = prefs.order[spec.kind] ?? [], rank = (id: string) => { const i = order.indexOf(id); return i < 0 ? 1e6 : i; };
   const shown = spec.actions.filter((x) => !prefs.hidden.includes(`${spec.kind}.${x.id}`));
   if (!shown.length) return spec;
-  return { ...spec, actions: [...shown].sort((x, y) => rank(x.id) - rank(y.id)) };
+  return { ...spec, actions: [...shown].sort((x, y) => rank(x.id) - rank(y.id)).slice(0, MAX_MOVES) };
 }
 /** `wheelFor` plus the user's own arrangement (Settings > Wheel). Used wherever a real wheel opens. */
-export const customWheelFor = (kind: Kind, count = 1): WheelSpec => arrange(wheelFor(kind, count), wheelPrefsStore.get());
+export const customWheelFor = (kind: Kind, count = 1): WheelSpec => arrange(wheelFor(kind, count), wheelPrefsStore.get(), count);
 
 const FORMAT_EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 export const kindIcon = (k: Kind): IconName => ({ image: "images", pdf: "file", json: "data", csv: "data", text: "text", zip: "files", other: "file" } as Record<Kind, IconName>)[k];

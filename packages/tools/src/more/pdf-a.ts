@@ -6,11 +6,13 @@ import { defineTool, formatBytes, optB, optN, optS } from "../util";
 import { parseRanges } from "../pdf";
 import { openPdf } from "../pdfjs";
 import { uniqueName } from "../files";
+import { dropUnreachable } from "../pdf-edit/cleanup";
+import { toPrintable } from "./pdf-b-layout";
 import { browserCodec, compressPdf as compressPdfBytes, type Level } from "./pdf-compress";
 import {
   DATE_FORMATS, analyzeSize, annotationTypes, batesLabel, boxOf, collectFonts, collectImages, cropRect, diffLines, drawAt, drawStamp,
   drawWatermark, embedPicture, fillTemplate, findTextMatches, formatDate, imageToPng, isPdfBytes, listAttachments, loadPdf, onePdf,
-  pageGeometry, pageSet, parseColor, parseDateOption, parseOneBased, parseOrganizerSpec, parsePos, pdfAndImage, pdfName, pdfOut,
+  onView, pageGeometry, pageSet, parseColor, parseDateOption, parseOneBased, parseOrganizerSpec, parsePos, pdfAndImage, pdfName, pdfOut,
   POSITION_OPTIONS, decodeStream, describeColorSpace, nameOf, numOf, rebuild, stripMetadata, widthOf, type PageDiff, type TextItem,
 } from "./pdf-a-core";
 
@@ -173,6 +175,7 @@ export const addPageNumbers = defineTool({
     const tpl = optS(o, "custom").trim() || optS(o, "format"), start = Math.floor(optN(o, "start")), skip = optB(o, "skipFirst");
     const pages = pageSet("", total);
     if (skip) pages.delete(0);
+    if (!pages.size) throw new ToolError("This PDF has only one page, so skipping the first leaves nothing to number.");
     await stampEachPage(doc, pages, (i) => [{ text: fillTemplate(tpl, { n: start + i - (skip ? 1 : 0), total, file: baseName(f.name), date: "" }), h, v }],
       { size: optN(o, "size") || 10, color: parseColor(optS(o, "color"), "#333333"), margin: optN(o, "margin") });
     return { files: [pdfOut(f.name, "-numbered", await doc.save())], meta: { "pages numbered": pages.size } };
@@ -196,10 +199,10 @@ export const headerFooter = defineTool({
   async run(input, o) {
     const f = onePdf(input), doc = await loadPdf(f), total = doc.getPageCount(), date = formatDate(parseDateOption(optS(o, "date")), optS(o, "dateFormat"));
     const slots = [["headerLeft", "left", "top"], ["headerCenter", "center", "top"], ["headerRight", "right", "top"], ["footerLeft", "left", "bottom"], ["footerCenter", "center", "bottom"], ["footerRight", "right", "bottom"]] as const;
-    const active = slots.filter(([k]) => optS(o, k).trim());
+    const active = slots.filter(([k]) => optS(o, k).trim()), file = toPrintable(baseName(f.name)).text;
     if (!active.length) throw new ToolError("Fill in at least one header or footer box.");
     const pages = pageSet(optS(o, "pages"), total);
-    await stampEachPage(doc, pages, (i) => active.map(([k, h, v]) => ({ text: fillTemplate(optS(o, k), { n: i + 1, total, file: baseName(f.name), date }), h, v })),
+    await stampEachPage(doc, pages, (i) => active.map(([k, h, v]) => ({ text: fillTemplate(optS(o, k), { n: i + 1, total, file, date }), h, v })),
       { size: optN(o, "size") || 9, color: parseColor(optS(o, "color"), "#444444"), margin: 28 });
     return { files: [pdfOut(f.name, "-headed", await doc.save())], meta: { "pages marked": pages.size } };
   },
@@ -243,7 +246,15 @@ export const batesNumbering = defineTool({
 });
 
 // ---------- editor, sign, annotate ----------
-function fillFields(doc: PDFDocument, spec: string): number {
+function flattenFields(doc: PDFDocument) {
+  const form = doc.getForm();
+  // Regenerating appearances fails for values in other alphabets; the appearances already stored in the file are then the right ones to keep.
+  let regenerate = true;
+  try { form.updateFieldAppearances(); } catch { regenerate = false; }
+  try { form.flatten({ updateFieldAppearances: regenerate }); }
+  catch { throw new ToolError("This form could not be flattened because some of its fields are damaged. Printing it to PDF from your PDF viewer will fix the values in place."); }
+}
+function fillFields(doc: PDFDocument, spec: string, font: Parameters<typeof widthOf>[0]): number {
   const lines = spec.split("\n").map((l) => l.trim()).filter(Boolean);
   if (!lines.length) return 0;
   const form = doc.getForm(), names = form.getFields().map((x) => x.getName());
@@ -253,6 +264,7 @@ function fillFields(doc: PDFDocument, spec: string): number {
     if (eq < 1) throw new ToolError(`"${line}" should look like field name = value.`);
     const name = line.slice(0, eq).trim(), value = line.slice(eq + 1).trim();
     const field = names.includes(name) ? form.getField(name) : undefined;
+    widthOf(font, value, 10);   // fail here with a plain message, not later while saving
     if (!field) throw new ToolError(`There is no form field called "${name}". This PDF has: ${names.length ? names.join(", ") : "no form fields"}.`);
     try {
       if (field instanceof PDFTextField) field.setText(value);
@@ -271,7 +283,7 @@ export const pdfEditor = defineTool({
     { kind: "text", key: "pages", label: "Pages to edit (blank = all)", default: "1", placeholder: "1-3, 5" },
     { kind: "textarea", key: "text", label: "Text to add (blank = none)", default: "" },
     { kind: "number", key: "x", label: "Distance from left edge (points)", default: 72, min: 0 },
-    { kind: "number", key: "y", label: "Distance from bottom edge (points)", default: 720, min: 0 },
+    { kind: "number", key: "y", label: "Distance from bottom edge (points)", default: 72, min: 0 },
     SIZE(14), COLOR("#000000"),
     { kind: "number", key: "imageWidth", label: "Width of the picture, if you add one (points)", default: 150, min: 5, max: 2000 },
     { kind: "textarea", key: "fields", label: "Form fields to fill, one per line as name = value", default: "" },
@@ -281,15 +293,19 @@ export const pdfEditor = defineTool({
     const { pdf, image } = pdfAndImage(input), doc = await loadPdf(pdf);
     const text = optS(o, "text"), fieldsSpec = optS(o, "fields"), flatten = optB(o, "flatten");
     if (!text.trim() && !image && !fieldsSpec.trim() && !flatten) throw new ToolError("Add some text, a picture or form values first.");
-    const filled = fillFields(doc, fieldsSpec);
+    const font = await embedHelv(doc), filled = fillFields(doc, fieldsSpec, font);
     const pages = text.trim() || image ? pageSet(optS(o, "pages"), doc.getPageCount()) : new Set<number>();
-    const font = await embedHelv(doc), size = optN(o, "size") || 14, color = parseColor(optS(o, "color")), pic = image ? await embedPicture(doc, image) : undefined;
+    const size = optN(o, "size") || 14, color = parseColor(optS(o, "color")), pic = image ? await embedPicture(doc, image) : undefined;
+    const x = optN(o, "x"), y = optN(o, "y");
     for (const i of pages) {
-      const page = doc.getPage(i), mb = page.getMediaBox(), x = mb.x + optN(o, "x"), y = mb.y + optN(o, "y");
-      if (text.trim()) text.split("\n").forEach((line, k) => { if (line.trim()) { widthOf(font, line, size); page.drawText(line, { x, y: y - k * size * 1.25, size, font, color }); } });
-      if (pic) { const w = optN(o, "imageWidth") || 150; page.drawImage(pic, { x, y, width: w, height: (w * pic.height) / pic.width }); }
+      const page = doc.getPage(i);
+      onView(page, (view) => {
+        if (x >= view.w || y >= view.h) throw new ToolError(`That position is off page ${i + 1}, which is ${Math.round(view.w)} × ${Math.round(view.h)} points. Use smaller distances from the left and bottom.`);
+        if (text.trim()) text.split("\n").forEach((line, k) => { if (line.trim()) { widthOf(font, line, size); page.drawText(line, { x, y: y - k * size * 1.25, size, font, color }); } });
+        if (pic) { const w = optN(o, "imageWidth") || 150; page.drawImage(pic, { x, y, width: w, height: (w * pic.height) / pic.width }); }
+      });
     }
-    if (flatten) doc.getForm().flatten();
+    if (flatten) flattenFields(doc);
     return { files: [pdfOut(pdf.name, "-edited", await doc.save())], meta: { "pages edited": pages.size, "fields filled": filled, flattened: flatten ? "yes" : "no" } };
   },
 });
@@ -309,13 +325,16 @@ export const signPdf = defineTool({
   async run(input, o) {
     const { pdf, image } = pdfAndImage(input), doc = await loadPdf(pdf), name = optS(o, "name").trim();
     if (!image && !name) throw new ToolError("Type a signature or add a PNG or JPEG picture of one.");
-    const page = doc.getPage(parseOneBased(optS(o, "page"), doc.getPageCount())), mb = page.getMediaBox(), x = mb.x + optN(o, "x"), y = mb.y + optN(o, "y");
-    if (image) { const pic = await embedPicture(doc, image), w = optN(o, "width") || 150; page.drawImage(pic, { x, y, width: w, height: (w * pic.height) / pic.width }); }
-    else {
-      const font = await doc.embedFont(StandardFonts[optS(o, "style") as "TimesRomanItalic"] ?? StandardFonts.TimesRomanItalic), size = optN(o, "size") || 28;
-      widthOf(font, name, size);
-      page.drawText(name, { x, y, size, font, color: parseColor(optS(o, "color"), "#0b2a6f") });
-    }
+    const page = doc.getPage(parseOneBased(optS(o, "page"), doc.getPageCount())), x = optN(o, "x"), y = optN(o, "y");
+    const pic = image ? await embedPicture(doc, image) : undefined;
+    const font = await doc.embedFont(StandardFonts[optS(o, "style") as "TimesRomanItalic"] ?? StandardFonts.TimesRomanItalic), size = optN(o, "size") || 28;
+    const color = parseColor(optS(o, "color"), "#0b2a6f");
+    if (!pic) widthOf(font, name, size);
+    onView(page, (view) => {
+      if (x >= view.w || y >= view.h) throw new ToolError(`That position is off the page, which is ${Math.round(view.w)} × ${Math.round(view.h)} points. Use smaller distances from the left and bottom.`);
+      if (pic) { const w = optN(o, "width") || 150; page.drawImage(pic, { x, y, width: w, height: (w * pic.height) / pic.width }); }
+      else page.drawText(name, { x, y, size, font, color });
+    });
     return { files: [pdfOut(pdf.name, "-signed", await doc.save())], meta: { page: parseOneBased(optS(o, "page"), doc.getPageCount()) + 1 } };
   },
 });
@@ -352,8 +371,11 @@ export const pdfAnnotator = defineTool({
   ],
   async run(input, o) {
     const f = onePdf(input), doc = await loadPdf(f), marks = parseAnnotations(optS(o, "marks"), doc.getPageCount()), font = await embedHelv(doc), custom = optS(o, "color").trim();
+    const off: number[] = [];
     for (const m of marks) {
-      const page = doc.getPage(m.page - 1), mb = page.getMediaBox(), x = mb.x + m.x, y = mb.y + m.y;
+      const page = doc.getPage(m.page - 1), { x, y } = m;
+      onView(page, (view) => {
+      if (x >= view.w || y >= view.h) off.push(m.page);
       if (m.type === "highlight") page.drawRectangle({ x, y, width: m.w, height: m.h, color: parseColor(custom, "#ffe600"), opacity: 0.4 });
       else if (m.type === "underline") page.drawLine({ start: { x, y }, end: { x: x + m.w, y }, thickness: 1.2, color: parseColor(custom, "#d11a1a") });
       else if (m.type === "box") page.drawRectangle({ x, y, width: m.w, height: m.h, borderColor: parseColor(custom, "#d11a1a"), borderWidth: 1.5, opacity: 0, borderOpacity: 1 });
@@ -362,8 +384,9 @@ export const pdfAnnotator = defineTool({
         page.drawRectangle({ x: x - 3, y: y - 3, width: w + 6, height: 16, color: parseColor(custom, "#fff3a0"), borderColor: rgb(0.6, 0.5, 0), borderWidth: 0.7 });
         page.drawText(m.text, { x, y, size: 10, font, color: rgb(0, 0, 0) });
       }
+      });
     }
-    return { files: [pdfOut(f.name, "-annotated", await doc.save())], meta: { marks: marks.length } };
+    return { ...(off.length ? { text: `${off.length} mark${off.length === 1 ? " is" : "s are"} outside the visible page (page ${[...new Set(off)].join(", ")}). Use smaller X and Y values.` } : {}), files: [pdfOut(f.name, "-annotated", await doc.save())], meta: { marks: marks.length } };
   },
 });
 
@@ -372,7 +395,9 @@ export const removeMetadata = defineTool({
   id: "pdf-remove-metadata", name: "Remove PDF Metadata", description: "Strip title, author, producer, dates and the hidden XMP packet.", category: "pdf", alsoIn: ["security"],
   keywords: ["metadata", "strip", "author", "privacy", "xmp", "producer", "clean"], accepts: one, processing: "local", options: [],
   async run(input) {
-    const f = onePdf(input), doc = await loadPdf(f), removed = stripMetadata(doc), bytes = await doc.save();
+    const f = onePdf(input), doc = await loadPdf(f), removed = stripMetadata(doc);
+    dropUnreachable(doc);   // otherwise the old XMP packet is still in the file
+    const bytes = await doc.save();
     return {
       text: removed.length ? `Removed: ${removed.join(", ")}.` : "No document properties or XMP metadata were found. Text inside pages is untouched.",
       files: [pdfOut(f.name, "-clean", bytes)], meta: { removed: removed.length },
@@ -396,7 +421,7 @@ export const compressPdf = defineTool({
     const r = await compressPdfBytes(f.bytes, { level, strip: optB(o, "strip"), codec, signal: ctx.signal, onProgress: (d, t) => ctx.onProgress(t ? d / t : 1, `Picture ${Math.min(d + 1, t)} of ${t}`) });
     const note = level !== "lossless" && !codec ? " This environment cannot re-encode pictures, so only the file structure was tidied." : "";
     if (!r.smaller) {
-      return { text: `Nothing could be saved: the result (${formatBytes(r.resultSize)}) is not smaller than the original (${formatBytes(before)}), so the original is returned unchanged.${r.stats.images ? ` It has ${r.stats.images} picture${r.stats.images === 1 ? "" : "s"}, but they are already small or compressed in a way that cannot be improved safely.` : " It has no pictures to shrink."}${note}`,
+      return { text: `Nothing could be saved: the result (${formatBytes(r.resultSize)}) is not smaller than the original (${formatBytes(before)}), so the original is returned unchanged (including its metadata).${r.stats.images ? ` It has ${r.stats.images} picture${r.stats.images === 1 ? "" : "s"}, but they are already small or compressed in a way that cannot be improved safely.` : " It has no pictures to shrink."}${note}`,
         files: [{ name: pdfName(f.name, "-compressed"), mime: "application/pdf", bytes: f.bytes }], meta: { before: formatBytes(before), after: formatBytes(before), saved: "0 B", pictures: `${r.stats.recompressed} of ${r.stats.images}` } };
     }
     const saved = before - r.bytes.length;
@@ -410,7 +435,7 @@ export const sizeAnalyzer = defineTool({
   keywords: ["size", "why is pdf big", "analyze", "images", "fonts", "weight"], accepts: one, processing: "local",
   options: [{ kind: "number", key: "top", label: "How many largest items to list", default: 10, min: 1, max: 100 }],
   async run(input, o) {
-    const f = onePdf(input), doc = await loadPdf(f, true), entries = analyzeSize(doc), total = f.bytes.length;
+    const f = onePdf(input), doc = await loadPdf(f), entries = analyzeSize(doc), total = f.bytes.length;
     const byKind = new Map<string, { n: number; bytes: number }>();
     for (const e of entries) { const k = byKind.get(e.kind) ?? { n: 0, bytes: 0 }; k.n++; k.bytes += e.bytes; byKind.set(e.kind, k); }
     const streams = entries.reduce((s, e) => s + e.bytes, 0), pct = (b: number) => `${((b / total) * 100).toFixed(1)}%`;
@@ -428,7 +453,7 @@ export const extractImages = defineTool({
   id: "pdf-extract-images", name: "Extract PDF Images", description: "Save pictures stored in a PDF: JPEGs unchanged, other common ones as PNG.", category: "pdf", alsoIn: ["images"],
   keywords: ["extract images", "pictures", "jpg", "png", "photos", "save images"], accepts: one, processing: "local", options: [],
   async run(input): Promise<ToolOutput> {
-    const f = onePdf(input), doc = await loadPdf(f, true), images = collectImages(doc), used = new Set<string>(), files: OutputFile[] = [], notes: string[] = [], base = baseName(f.name);
+    const f = onePdf(input), doc = await loadPdf(f), all = collectImages(doc), masks = new Set(all.flatMap((x) => [x.stream.dict.get(N("SMask"))?.toString(), x.stream.dict.get(N("Mask"))?.toString()])), images = all.filter((x) => !masks.has(x.ref)), used = new Set<string>(), files: OutputFile[] = [], notes: string[] = [], base = baseName(f.name);
     if (!images.length) return { text: "This PDF has no embedded pictures. Drawings and text are not pictures.", meta: { found: 0 } };
     images.forEach((im, i) => {
       const label = `image ${i + 1} (${im.width}×${im.height})`;
@@ -450,7 +475,7 @@ export const attachmentExtractor = defineTool({
   keywords: ["attachments", "embedded files", "extract", "portfolio", "paperclip"], accepts: one, processing: "local",
   options: [{ kind: "boolean", key: "save", label: "Save the files, not just list them", default: true }],
   async run(input, o): Promise<ToolOutput> {
-    const f = onePdf(input), doc = await loadPdf(f, true), list = listAttachments(doc);
+    const f = onePdf(input), doc = await loadPdf(f), list = listAttachments(doc);
     if (!list.length) return { text: "This PDF has no attached files.", meta: { attachments: 0 } };
     const used = new Set<string>(), files: OutputFile[] = [], lines: string[] = [];
     for (const a of list) {
@@ -467,9 +492,9 @@ export const flattenForm = defineTool({
   id: "pdf-flatten-form", name: "Flatten PDF Form", description: "Turn fillable fields into fixed page content so they can no longer be edited.", category: "pdf",
   keywords: ["flatten", "form", "fields", "lock", "fillable", "acroform"], accepts: one, processing: "local", options: [],
   async run(input) {
-    const f = onePdf(input), doc = await loadPdf(f), form = doc.getForm(), n = form.getFields().length;
+    const f = onePdf(input), doc = await loadPdf(f), n = doc.getForm().getFields().length;
     if (!n) throw new ToolError("This PDF has no form fields to flatten.");
-    form.flatten();
+    flattenFields(doc);
     return { files: [pdfOut(f.name, "-flattened", await doc.save())], meta: { "fields flattened": n } };
   },
 });
@@ -483,7 +508,7 @@ export const structureInspector = defineTool({
   id: "pdf-structure-inspector", name: "PDF Structure Inspector", description: "Version, pages, fonts, attachments, colour spaces and annotations at a glance.", category: "pdf",
   keywords: ["inspect", "structure", "pdf info", "fonts", "annotations", "diagnose"], accepts: one, processing: "local", options: [],
   async run(input) {
-    const f = onePdf(input), doc = await loadPdf(f, true), fonts = collectFonts(doc), images = collectImages(doc), annots = annotationTypes(doc), att = listAttachments(doc);
+    const f = onePdf(input), doc = await loadPdf(f), fonts = collectFonts(doc), images = collectImages(doc), annots = annotationTypes(doc), att = listAttachments(doc);
     const fields = (() => { try { return doc.getForm().getFields().length; } catch { return 0; } })();
     const marked = doc.catalog.lookup(N("MarkInfo"));
     const lines = [
@@ -507,7 +532,7 @@ export const pageCounter = defineTool({
     const lines: string[] = [];
     let total = 0;
     for (const f of fs) {
-      const geo = pageGeometry(await loadPdf(f, true));
+      const geo = pageGeometry(await loadPdf(f, { allowEmpty: true }));
       total += geo.length;
       const groups = new Map<string, number>();
       for (const g of geo) { const k = `${g.paper} ${g.orientation}`; groups.set(k, (groups.get(k) ?? 0) + 1); }
@@ -523,7 +548,7 @@ export const pageSizeInfo = defineTool({
   id: "pdf-page-size-orientation", name: "PDF Page Size & Orientation", description: "Exact size, paper name, rotation and page boxes for every page.", category: "pdf",
   keywords: ["page size", "a4", "letter", "mediabox", "cropbox", "trimbox", "orientation", "rotation"], accepts: one, processing: "local", options: [],
   async run(input) {
-    const f = onePdf(input), doc = await loadPdf(f, true), geo = pageGeometry(doc), out: string[] = [];
+    const f = onePdf(input), doc = await loadPdf(f), geo = pageGeometry(doc), out: string[] = [];
     geo.forEach((g, i) => {
       const p = doc.getPage(i), boxes = ["MediaBox", "CropBox", "BleedBox", "TrimBox", "ArtBox"].map((k) => { const b = k === "MediaBox" ? (() => { const m = p.getMediaBox(); return [m.x, m.y, m.x + m.width, m.y + m.height]; })() : boxOf(p, k); return b ? `${k} [${b.map((v) => +v.toFixed(2)).join(" ")}]` : ""; }).filter(Boolean);
       out.push(`Page ${g.page}: ${g.width.toFixed(2)} x ${g.height.toFixed(2)} pt = ${mm(g.width).toFixed(1)} x ${mm(g.height).toFixed(1)} mm = ${(g.width / 72).toFixed(2)} x ${(g.height / 72).toFixed(2)} in, ${g.paper}, ${g.orientation}, rotated ${g.rotation}\n    ${boxes.join("; ")}`);
@@ -536,7 +561,14 @@ export const versionChecker = defineTool({
   id: "pdf-version-checker", name: "PDF Version Checker", description: "PDF version, encryption, tagging and whether it is set up for fast web view.", category: "pdf",
   keywords: ["pdf version", "encrypted", "tagged", "linearized", "fast web view", "accessibility"], accepts: one, processing: "local", options: [],
   async run(input) {
-    const f = onePdf(input), doc = await loadPdf(f, true), head = new TextDecoder("latin1").decode(f.bytes.subarray(0, 1024));
+    const f = onePdf(input), head = new TextDecoder("latin1").decode(f.bytes.subarray(0, 1024));
+    let doc: PDFDocument;
+    try { doc = await loadPdf(f, { allowEmpty: true }); }
+    catch (e) {
+      if (!/password-protected/.test((e as Error).message)) throw e;
+      const version = headerVersion(f.bytes) ?? "unknown";
+      return { text: `Header version:     ${version}\nEncrypted:          yes\nFast web view:      ${yn(/\/Linearized/.test(head))}\n\nThe rest is locked. Run the file through Unlock PDF to see it.`, meta: { version, encrypted: "yes" } };
+    }
     const mark = doc.catalog.lookup(N("MarkInfo")), tagged = doc.catalog.has(N("StructTreeRoot"));
     const override = nameOf(doc.catalog.lookup(N("Version"))), updates = (new TextDecoder("latin1").decode(f.bytes).match(/startxref/g) ?? []).length;
     const lines = [
@@ -552,7 +584,7 @@ export const fontInspector = defineTool({
   id: "pdf-font-inspector", name: "PDF Font Inspector", description: "Lists fonts used and whether each is embedded or left for the viewer to substitute.", category: "pdf",
   keywords: ["fonts", "embedded", "substituted", "font check", "preflight"], accepts: one, processing: "local", options: [],
   async run(input): Promise<ToolOutput> {
-    const f = onePdf(input), fonts = collectFonts(await loadPdf(f, true));
+    const f = onePdf(input), fonts = collectFonts(await loadPdf(f));
     if (!fonts.length) return { text: "No fonts found. This PDF has no text, or its text is drawn as pictures.", meta: { fonts: 0 } };
     const missing = fonts.filter((x) => !x.embedded).length;
     const lines = fonts.map((x) => `${x.name}  [${x.type}]  ${x.status}`);
@@ -565,7 +597,7 @@ export const colorSpaceInspector = defineTool({
   id: "pdf-color-space-inspector", name: "PDF Color Space Inspector", description: "Lists picture colour spaces (RGB, CMYK, gray) and the annotation types in a PDF.", category: "pdf",
   keywords: ["color space", "cmyk", "rgb", "gray", "icc", "annotations", "print ready"], accepts: one, processing: "local", options: [],
   async run(input) {
-    const f = onePdf(input), doc = await loadPdf(f, true), images = collectImages(doc), annots = annotationTypes(doc);
+    const f = onePdf(input), doc = await loadPdf(f), images = collectImages(doc), annots = annotationTypes(doc);
     const lines = [`Pictures: ${images.length}`];
     for (const [k, n] of Object.entries(Object.fromEntries(images.map((i) => [i.colorSpace, 0])))) { void n; lines.push(`  ${k}: ${images.filter((i) => i.colorSpace === k).length}`); }
     const cmyk = images.filter((i) => /CMYK/.test(i.colorSpace)).length;
@@ -645,9 +677,10 @@ export const pdfScreenshot = defineTool({
 export async function burnRedactions(src: PDFDocument, doc: Awaited<ReturnType<typeof openPdf>>, hits: Map<number, { x: number; y: number; w: number; h: number }[]>, scale: number, ctx: { signal: AbortSignal; onProgress: (f: number, m?: string) => void }, from = 0.5): Promise<{ bytes: Uint8Array; pages: number }> {
     const out = await PDFDocument.create();
     let k = 0;
+    const plain = src.getPageIndices().filter((i) => !hits.has(i)), copies = await out.copyPages(src, plain);
     for (let i = 0; i < src.getPageCount(); i++) {
       throwIfAborted(ctx);
-      if (!hits.has(i)) { out.addPage((await out.copyPages(src, [i]))[0]!); continue; }
+      if (!hits.has(i)) { out.addPage(copies[plain.indexOf(i)]!); continue; }
       const page = await doc.getPage(i + 1), vp = page.getViewport({ scale }), vp1 = page.getViewport({ scale: 1 });
       if (vp.width * vp.height > 40_000_000) throw new ToolError(`Page ${i + 1} is too large to redact at this sharpness. Lower it and try again.`);
       const canvas = new OffscreenCanvas(Math.ceil(vp.width), Math.ceil(vp.height)), g = canvas.getContext("2d")!;
@@ -664,6 +697,7 @@ export async function burnRedactions(src: PDFDocument, doc: Awaited<ReturnType<t
       k++;
       ctx.onProgress(from + (i + 1) / src.getPageCount() * (1 - from), `Redacting page ${i + 1}`);
     }
+  dropUnreachable(out);
   return { bytes: await out.save(), pages: k };
 }
 

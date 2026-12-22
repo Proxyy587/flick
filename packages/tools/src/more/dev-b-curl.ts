@@ -1,4 +1,5 @@
 import { ToolError } from "@flick/core";
+import { unsafeNumber } from "../developer";
 import { bytesToBase64, defineTool, needText, optB, optS } from "../util";
 
 export interface HttpRequest {
@@ -78,7 +79,8 @@ export function parseCurl(cmd: string): HttpRequest {
   const toks = shellSplit(cmd.trim());
   if (!toks.length) throw new ToolError("Paste a cURL command first.");
   let i = 0;
-  if (/(^|\/)curl(\.exe)?$/i.test(toks[0]!)) i = 1;
+  if (toks[0] === "$") toks.shift(); // copied with the shell prompt
+  if (/(^|\/)curl(\.exe)?$/i.test(toks[0] ?? "")) i = 1;
   else throw new ToolError("That does not look like a cURL command. It should start with curl.");
 
   let method = "";
@@ -91,6 +93,8 @@ export function parseCurl(cmd: string): HttpRequest {
 
   const handle = (name: string, value: string | undefined) => {
     const key = LONG_ALIAS[name] ?? name;
+    if (((name === "data" || name === "data-binary" || name === "data-ascii" || name === "json") && value!.startsWith("@")) || (name === "data-urlencode" && /^[^=]*@/.test(value!)))
+      throw new ToolError(`This command reads the body from a file (${value!.slice(0, 80)}), which cannot be read here. Paste the file's contents in place of the @name.`);
     switch (key) {
       case "request": method = value!.toUpperCase(); break;
       case "header": {
@@ -210,7 +214,7 @@ const lit = (s: string) => JSON.stringify(s);
 const indent = (s: string, n: number) => s.split("\n").map((l, k) => (k ? " ".repeat(n) + l : l)).join("\n");
 const header = (r: HttpRequest, name: string) => r.headers.find(([k]) => k.toLowerCase() === name)?.[1];
 const jsonBody = (r: HttpRequest): unknown | undefined => {
-  if (r.body === undefined || !/json/i.test(header(r, "content-type") ?? "")) return undefined;
+  if (r.body === undefined || !/json/i.test(header(r, "content-type") ?? "") || unsafeNumber(r.body)) return undefined; // huge IDs stay as written
   try { return JSON.parse(r.body); } catch { return undefined; }
 };
 const jsHeaders = (r: HttpRequest, pad: number) => {
@@ -287,7 +291,7 @@ export function toPhp(r: HttpRequest): string {
 }
 
 export function toHttpie(r: HttpRequest): string {
-  const parts = ["http", ...(r.method === "GET" ? [] : [r.method]), shqMin(r.url), ...r.headers.map(([k, v]) => shqMin(`${k}:${v}`))];
+  const parts = ["http", ...(r.method === "GET" ? [] : [shqMin(r.method)]), shqMin(r.url), ...r.headers.map(([k, v]) => shqMin(`${k}:${v}`))];
   if (r.body !== undefined) parts.push("--raw", shq(r.body));
   return parts.join(" ");
 }
@@ -295,7 +299,7 @@ export function toHttpie(r: HttpRequest): string {
 export function toCurl(r: HttpRequest, multiline = true, explicitGet = false): string {
   const parts: string[] = ["curl"];
   if (r.method === "HEAD") parts.push("-I");
-  else if (r.method !== "GET" || explicitGet) parts.push("-X " + r.method);
+  else if (r.method !== "GET" || explicitGet) parts.push("-X " + shqMin(r.method));
   parts.push(shq(r.url));
   for (const [k, v] of r.headers) parts.push("-H " + shq(`${k}: ${v}`));
   if (r.body !== undefined) parts.push("--data-raw " + shq(r.body));

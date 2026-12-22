@@ -21,7 +21,7 @@ const stem = (p: string) => baseOf(p).replace(/\.[^.]+$/, "");
 const IMG = /\.(png|jpe?g|gif|webp|svg)$/i;
 const MIME: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml" };
 
-export function LatexEditor() {
+export function LatexEditor({ heading }: { heading?: string }) {
   const { toast } = useApp();
   const [ready, setReady] = useState(false), [id, setId] = useState(newId), [name, setName] = useState("Untitled");
   const [files, setFiles] = useState<Files>({}), [main, setMain] = useState("main.tex"), [current, setCurrent] = useState("main.tex"), [engine, setEngine] = useState<Engine>("pdflatex");
@@ -183,6 +183,7 @@ export function LatexEditor() {
 
   return (
     <div className="st lx" data-pane={pane}>
+      <h1 className="sr-only">{heading ?? "LaTeX Editor"}</h1>
       <div className="st-bar lx-bar" role="toolbar" aria-label="Project">
         <button className="btn btn-secondary btn-sm" onClick={() => setDialog("templates")}><SIcon name="plus" size={16} />New</button>
         <input className="lx-title" value={name} onChange={(e) => setName(e.target.value.slice(0, 60))} aria-label="Project name" spellCheck={false} />

@@ -1,6 +1,6 @@
 /** Rent receipts, counter bills and salary slips. Pure models plus layouts onto the shared page engine (so ₹ and Devanagari work); the tools only gather input and call renderPdf. */
 import { Flow, fit, wrap, type Cmd, type FontKey, type Measure, type Page } from "./layout";
-import { amountInWords, fmtMoney, parseNum, prettyDate, qrCmds, toMinor, upiLink } from "./invoice";
+import { amountInWords, currencyDigits, fmtMoney, parseNum, prettyDate, qrCmds, toMinor, upiLink } from "./invoice";
 import { loadFonts, renderPdf, type FontLoader, type Fonts } from "./pdf";
 import { checkPan } from "../more/longtail-math";
 
@@ -102,7 +102,7 @@ export function billTotals(lines: BillLine[], i: Pick<BillInput, "taxMode" | "ta
   if (i.taxMode === "exclusive") { tax = Math.round(base * r); total = base + tax; }
   else if (i.taxMode === "inclusive") { taxable = Math.round(base / (1 + r)); tax = base - taxable; }
   let round = 0;
-  if (i.roundOff) { const unit = 10 ** (cur === "INR" || cur === "USD" || cur === "EUR" || cur === "GBP" ? 2 : 0); round = Math.round(total / unit) * unit - total; total += round; }
+  if (i.roundOff) { const unit = 10 ** currencyDigits(cur); round = Math.round(total / unit) * unit - total; total += round; }
   return { subtotal, discount, taxable, tax, round, total };
 }
 const BILL_W = 226.77;
@@ -163,6 +163,7 @@ export function parseRows(text: string, cur: string, what: string): Row[] {
     if (c.length < 2 || !c[0] || !Number.isFinite(v) || v < 0) throw new Error(`${what}, line ${n + 1} ("${raw.slice(0, 30)}"): use  name | amount.`);
     out.push({ label: c[0], minor: toMinor(v, cur) });
   }
+  if (out.length > 24) throw new Error(`${what}: a one-page payslip holds up to 24 lines. Combine some of them.`);
   return out;
 }
 export function slipTotals(e: Row[], d: Row[]) { const ge = e.reduce((a, r) => a + r.minor, 0), gd = d.reduce((a, r) => a + r.minor, 0); return { gross: ge, deductions: gd, net: ge - gd }; }

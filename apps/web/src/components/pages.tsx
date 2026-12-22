@@ -5,11 +5,12 @@ import type { Category, ToolDefinition } from "@flick/core";
 import { Sprite, PixelIcon } from "./pixel";
 import { ToolList } from "./home";
 import { byPopularity, popularTools, searchPopular } from "@/lib/popular";
-import { CATEGORY_META, categories, counts, tools, toolIcon, toolsIn } from "@/lib/catalog";
+import { CATEGORY_META, categories, counts, getTool, tools, toolIcon, toolsIn } from "@/lib/catalog";
 import { favoritesStore, recentStore, hapticsStore, themeStore, motionStore, applyTheme, clearAllLocalData } from "@/lib/store";
 import { desktop } from "@/lib/platform";
 import { BRAND } from "@/lib/brand";
 import { NEW_IDS, newTools } from "@/lib/new-tools";
+import { COLLECTIONS } from "@/lib/collections";
 import { UpdateCard } from "./update-watcher";
 import { BackgroundCard, ShortcutCard, ThemeCard, WheelCard } from "./settings-native";
 
@@ -49,6 +50,7 @@ const Card = ({ t }: { t: ToolDefinition }) => <Link href={`/tools/${t.id}/`} cl
 /** The all-tools page: big headline, one search, trust row, a strip of every tool, then tools grouped by category (layout inspired by backbencher). */
 export function AllTools() {
   const [q, setQ] = useState(""), [cat, setCat] = useState<Category | "all" | "new" | "top">("all");
+  const [set, setSet] = useState(""), picked = COLLECTIONS.find((c) => c.id === set);
   useEffect(() => { const v = new URLSearchParams(location.search).get("q"); if (v) setQ(v.slice(0, 80)); }, []);
   const found = useMemo(() => (q.trim() ? searchPopular(tools, q, 100) : null), [q]);
   const groups = useMemo(() => categories.filter((c) => (cat === "all" || cat === c) && toolsIn(c).length).map((c) => [c, byPopularity(toolsIn(c))] as const), [cat]);
@@ -70,6 +72,8 @@ export function AllTools() {
           {found.length ? <div className="tx-grid">{found.map((t) => <Card key={t.id} t={t} />)}</div> : <div className="empty"><Sprite size={64} state="error" /><h3>No match for “{q}”</h3><p>Try “pdf”, “json” or “compress”.</p></div>}</section>
       ) : (<>
         <div className="tx-strip" role="region" aria-label="New and most used tools"><div className="tx-strip-track" style={{ ["--tape-s" as string]: `${reel.length * 4}s` }}>{strip(0)}{strip(1)}</div></div>
+        {cat === "all" && <section className="tx-sets" aria-label="Collections">{COLLECTIONS.map((c) => <button key={c.id} type="button" className="tx-set" aria-pressed={set === c.id} onClick={() => setSet(set === c.id ? "" : c.id)}><b>{c.name}</b><span>{c.blurb}</span></button>)}</section>}
+        {cat === "all" && picked && <section className="tx-group" aria-label={picked.name}><h2>{picked.name}<small>{picked.tools.length}</small></h2><div className="tx-grid">{picked.tools.map((id) => { const t = getTool(id); return t ? <Card key={id} t={t} /> : null; })}</div></section>}
         <div className="tx-cats" role="group" aria-label="Category"><button aria-pressed={cat === "all"} onClick={() => setCat("all")}>All<small>{tools.length}</small></button><button aria-pressed={cat === "new"} onClick={() => setCat("new")}>New<small>{newTools(tools, 999).length}</small></button><button aria-pressed={cat === "top"} onClick={() => setCat("top")}>Most used<small>{popularTools(tools, 24).length}</small></button>{categories.filter((c) => counts[c]).map((c) => <button key={c} aria-pressed={cat === c} onClick={() => setCat(c)}><span className="ico" data-cat={c} style={{ width: 20, height: 20, borderRadius: 6, display: "grid", placeItems: "center" }}><PixelIcon name={CATEGORY_META[c].icon} size={12} /></span>{CATEGORY_META[c].name}<small>{counts[c]}</small></button>)}</div>
         {(cat === "new" || cat === "top") && (() => { const list = cat === "new" ? newTools(tools, 999) : popularTools(tools, 24); return <section className="tx-group" aria-label={cat === "new" ? "New tools" : "Most used tools"}><h2>{cat === "new" ? "New" : "Most used"}<small>{cat === "new" ? "just added" : "what people open every day"}</small></h2><div className="tx-grid">{list.map((t) => <Card key={t.id} t={t} />)}</div></section>; })()}
         {cat !== "new" && cat !== "top" && groups.map(([c, list]) => {

@@ -1,6 +1,10 @@
+import type { Metadata } from "next";
+import { BRAND } from "@/lib/brand";
 import Link from "next/link";
 import { popularTools } from "@/lib/popular";
 import { tools } from "@/lib/catalog";
+
+export const metadata: Metadata = { title: { absolute: `Page not found | ${BRAND.name}` }, robots: { index: false, follow: true } };
 
 export default function NotFound() {
   return (

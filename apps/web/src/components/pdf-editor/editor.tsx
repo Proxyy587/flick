@@ -25,7 +25,7 @@ const MIN_ZOOM = 0.25, MAX_ZOOM = 4;
 const baseName = (n: string) => n.replace(/\.pdf$/i, "");
 const specsOf = (s: Source, docIndex: number): PageSpec[] => s.sizes.map((_, i) => ({ id: uid(), src: { doc: docIndex, page: i }, rotate: 0 }));
 
-export function PdfEditor() {
+export function PdfEditor({ heading, blurb }: { heading?: string; blurb?: string }) {
   const { toast } = useApp();
   const hist = useHistory<Doc>({ pages: [], annots: [] });
   const doc = hist.value;
@@ -202,8 +202,8 @@ export function PdfEditor() {
   if (!sources[0]) return (
     <div className="st st-empty">
       <div className="st-hero">
-        <h1 className="page-title">PDF Editor</h1>
-        <p className="muted">Edit text, whiteout, highlight, draw, sign, fill forms, and rearrange pages. Your file never leaves this device.</p>
+        <h1 className="page-title">{heading ?? "PDF Editor"}</h1>
+        <p className="muted">{blurb ?? "Edit text, whiteout, highlight, draw, sign, fill forms, and rearrange pages. Your file never leaves this device."}</p>
         <DropZone multiple={false} accept="application/pdf,.pdf" title={busy ? "Opening…" : "Drop a PDF to edit"} hint="PDF · up to 200 MB" onFiles={(f) => void openFiles(f, true)} />
         {error && <div className="notice err" role="alert"><div><div style={{ fontWeight: 500 }}>That didn’t work</div><pre>{error}</pre></div></div>}
       </div>

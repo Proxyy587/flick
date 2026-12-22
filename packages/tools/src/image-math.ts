@@ -6,7 +6,7 @@ export const MAX_PIXELS = 100_000_000; // 100 MP guard against decompression bom
 export function calcResize(w: number, h: number, o: { mode: "percent" | "fit" | "exact"; percent?: number; width?: number; height?: number; noUpscale?: boolean }): [number, number] {
   let nw = w, nh = h;
   if (o.mode === "percent") { const p = (o.percent ?? 100) / 100; nw = w * p; nh = h * p; }
-  else if (o.mode === "exact") { nw = o.width || w; nh = o.height || h; }
+  else if (o.mode === "exact") { nw = o.width || (o.height ? (w * o.height) / h : w); nh = o.height || (o.width ? (h * o.width) / w : h); }
   else {
     const rw = o.width ? o.width / w : Infinity, rh = o.height ? o.height / h : Infinity;
     const r = Math.min(rw, rh);
@@ -23,6 +23,7 @@ export function centerCropRect(w: number, h: number, ratioW: number, ratioH: num
   const target = ratioW / ratioH;
   let cw = w, ch = Math.round(w / target);
   if (ch > h) { ch = h; cw = Math.round(h * target); }
+  cw = Math.max(1, cw); ch = Math.max(1, ch);
   return { x: Math.floor((w - cw) / 2), y: Math.floor((h - ch) / 2), w: cw, h: ch };
 }
 
@@ -36,16 +37,25 @@ export function extractPalette(rgba: Uint8ClampedArray | Uint8Array, k: number):
   if (!px.length) throw new ToolError("This image has no visible pixels to read colours from.");
   let boxes: number[][][] = [px];
   while (boxes.length < k) {
-    let bi = -1, best = 0;
-    boxes.forEach((b, i) => { if (b.length > 1 && b.length > best) { best = b.length; bi = i; } });
+    // Split the biggest box that still holds more than one colour; a large flat area must not stop the search.
+    let bi = -1, best = 0, ch = 0;
+    boxes.forEach((b, i) => {
+      if (b.length <= best) return;
+      const lo = [255, 255, 255], hi = [0, 0, 0];
+      for (const p of b) for (let c = 0; c < 3; c++) { if (p[c]! < lo[c]!) lo[c] = p[c]!; if (p[c]! > hi[c]!) hi[c] = p[c]!; }
+      const ranges = [0, 1, 2].map((c) => hi[c]! - lo[c]!), widest = ranges.indexOf(Math.max(...ranges));
+      if (ranges[widest]! > 0) { bi = i; best = b.length; ch = widest; }
+    });
     if (bi < 0) break;
     const box = boxes[bi]!;
-    const ranges = [0, 1, 2].map((c) => Math.max(...box.map((p) => p[c]!)) - Math.min(...box.map((p) => p[c]!)));
-    const ch = ranges.indexOf(Math.max(...ranges));
-    if (ranges[ch] === 0) { boxes[bi] = box; boxes = boxes.filter((_, i) => i !== bi).concat([box]); break; }
     box.sort((a, b) => a[ch]! - b[ch]!);
-    const mid = box.length >> 1;
-    boxes.splice(bi, 1, box.slice(0, mid), box.slice(mid));
+    // cut between two different values, as near the middle as possible, so one colour never lands in both halves
+    const mid = box.length >> 1, v = box[mid]![ch]!;
+    let lo = mid, hi = mid;
+    while (lo > 0 && box[lo - 1]![ch] === v) lo--;
+    while (hi < box.length && box[hi]![ch] === v) hi++;
+    const cut = lo > 0 && (hi >= box.length || mid - lo <= hi - mid) ? lo : hi;
+    boxes.splice(bi, 1, box.slice(0, cut), box.slice(cut));
   }
   let cents = boxes.filter((b) => b.length).map((b) => [0, 1, 2].map((c) => b.reduce((t, p) => t + p[c]!, 0) / b.length));
   // k-means refinement: median-cut alone mixes colours when the image is skewed toward one of them
@@ -68,13 +78,23 @@ export interface ImageFacts { format: string; width?: number; height?: number; m
 export function readImageFacts(b: Uint8Array): ImageFacts {
   const f: ImageFacts = { format: "unknown", hasGps: false, hasExif: false };
   const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
-  if (b.length > 24 && dv.getUint32(0) === 0x89504e47) { f.format = "PNG"; f.width = dv.getUint32(16); f.height = dv.getUint32(20); return f; }
-  if (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46) { f.format = "GIF"; f.width = dv.getUint16(6, true); f.height = dv.getUint16(8, true); return f; }
+  if (b.length > 24 && dv.getUint32(0) === 0x89504e47) { f.format = "PNG"; f.width = dv.getUint32(16); f.height = dv.getUint32(20);
+    for (let p = 8; p + 12 <= b.length; p += 12 + dv.getUint32(p)) if (dv.getUint32(p + 4) === 0x65584966) { parseExif(dv, p + 8, Math.min(b.length, p + 8 + dv.getUint32(p)), f); delete f.orientation; break; } // eXIf
+    return f; }
+  if (b.length >= 10 && b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46) { f.format = "GIF"; f.width = dv.getUint16(6, true); f.height = dv.getUint16(8, true); return f; }
   if (b.length > 30 && String.fromCharCode(...b.subarray(0, 4)) === "RIFF" && String.fromCharCode(...b.subarray(8, 12)) === "WEBP") {
     f.format = "WebP"; const t = String.fromCharCode(...b.subarray(12, 16));
     if (t === "VP8X") { f.width = 1 + (b[24]! | (b[25]! << 8) | (b[26]! << 16)); f.height = 1 + (b[27]! | (b[28]! << 8) | (b[29]! << 16)); }
     else if (t === "VP8L") { const v = dv.getUint32(21, true); f.width = (v & 0x3fff) + 1; f.height = ((v >> 14) & 0x3fff) + 1; }
     else if (t === "VP8 ") { f.width = dv.getUint16(26, true) & 0x3fff; f.height = dv.getUint16(28, true) & 0x3fff; }
+    for (let p = 12; p + 8 <= b.length; ) {
+      const len = dv.getUint32(p + 4, true);
+      if (dv.getUint32(p) === 0x45584946) { // "EXIF"
+        const start = p + 8 + (String.fromCharCode(...b.subarray(p + 8, p + 12)) === "Exif" ? 6 : 0);
+        parseExif(dv, start, Math.min(b.length, p + 8 + len), f); delete f.orientation; break;
+      }
+      p += 8 + len + (len & 1);
+    }
     return f;
   }
   if (b[0] !== 0xff || b[1] !== 0xd8) return f;
@@ -87,7 +107,7 @@ export function readImageFacts(b: Uint8Array): ImageFacts {
     if (m === 0xda || m === 0xd9) break;
     const len = dv.getUint16(p + 2);
     if (len < 2) break;
-    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) { f.height = dv.getUint16(p + 5); f.width = dv.getUint16(p + 7); }
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc && p + 9 <= b.length) { f.height = dv.getUint16(p + 5); f.width = dv.getUint16(p + 7); }
     if (m === 0xe1 && String.fromCharCode(...b.subarray(p + 4, p + 10)) === "Exif\0\0") parseExif(dv, p + 10, Math.min(b.length, p + 2 + len), f);
     p += 2 + len;
   }

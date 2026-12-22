@@ -1,5 +1,5 @@
 import { ToolError } from "@flick/core";
-import { isObj } from "./data-lib";
+import { has, isObj } from "./data-lib";
 
 type Sel =
   | { t: "name"; name: string }
@@ -94,9 +94,10 @@ const children = (v: unknown): [string | number, unknown][] =>
   Array.isArray(v) ? v.map((x, i) => [i, x]) : isObj(v) ? Object.entries(v) : [];
 const pathStr = (base: string, k: string | number) => (typeof k === "number" ? `${base}[${k}]` : `${base}['${k.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}']`);
 
-function descendants(m: Match): Match[] {
-  const out: Match[] = [m];
-  for (const [k, x] of children(m.value)) out.push(...descendants({ path: pathStr(m.path, k), value: x }));
+// Appends one at a time: push(...hugeList) overflows the stack.
+function descendants(m: Match, out: Match[] = []): Match[] {
+  out.push(m);
+  for (const [k, x] of children(m.value)) descendants({ path: pathStr(m.path, k), value: x }, out);
   return out;
 }
 
@@ -134,7 +135,7 @@ export function jsonPathQuery(doc: unknown, path: string): Match[] {
   let cur: Match[] = [{ path: "$", value: doc }];
   for (const seg of parsePath(path)) {
     const next: Match[] = [];
-    for (const m of cur) for (const c of seg.rec ? descendants(m) : [m]) next.push(...applySel(c, seg.sel, doc));
+    for (const m of cur) for (const c of seg.rec ? descendants(m) : [m]) for (const hit of applySel(c, seg.sel, doc)) next.push(hit);
     cur = next;
   }
   return cur;
@@ -169,13 +170,13 @@ function evalFilter(expr: string, current: unknown, root: unknown): unknown {
           if (!m) fail('expected a name after "." in the filter.');
           i += 1 + m![0].length;
           const k = m![0];
-          v = k === "length" && (Array.isArray(v) || typeof v === "string") ? (v as string | unknown[]).length : isObj(v) ? v[k] : undefined;
+          v = k === "length" && (Array.isArray(v) || typeof v === "string") ? (v as string | unknown[]).length : isObj(v) && has(v, k) ? v[k] : undefined;
         } else if (expr[i] === "[") {
           const close = expr.indexOf("]", i);
           if (close < 0) fail("a [ in the filter is never closed.");
           const inner = expr.slice(i + 1, close).trim();
           i = close + 1;
-          if (/^(['"]).*\1$/.test(inner)) v = isObj(v) ? v[inner.slice(1, -1)] : undefined;
+          if (/^(['"]).*\1$/.test(inner)) v = isObj(v) && has(v, inner.slice(1, -1)) ? v[inner.slice(1, -1)] : undefined;
           else if (/^-?\d+$/.test(inner) && Array.isArray(v)) v = v[Number(inner) < 0 ? v.length + Number(inner) : Number(inner)];
           else fail(`cannot read [${inner}] in the filter.`);
         } else break;

@@ -143,7 +143,7 @@ async function finish(f: FileInput, o: TranscodeOpts, ctx: ToolContext, extra: R
   const r = await transcode(f, o, ctx);
   const out = { ...r.file, name: r.file.name.replace(/(\.[^.]+)$/, `-${extra.tag ?? "edited"}$1`) };
   delete extra.tag;
-  const warn = r.file.bytes.length > f.size * 1.2 ? "The result is larger than the original; this browser's encoder is less efficient than the one that made your file. Try the Compress Video tool." : undefined;
+  const warn = r.file.bytes.length > f.size * 1.2 ? `The result is larger than the original; this browser's encoder is less efficient than the one that made your file. ${out.name.includes("-compressed.") ? "Try a smaller size or quality, or keep your original." : "Try the Compress Video tool."}` : undefined;
   return { files: [out], text: warn, meta: { size: formatBytes(r.file.bytes.length), original: formatBytes(f.size), length: formatTime(r.seconds), resolution: `${r.plan.outW}x${r.plan.outH}`, ...extra } };
 }
 
@@ -268,7 +268,7 @@ export const videoToGif = mk({
         frames.push({ rgba: grab(op.video, w, h).getContext("2d")!.getImageData(0, 0, w, h).data, delayMs: 1000 / fps });
         ctx.onProgress((i + 1) / times.length, `Frame ${i + 1} of ${times.length}`);
       }
-      const bytes = encodeGif(w, h, frames, { loop: optB(o, "loop") ? 0 : 1 });
+      const bytes = encodeGif(w, h, frames, { loop: optB(o, "loop") ? 0 : -1 });
       return { files: [{ name: `${stem(f.name)}.gif`, mime: "image/gif", bytes }], meta: { frames: frames.length, size: formatBytes(bytes.length), resolution: `${w}x${h}` } };
     } finally { op.dispose(); }
   },
@@ -307,7 +307,7 @@ export const imageSequenceToGif = defineTool({
         ctx.onProgress((i + 1) / bitmaps.length);
         return { rgba: g.getImageData(0, 0, w, h).data, delayMs: delay };
       });
-      const bytes = encodeGif(w, h, frames, { loop: optB(o, "loop") ? 0 : 1 });
+      const bytes = encodeGif(w, h, frames, { loop: optB(o, "loop") ? 0 : -1 });
       return { files: [{ name: "animation.gif", mime: "image/gif", bytes }], meta: { frames: frames.length, size: formatBytes(bytes.length), resolution: `${w}x${h}` } };
     } finally { bitmaps.forEach((b) => b.close()); }
   },

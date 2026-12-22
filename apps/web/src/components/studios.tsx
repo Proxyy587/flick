@@ -15,8 +15,8 @@ const Recorder = dynamic(() => import("./screenrec/recorder").then((m) => m.Reco
 const BgEditor = dynamic(() => import("./bgremove/editor").then((m) => m.BgEditor), { ssr: false, loading });
 const OcrEditor = dynamic(() => import("./ocr/editor").then((m) => m.OcrEditor), { ssr: false, loading });
 export const STUDIOS: Record<string, (c: StudioCtx) => ReactNode> = {
-  "pdf-editor": () => <PdfEditor />,
-  "latex-editor": () => <LatexEditor />,
+  "pdf-editor": (c) => <PdfEditor heading={c.heading} blurb={c.blurb} />,
+  "latex-editor": (c) => <LatexEditor heading={c.heading} />,
   "flashcard-maker": (c) => <StudyApp heading={c.heading} blurb={c.blurb} />,
   "invoice-generator": (c) => <InvoiceMaker heading={c.heading} blurb={c.blurb} />,
   "resume-builder": (c) => <ResumeBuilder heading={c.heading} blurb={c.blurb} />,

@@ -21,6 +21,7 @@ export function runTool(id: string, input: ToolInput, options: Options, onProgre
       if (m.type === "done") resolve(m.out); else reject(new ToolRunError(m.message || "The tool failed without a message.", m.name || "Error"));
     };
     worker.onerror = (e) => { settled = true; worker.terminate(); reject(new ToolRunError(e.message || "The tool crashed.", "Error")); };
+    worker.onmessageerror = () => { settled = true; worker.terminate(); reject(new ToolRunError("The result could not be read back.", "Error")); };
     worker.postMessage({ id, input, options });
   });
   return { promise, cancel() { if (settled) return; settled = true; worker.terminate(); rejectFn(Object.assign(new Error("Cancelled"), { name: "AbortError" })); } };
@@ -29,7 +30,9 @@ export function runTool(id: string, input: ToolInput, options: Options, onProgre
 /** SVG drawing and browser info need the page's DOM, so these few tools run here instead of in a Worker. */
 function runOnMainThread(id: string, input: ToolInput, options: Options, onProgress?: (f: number, m?: string) => void): Run {
   const ac = new AbortController();
-  const promise = (async () => {
+  // Cancel answers at once, even when the tool never looks at its signal.
+  const aborted = new Promise<never>((_, reject) => ac.signal.addEventListener("abort", () => reject(Object.assign(new Error("Cancelled"), { name: "AbortError" }))));
+  const work = (async () => {
     const tool = await loadTool(id);
     if (!tool) throw new ToolRunError(`Unknown tool ${id}`, "Error");
     for (const f of input.files ?? []) if (f.blob) { f.bytes = new Uint8Array(await f.blob.arrayBuffer()); f.blob = undefined; }
@@ -37,5 +40,5 @@ function runOnMainThread(id: string, input: ToolInput, options: Options, onProgr
     try { return await tool.run(input, options, { signal: ac.signal, onProgress: (f, m) => onProgress?.(f, m) }); }
     catch (e) { const er = e as Error; throw er.name === "AbortError" ? er : new ToolRunError(er.message || "The tool failed without a message.", er.name || "Error"); }
   })();
-  return { promise, cancel() { ac.abort(); } };
+  return { promise: Promise.race([work, aborted]), cancel() { ac.abort(); } };
 }

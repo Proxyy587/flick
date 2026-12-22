@@ -102,7 +102,7 @@ export const sizeByKey = (k: string): SizeSpec => {
 };
 
 export const slugName = (s: string, fallback: string) =>
-  s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 40) || fallback;
+  s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 40) || fallback;
 
 // ---------- canvas rendering (browser only) ----------
 

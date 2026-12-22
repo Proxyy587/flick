@@ -21,7 +21,7 @@ export function orderParts(names: string[]): PartRef[] {
   const ok = refs as PartRef[], bases = [...new Set(ok.map((r) => r.base))];
   if (bases.length > 1) throw new Error(`These parts belong to different files (${bases.slice(0, 3).join(", ")}). Add the parts of one file at a time.`);
   ok.sort((a, b) => a.index - b.index);
-  for (let i = 0; i < ok.length; i++) { if (ok[i]!.index === i + 1) continue; throw new Error(ok[i]!.index === (ok[i - 1]?.index ?? 0) ? `Part ${ok[i]!.index} is added twice.` : `Part ${i + 1} is missing. The parts must run from .001 with no gaps.`); }
+  for (let i = 0; i < ok.length; i++) { if (ok[i]!.index === i + 1) continue; if (ok[i]!.index === 0) throw new Error("Parts are numbered from .001, so a .000 file does not belong to this set."); throw new Error(ok[i]!.index === (ok[i - 1]?.index ?? 0) ? `Part ${ok[i]!.index} is added twice.` : `Part ${i + 1} is missing. The parts must run from .001 with no gaps.`); }
   return ok;
 }
 
@@ -29,28 +29,42 @@ export function orderParts(names: string[]): PartRef[] {
 export interface EnvResult { text: string; keys: number; duplicates: string[]; problems: string[]; empty: string[] }
 const KEY = /^[A-Za-z_][A-Za-z0-9_.]*$/;
 export function tidyEnv(src: string, o: { sort: boolean; dedupe: boolean; mode: "keep" | "example" | "mask" }): EnvResult {
+  interface Item { key: string; value: string; exp: string; comment: string[] }
   const lines = src.replace(/^\uFEFF/, "").split(/\r?\n/), seen = new Map<string, number>(), problems: string[] = [], duplicates: string[] = [], empty: string[] = [];
-  interface Item { key: string; value: string; comment: string[]; raw: string }
   const items: Item[] = []; let pending: string[] = [];
-  lines.forEach((line, n) => {
-    const t = line.trim();
-    if (!t) { return; }
-    if (t.startsWith("#")) { pending.push(t); return; }
-    const m = /^(?:export\s+)?([^=\s]+)\s*=\s*(.*)$/.exec(t);
-    if (!m) { problems.push(`Line ${n + 1} has no "=": ${t.slice(0, 40)}`); return; }
-    const key = m[1]!, value = m[2]!;
-    if (!KEY.test(key)) problems.push(`Line ${n + 1}: "${key}" is not a usual variable name (letters, digits and _, not starting with a digit).`);
-    if (/^[^"'].*\s#/.test(value)) problems.push(`Line ${n + 1}: "${key}" has " #" in an unquoted value; many parsers treat the rest as a comment. Quote the value.`);
-    if (/^[^"'].*\s/.test(value) && !/\s#/.test(value)) problems.push(`Line ${n + 1}: "${key}" has spaces and no quotes. Quote it: ${key}="${value}".`);
-    if ((value.startsWith('"') && !/"$/.test(value.replace(/\s+#.*$/, "")) ) || (value.startsWith("'") && !/'$/.test(value))) problems.push(`Line ${n + 1}: the quote in "${key}" is never closed.`);
+  const share = o.mode === "keep"; // the other two outputs are meant to be pasted to someone, so nothing secret may be echoed
+  for (let n = 0; n < lines.length; n++) {
+    const t = lines[n]!.trim(), at = n + 1;
+    if (!t) continue;
+    if (t.startsWith("#")) { pending.push(share ? t : t.replace(/^(#+\s*(?:export\s+)?[A-Za-z_][\w.]*\s*=).*$/, "$1")); continue; }
+    const m = /^(export\s+)?([^=\s]+)\s*=\s*(.*)$/.exec(t);
+    if (!m) { problems.push(`Line ${at} has no "="${share ? `: ${t.slice(0, 40)}` : "."}`); continue; }
+    const exp = m[1] ? "export " : "", key = m[2]!; let value = m[3]!, closed = true;
+    const q = value[0];
+    if (q === '"' || q === "'") {
+      // A quoted value may run over several lines (private keys, certificates).
+      const ends = (v: string) => new RegExp(`^${q}(?:\\\\[\\s\\S]|[^${q}\\\\])*${q}(?:\\s+#.*)?\\s*$`).test(v);
+      if (!ends(value)) {
+        let j = n, joined = value;
+        while (!ends(joined) && j + 1 < lines.length) joined += "\n" + lines[++j]!;
+        if (ends(joined)) { value = joined; n = j; }
+        else { closed = false; if (!share) n = lines.length; }
+      }
+    }
+    if (!KEY.test(key)) problems.push(`Line ${at}: "${share ? key : key.slice(0, 20)}" is not a usual variable name (letters, digits and _, not starting with a digit).`);
+    if (/^[^"'].*\s#/.test(value)) problems.push(`Line ${at}: "${key}" has " #" in an unquoted value; many parsers treat the rest as a comment. Quote the value.`);
+    if (/^[^"'].*\s/.test(value) && !/\s#/.test(value)) problems.push(`Line ${at}: "${key}" has spaces and no quotes. Quote it: ${key}="${share ? value : "…"}".`);
+    if (!closed) problems.push(`Line ${at}: the quote in "${key}" is never closed.`);
     if (value === "" || value === '""' || value === "''") empty.push(key);
-    if (seen.has(key)) { duplicates.push(key); if (o.dedupe) { items[seen.get(key)!] = { key, value, comment: pending, raw: t }; pending = []; return; } }
+    const item: Item = { key, value, exp, comment: pending }; pending = [];
+    const first = seen.get(key);
+    if (first !== undefined) { duplicates.push(key); if (o.dedupe) { items[first] = { ...item, comment: [...items[first]!.comment, ...item.comment] }; continue; } }
     else seen.set(key, items.length);
-    items.push({ key, value, comment: pending, raw: t }); pending = [];
-  });
+    items.push(item);
+  }
   const list = o.sort ? [...items].sort((a, b) => a.key.localeCompare(b.key)) : items;
   const val = (v: string) => (o.mode === "example" ? "" : o.mode === "mask" ? (v.replace(/^["']|["']$/g, "").length > 6 ? v.replace(/^["']|["']$/g, "").slice(0, 2) + "••••••" : "••••••") : v);
-  const body = list.flatMap((it) => [...it.comment, `${it.key}=${val(it.value)}`]);
+  const body = [...list.flatMap((it) => [...it.comment, `${it.exp}${it.key}=${val(it.value)}`]), ...pending];
   return { text: (body.length ? body.join("\n") : "") + (body.length ? "\n" : ""), keys: items.length, duplicates: [...new Set(duplicates)], problems, empty };
 }
 
@@ -70,6 +84,8 @@ function styleObj(css: string): string {
 function jsxNode(n: XNode, depth: number, o: { rootProps: boolean }, isRoot: boolean): string {
   const pad = "  ".repeat(depth), attrs: string[] = [];
   for (const [k, v] of n.attrs) {
+    // Event handlers and editor-only namespaces do not compile or do not belong in a component.
+    if (/^on/i.test(k) || (k.includes(":") && !/^(xlink|xml|xmlns:xlink)(:|$)/.test(k))) continue;
     if (k === "style") { attrs.push(`style=${styleObj(v)}`); continue; }
     const name = camelAttr(k);
     attrs.push(/["{}\n<>&]/.test(v) ? `${name}={${jsStr(v)}}` : `${name}="${v}"`);
@@ -78,7 +94,7 @@ function jsxNode(n: XNode, depth: number, o: { rootProps: boolean }, isRoot: boo
   const open = `${pad}<${n.name}${attrs.length ? " " + attrs.join(" ") : ""}`;
   if (!n.children.length) return `${open} />`;
   if (n.name === "style") return `${open}>{${"`"}${n.children.filter((c): c is string => typeof c === "string").join("").replace(/[`\\]|\$\{/g, "\\$&")}${"`"}}</style>`;
-  const kids = n.children.map((c) => (typeof c === "string" ? `${pad}  ${/^[^{}<>&\s][^{}<>]*$/.test(c.trim()) ? escapeXml(c.trim()) : `{${jsStr(c.trim())}}`}` : jsxNode(c, depth + 1, o, false)));
+  const kids = n.children.filter((c) => typeof c === "string" || !(c.name.includes(":") || /^(script|metadata)$/i.test(c.name))).map((c) => (typeof c === "string" ? `${pad}  ${/^[^{}<>&\s][^{}<>]*$/.test(c.trim()) ? escapeXml(c.trim()) : `{${jsStr(c.trim())}}`}` : jsxNode(c, depth + 1, o, false)));
   return `${open}>\n${kids.join("\n")}\n${pad}</${n.name}>`;
 }
 export function svgToJsx(svg: string, o: { name: string; typescript: boolean; rootProps: boolean; size1em: boolean }): string {
@@ -100,7 +116,7 @@ export const normSource = (s: string) => { const t = s.trim().replace(/^'|'$/g, 
 export function buildCsp(values: Record<string, string>, upgrade: boolean): { header: string; meta: string; metaNote: string; warnings: string[] } {
   const parts: string[] = [], warnings: string[] = [];
   for (const d of CSP_DIRECTIVES) {
-    const srcs = (values[d] ?? "").split(/[\s,]+/).filter(Boolean).map(normSource);
+    const srcs = (values[d] ?? "").split(/[\s,;]+/).filter(Boolean).map(normSource);
     if (!srcs.length) continue;
     if (srcs.includes("'none'") && srcs.length > 1) warnings.push(`${d}: 'none' cannot be combined with other sources, so the others are ignored by browsers.`);
     parts.push(`${d} ${[...new Set(srcs)].join(" ")}`);
@@ -112,14 +128,14 @@ export function buildCsp(values: Record<string, string>, upgrade: boolean): { he
       else if (s === "data:" && /script|default/.test(d)) warnings.push(`${d} data: lets attackers run script from a data: URL.`);
     }
   }
+  if (!parts.length) throw new Error("Fill in at least one directive, or pick a starting point.");
   if (upgrade) parts.push("upgrade-insecure-requests");
   const has = (d: string) => parts.some((p) => p.startsWith(d + " "));
   if (!has("object-src") && !has("default-src")) warnings.push("No object-src or default-src: plugins are not restricted. Add object-src 'none'.");
   if (!has("base-uri")) warnings.push("No base-uri: an injected <base> tag could redirect relative links. Add base-uri 'self'.");
-  if (!parts.length) throw new Error("Fill in at least one directive, or pick a starting point.");
   const header = parts.join("; ");
   const metaNote = has("frame-ancestors") ? "The <meta> form ignores frame-ancestors; send that one as an HTTP header." : "";
-  return { header, metaNote, meta: `<meta http-equiv="Content-Security-Policy" content="${header.replace(/"/g, "&quot;")}">`, warnings };
+  return { header, metaNote, meta: `<meta http-equiv="Content-Security-Policy" content="${header.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")}">`, warnings };
 }
 export const CSP_PRESETS: Record<string, Record<string, string>> = {
   strict: { "default-src": "'self'", "script-src": "'self'", "style-src": "'self'", "img-src": "'self' data:", "font-src": "'self'", "connect-src": "'self'", "object-src": "'none'", "base-uri": "'self'", "form-action": "'self'", "frame-ancestors": "'none'" },
@@ -136,8 +152,8 @@ export function offerBody(i: OfferInput): { subject: string; paras: string[] } {
       `Dear ${i.candidate},`,
       `We are pleased to offer you the position of ${i.position}${i.department ? ` in the ${i.department} team` : ""} at ${i.company}${i.reportsTo ? `, reporting to ${i.reportsTo}` : ""}. Your place of work will be ${i.location || "our office"}, and we would like you to join us on ${prettyDate(i.startDate)}.`,
       `Your annual compensation will be ${ctc} (${words}), paid in monthly instalments less applicable taxes and statutory deductions. A breakup of this amount will be shared with you separately.`,
-      `${i.probationMonths > 0 ? `You will be on probation for ${i.probationMonths} month${i.probationMonths === 1 ? "" : "s"} from your joining date. ` : ""}After that, either party may end the employment by giving ${i.noticeDays} days' written notice.`,
-      `This offer is subject to satisfactory verification of your documents and references. Please sign and return a copy of this letter within ${i.validDays} days to confirm your acceptance; after that the offer lapses.`,
+      `${i.probationMonths > 0 ? `You will be on probation for ${i.probationMonths} month${i.probationMonths === 1 ? "" : "s"} from your joining date. After that, either` : "Either"} party may end the employment ${i.noticeDays > 0 ? `by giving ${i.noticeDays} day${i.noticeDays === 1 ? "" : "s"}' written notice` : "by giving written notice"}.`,
+      `This offer is subject to satisfactory verification of your documents and references. Please sign and return a copy of this letter within ${i.validDays} day${i.validDays === 1 ? "" : "s"} to confirm your acceptance; after that the offer lapses.`,
       `We look forward to working with you.`,
     ],
   };
@@ -147,14 +163,17 @@ export function tenure(from: string, to: string): { years: number; months: numbe
   const a = new Date(from + "T00:00:00Z"), b = new Date(to + "T00:00:00Z");
   if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime())) throw new Error("Both dates must look like 2024-03-31.");
   if (b < a) throw new Error("The last working day is before the joining date.");
-  let months = (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + b.getUTCMonth() - a.getUTCMonth(); const anchor = new Date(Date.UTC(a.getUTCFullYear(), a.getUTCMonth() + months, a.getUTCDate()));
-  if (anchor > b) { months--; anchor.setUTCMonth(anchor.getUTCMonth() - 1); }
-  return { years: Math.floor(months / 12), months: months % 12, days: Math.round((b.getTime() - Date.UTC(a.getUTCFullYear(), a.getUTCMonth() + months, a.getUTCDate())) / 86400000) };
+  // The same day `m` months later, held to the end of a shorter month (31 January + 1 month = 29 February).
+  const after = (m: number) => Math.min(Date.UTC(a.getUTCFullYear(), a.getUTCMonth() + m, a.getUTCDate()), Date.UTC(a.getUTCFullYear(), a.getUTCMonth() + m + 1, 0));
+  let months = (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + b.getUTCMonth() - a.getUTCMonth();
+  if (after(months) > b.getTime()) months--;
+  return { years: Math.floor(months / 12), months: months % 12, days: Math.round((b.getTime() - after(months)) / 86400000) };
 }
 const PRON = { he: ["he", "his", "him"], she: ["she", "her", "her"], they: ["they", "their", "them"] } as const;
 export function experienceBody(i: ExperienceInput): { subject: string; paras: string[] } {
-  const t = tenure(i.from, i.to), [sub, pos, obj] = PRON[i.pronoun], was = i.pronoun === "they" ? "were" : "was";
-  const dur = [t.years && `${t.years} year${t.years === 1 ? "" : "s"}`, t.months && `${t.months} month${t.months === 1 ? "" : "s"}`, !t.years && !t.months && `${t.days + 1} day${t.days === 0 ? "" : "s"}`].filter(Boolean).join(" and ");
+  // Both the first and the last working day count, so measure up to the day after the last one.
+  const t = tenure(i.from, new Date(Date.parse(`${i.to}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)), [sub, pos, obj] = PRON[i.pronoun], was = i.pronoun === "they" ? "were" : "was";
+  const dur = [t.years && `${t.years} year${t.years === 1 ? "" : "s"}`, t.months && `${t.months} month${t.months === 1 ? "" : "s"}`, !t.years && !t.months && `${t.days} day${t.days === 1 ? "" : "s"}`].filter(Boolean).join(" and ");
   return {
     subject: "Experience certificate",
     paras: [

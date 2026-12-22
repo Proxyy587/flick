@@ -59,7 +59,7 @@ describe("running", () => {
     const w = wf(newStep("json-formatter"), newStep("yaml-json"), newStep("base64"));
     const r = await runWorkflow(w, { text: "{broken" }, { runStep: direct as never, onState: (i, s) => (states[i] = s) });
     expect(r).toMatchObject({ ok: false, failedAt: 0 });
-    expect(r.error).toMatch(/Step 1 \(JSON Formatter\): Not valid JSON/);
+    expect(r.error).toMatch(/Step 1 \(JSON Formatter\): That is not valid JSON\. Line 1/);
     expect(states).toEqual({ 0: "error", 1: "skipped", 2: "skipped" });
   });
   it("needs input for step one", async () => {

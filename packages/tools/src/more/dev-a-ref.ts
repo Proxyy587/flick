@@ -7,7 +7,7 @@ export const PATTERNS: PatternDef[] = [
   { id: "email", name: "Email address", source: "[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}", flags: "g", note: "Practical match for most real addresses; not the full RFC 5322 grammar.", sample: "Write to ada@example.com or sam.lee+news@mail.co.uk today.", nonMatch: "ada@@example" },
   { id: "url", name: "Web URL (http/https)", source: "https?:\\/\\/(?:www\\.)?[-\\w@:%.+~#=]{1,256}\\.[a-zA-Z]{2,63}\\b[-\\w()@:%+.~#?&/=]*", flags: "g", note: "Finds http and https links in free text.", sample: "See https://example.com/path?x=1 and http://a.dev.", nonMatch: "ftp://example.com" },
   { id: "ipv4", name: "IPv4 address", source: "\\b(?:(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)\\b", flags: "g", note: "Four numbers 0-255 separated by dots.", sample: "Server 192.168.1.10 and 8.8.8.8", nonMatch: "256.1.1.1" },
-  { id: "ipv6", name: "IPv6 address (full or short)", source: "\\b(?:[A-Fa-f0-9]{1,4}:){7}[A-Fa-f0-9]{1,4}\\b|\\b(?:[A-Fa-f0-9]{1,4}:){1,7}:(?:[A-Fa-f0-9]{1,4}(?::[A-Fa-f0-9]{1,4}){0,6})?|::1\\b", flags: "g", note: "Covers full form and common :: shortenings.", sample: "Host 2001:0db8:85a3:0000:0000:8a2e:0370:7334 and ::1", nonMatch: "12345::" },
+  { id: "ipv6", name: "IPv6 address (full or short)", source: "\\b(?:[A-Fa-f0-9]{1,4}:){7}[A-Fa-f0-9]{1,4}\\b|\\b(?:[A-Fa-f0-9]{1,4}:){1,7}:(?:[A-Fa-f0-9]{1,4}(?::[A-Fa-f0-9]{1,4}){0,6})?|(?<![\\w:])::[A-Fa-f0-9]{1,4}(?::[A-Fa-f0-9]{1,4}){0,6}\\b", flags: "g", note: "Covers full form and common :: shortenings.", sample: "Host 2001:0db8:85a3:0000:0000:8a2e:0370:7334 and ::1", nonMatch: "12345::" },
   { id: "date-iso", name: "Date (YYYY-MM-DD)", source: "\\b\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])\\b", flags: "g", note: "ISO 8601 calendar date; does not check month lengths.", sample: "Due 2024-03-15, shipped 2023-12-01.", nonMatch: "2024-13-01" },
   { id: "date-us", name: "Date (MM/DD/YYYY)", source: "\\b(?:0?[1-9]|1[0-2])\\/(?:0?[1-9]|[12]\\d|3[01])\\/\\d{4}\\b", flags: "g", note: "US style slash date.", sample: "On 3/15/2024 and 12/01/2023.", nonMatch: "13/45/2024" },
   { id: "time-24h", name: "Time (24-hour HH:MM)", source: "\\b(?:[01]\\d|2[0-3]):[0-5]\\d\\b", flags: "g", note: "Hours 00-23, minutes 00-59.", sample: "Open 09:30 to 17:45.", nonMatch: "25:61" },
@@ -156,11 +156,12 @@ export function mimeToExts(mime: string): string[] {
 }
 export function extToMime(s: string): string | undefined {
   const ext = s.trim().toLowerCase().replace(/^.*\./, "").replace(/^\*?\.?/, "");
-  return MIME_TABLE[ext];
+  return Object.prototype.hasOwnProperty.call(MIME_TABLE, ext) ? MIME_TABLE[ext] : undefined;
 }
 export function lookupMimeLine(line: string): string {
   const q = line.trim();
-  if (q.includes("/") && !/\.[A-Za-z0-9]+$/.test(q)) {
+  // Many MIME types contain dots (application/vnd.ms-excel), so do not mistake them for file names.
+  if (mimeToExts(q).length || /^(?:application|audio|video|image|text|font|multipart|message|model)\/[\w.+-]+(?:\s*;.*)?$/i.test(q) && !extToMime(q) || (q.includes("/") && !/\.[A-Za-z0-9]+$/.test(q))) {
     const exts = mimeToExts(q);
     if (!exts.length) throw new ToolError(`No common extension known for "${q}".`);
     return `${q}  ->  ${exts.map((e) => "." + e).join(" ")}`;

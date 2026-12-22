@@ -87,7 +87,7 @@ export function slugify(s: string): string {
 export function branchName(description: string, ticket: string, prefix: string, maxLen: number): string {
   const t = ticket.trim().replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
   const d = slugify(description);
-  if (!d && !t) throw new ToolError("Add a short description (or a ticket) first.");
+  if (!d && !t) throw new ToolError(description.trim() ? "Branch names here use English letters and digits. Write the description in those, or add a ticket." : "Add a short description (or a ticket) first.");
   let name = [t, d].filter(Boolean).join("-");
   if (maxLen > 0 && name.length > maxLen) name = name.slice(0, maxLen).replace(/-+$/, "");
   return prefix === "none" ? name : `${prefix}/${name}`;
@@ -271,7 +271,9 @@ export const semverCalculator = defineTool({
     }
     if (mode === "bump") {
       const v = mustSemver(text.trim().split(/\s+/)[0]!);
-      return { text: fmtSemver(bumpSemver(v, optS(o, "bump") as BumpKind, optS(o, "preid").trim())) };
+      const preid = optS(o, "preid").trim();
+      if (preid && !/^[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*$/.test(preid)) throw new ToolError("A pre-release name can only use letters, digits, hyphens and dots, like beta or rc.");
+      return { text: fmtSemver(bumpSemver(v, optS(o, "bump") as BumpKind, preid)) };
     }
     if (mode === "sort") {
       const vs = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => ({ l, v: mustSemver(l) }));
@@ -318,8 +320,8 @@ export function parseGithubUrl(raw: string): GhParts {
   else if (rawHost) {
     const p = rawHost[1]!.split("/");
     if (p.length < 3) throw bad();
-    out.owner = p[0]!; out.repo = p[1]!; out.kind = "file"; out.ref = p[2]!.replace(/^refs$/, p[4] ?? ""); out.path = p.slice(3).join("/");
-    if (p[2] === "refs" && p[3] === "heads") { out.ref = p[4] ?? ""; out.path = p.slice(5).join("/"); }
+    out.owner = p[0]!; out.repo = p[1]!; out.kind = "file"; out.ref = p[2]!; out.path = p.slice(3).join("/");
+    if (p[2] === "refs" && (p[3] === "heads" || p[3] === "tags")) { out.ref = p[4] ?? ""; out.path = p.slice(5).join("/"); }
     return finish(out, bad);
   } else if (/^(?:https?:\/\/)?(?:www\.)?github\.com\//i.test(s)) {
     s = s.replace(/^(?:https?:\/\/)?(?:www\.)?github\.com\//i, "").replace(/[?#].*$/, "");
@@ -430,7 +432,7 @@ export const sqlInsertGenerator = defineTool({
   ],
   async run(input, o) {
     const text = sqlInsert(needText(input, "some rows"), optS(o, "table"), optS(o, "dialect") as Dialect, optN(o, "batch"), optB(o, "emptyAsNull"), optS(o, "delimiter"));
-    return { text, meta: { statements: text.split("\n\n").length } };
+    return { text, meta: { statements: text.split(/^INSERT INTO /m).length - 1 } };
   },
 });
 
@@ -558,6 +560,7 @@ export const regexMatchExtractor = defineTool({
     const rows = extractMatches(needText(input, "some text to search"), compileRegex(optS(o, "pattern"), optS(o, "flags")));
     if (!rows.length) return { text: "No matches.", meta: { matches: 0 } };
     const mode = optS(o, "output");
+    if (mode === "groups" && !rows[0]!.groups.length) throw new ToolError("This pattern has no capture groups. Wrap the part you want in ( ), or show each full match.");
     let lines = mode === "json" ? [] : rows.map((r) => (mode === "groups" ? r.groups.map((g) => g ?? "").join("\t") : r.match));
     if (optB(o, "unique")) lines = [...new Set(lines)];
     const text = mode === "json" ? JSON.stringify(rows, null, 2) : lines.join("\n");
@@ -581,12 +584,12 @@ export function parseMode(s: string, base = 0o644): number {
       if ((pos === 0 && ch === "r") || (pos === 1 && ch === "w")) n |= 1 << shift;
       if (pos === 2) {
         if ("xst".includes(ch)) n |= 1 << shift;
+        if (((ch === "s" || ch === "S") && i === 8) || (i !== 8 && (ch === "t" || ch === "T"))) throw new ToolError(`"${t}" has "${ch}" in a position where it is not allowed.`);
         if (ch === "s" || ch === "S") n |= i === 2 ? 0o4000 : 0o2000;
         if (ch === "t" || ch === "T") n |= 0o1000;
       } else if (!(pos === 0 ? "r-" : "w-").includes(ch) && !(pos === 2)) {
         throw new ToolError(`"${t}" has an unexpected character "${ch}" in the permission string.`);
       }
-      if ((i === 2 || i === 5) && (ch === "t" || ch === "T")) throw new ToolError("t and T only belong in the last (other) position.");
     }
     return n;
   }
@@ -605,7 +608,7 @@ export function parseMode(s: string, base = 0o644): number {
       let special = 0;
       if (perms.includes("s") && w !== "o") special |= w === "u" ? 0o4000 : 0o2000;
       if (perms.includes("t")) special |= 0o1000;
-      if (m[2] === "=") n &= ~((7 << shift) | (w === "u" ? 0o4000 : w === "g" ? 0o2000 : 0));
+      if (m[2] === "=") n &= ~((7 << shift) | (w === "u" ? 0o4000 : w === "g" ? 0o2000 : 0o1000));
       if (m[2] === "-") n &= ~((bits << shift) | special);
       else n |= (bits << shift) | special;
     }
@@ -662,7 +665,7 @@ export const chmodCalculator = defineTool({
       `Octal: ${oct}`,
       `Symbolic: ${sym}`,
       `Command: chmod ${oct} file`,
-      `Command (symbolic): chmod u=${part(6)},g=${part(3)},o=${part(0)} file`,
+      `Command (symbolic): chmod u=${part(6)}${mode & 0o4000 ? "s" : ""},g=${part(3)}${mode & 0o2000 ? "s" : ""},o=${part(0)}${mode & 0o1000 ? "t" : ""} file`,
       `Owner: ${who((mode >> 6) & 7)}`,
       `Group: ${who((mode >> 3) & 7)}`,
       `Others: ${who(mode & 7)}`,

@@ -26,12 +26,15 @@ export const fileChecksum = defineTool({
   async run(input, o, ctx) {
     const fs = input.files ?? [];
     if (!fs.length) throw new ToolError("Add a file first.");
-    const exp = optS(o, "expected").trim().toLowerCase();
+    // Accept "sha256:abc…", spaces and a trailing file name, as download pages print them.
+    const pasted = optS(o, "expected").trim().toLowerCase().replace(/^sha-?(1|256|512)\s*[:=]\s*/, "");
+    const exp = pasted.match(/^[0-9a-f]{40,128}(?=\s|$)/)?.[0] ?? pasted.replace(/\s+/g, "");
+    const wanted: HashAlg | null = exp.length === 40 ? "SHA-1" : exp.length === 128 ? "SHA-512" : null;
     const blocks: string[] = []; let matched: string | null = null;
     for (const [i, f] of fs.entries()) {
       if (ctx.signal.aborted) throw new DOMException("Cancelled", "AbortError");
       const h: Record<string, string> = {};
-      const algs: HashAlg[] = f.size > 2 ** 30 ? ["SHA-256"] : ["SHA-1", "SHA-256", "SHA-512"], hs = algs.map((a) => createHasher(a)); let read = 0;
+      const algs: HashAlg[] = f.size > 2 ** 30 ? (wanted ? ["SHA-256", wanted] : ["SHA-256"]) : ["SHA-1", "SHA-256", "SHA-512"], hs = algs.map((a) => createHasher(a)); let read = 0;
       for await (const c of slices(f, undefined, ctx.signal)) { for (const x of hs) x.update(c); read += c.length; ctx.onProgress((i + read / Math.max(1, f.size)) / fs.length); }
       algs.forEach((a, k) => { h[a] = toHex(hs[k]!.digest()); });
       if (exp && Object.values(h).includes(exp)) matched = f.name;

@@ -23,7 +23,7 @@ test("Offer Letter makes a one-page PDF from the example", async ({ page }) => {
 });
 test("Experience Letter works out the service length", async ({ page }) => {
   await example(page, "experience-letter-generator");
-  await expect(page.getByText(/4 years and 8 months/)).toBeVisible();
+  await expect(page.getByText(/4 years and 9 months/)).toBeVisible();
   expect((await save(page)).name).toBe("experience-letter-asha-verma.pdf");
 });
 test("Business Card Maker gives an A4 sheet of ten", async ({ page }) => {

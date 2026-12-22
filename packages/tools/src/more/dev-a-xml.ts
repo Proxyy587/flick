@@ -1,5 +1,6 @@
 import { ToolError } from "@flick/core";
 import YAML from "yaml";
+import { guardDepth } from "../developer";
 import { defineTool, needText, optB, optS } from "../util";
 
 export type XNode =
@@ -155,9 +156,10 @@ export function minifyXml(src: string, keepComments = false): string {
       case "pi": return `<?${node.v}?>`;
       case "doctype": return `<!${node.v}>`;
       case "el": {
-        const kids = node.kids.filter((c) => !(c.k === "text" && !c.v.trim()) && (keepComments || c.k !== "comment"));
-        const hasEl = kids.some((c) => c.k === "el");
-        const body = kids.map((c) => (c.k === "text" && hasEl ? c.v.trim() : emit(c))).join("");
+        const hasEl = node.kids.some((c) => c.k === "el");
+        // Indentation between elements goes; real text keeps its spaces.
+        const kids = node.kids.filter((c) => !(c.k === "text" && hasEl && !c.v.trim()) && (keepComments || c.k !== "comment"));
+        const body = kids.map(emit).join("");
         return body ? `${open(node)}>${body}</${node.name}>` : `${open(node)}/>`;
       }
     }
@@ -182,8 +184,8 @@ export const xmlFormatter = defineTool({
   async run(input, o) {
     const src = needText(input, "some XML");
     const i = optS(o, "indent");
-    const text = optS(o, "mode") === "minify" ? minifyXml(src, optB(o, "comments")) : prettyXml(src, i === "tab" ? "\t" : " ".repeat(Number(i) || 2));
-    return { text, meta: { elements: countElements(parseXml(src)), chars: text.length } };
+    const text = guardDepth(() => (optS(o, "mode") === "minify" ? minifyXml(src, optB(o, "comments")) : prettyXml(src, i === "tab" ? "\t" : " ".repeat(Number(i) || 2))));
+    return { text, meta: { elements: guardDepth(() => countElements(parseXml(src))), chars: text.length } };
   },
 });
 
@@ -195,7 +197,7 @@ export const xmlValidator = defineTool({
   async run(input) {
     const doc = parseXml(needText(input, "some XML"));
     const root = doc.find((d): d is Extract<XNode, { k: "el" }> => d.k === "el")!;
-    return { text: `Valid XML. Root element: <${root.name}>.`, meta: { elements: countElements(doc) } };
+    return { text: `Valid XML. Root element: <${root.name}>.`, meta: { elements: guardDepth(() => countElements(doc)) } };
   },
 });
 
@@ -205,11 +207,16 @@ export function formatYaml(src: string, indent: number, sort: boolean, toJson: b
   try { docs = YAML.parseAllDocuments(src); } catch (e) { throw new ToolError(`Not valid YAML: ${(e as Error).message}`); }
   for (const d of docs) if (d.errors.length) throw new ToolError(`Not valid YAML: ${d.errors[0]!.message.split("\n")[0]}`);
   if (!docs.length) throw new ToolError("Add some YAML first.");
-  if (toJson) {
-    const vals = docs.map((d) => d.toJS());
-    return JSON.stringify(vals.length === 1 ? vals[0] : vals, null, 2);
-  }
-  return docs.map((d) => (sort ? YAML.stringify(d.toJS(), { indent, sortMapEntries: true, lineWidth: 0 }) : d.toString({ indent, lineWidth: 0 })).trimEnd()).join("\n---\n");
+  try {
+    if (toJson) {
+      const vals = docs.map((d) => d.toJS());
+      return JSON.stringify(vals.length === 1 ? vals[0] : vals, null, 2);
+    }
+    // Sort the parsed tree rather than rebuilding it, so comments survive.
+    const keyOf = (k: unknown) => String((k as { value?: unknown } | null)?.value ?? k);
+    if (sort) for (const d of docs) YAML.visit(d, { Map(_, map) { map.items.sort((a, b) => keyOf(a.key).localeCompare(keyOf(b.key))); } });
+    return docs.map((d) => d.toString({ indent, lineWidth: 0 }).trimEnd().replace(/^---\n/, "")).join("\n---\n");
+  } catch (e) { throw new ToolError(`Could not rewrite this YAML: ${(e as Error).message.split("\n")[0]}`); }
 }
 export const yamlFormatter = defineTool({
   id: "yaml-formatter", name: "YAML Formatter", category: "developer", alsoIn: ["data"],

@@ -16,7 +16,7 @@ export const faqLd = (faq: PageCopy["faq"]): Json => ({
 
 export const howToLd = (name: string, steps: string[]): Json => ({
   "@context": "https://schema.org", "@type": "HowTo", name,
-  step: steps.map((text, i) => ({ "@type": "HowToStep", position: i + 1, name: text.split(/[.:]/)[0]!.slice(0, 80), text })),
+  step: steps.map((text, i) => ({ "@type": "HowToStep", position: i + 1, name: text.split(/[.:](?:\s|$)/)[0]!.slice(0, 80), text })),
 });
 
 /** Free web app. No ratings, review counts or prices other than 0: we do not have any. */
