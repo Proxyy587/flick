@@ -63,7 +63,7 @@ export const luhnChecker = defineTool({
 export const gstCalculatorIndia = defineTool({
   id: "gst-calculator", name: "GST Calculator (India)", description: "Add GST to a price or take it out of one, with the CGST, SGST and IGST split.", category: "business", alsoIn: ["utilities"],
   keywords: ["gst calculator", "gst calculation", "add gst", "remove gst", "cgst sgst", "igst", "inclusive exclusive gst", "gst 18%"], accepts: {}, processing: "local",
-  options: [N("amount", "Amount (₹)", 1000, 0, undefined, 0.01), SEL("rate", "GST rate", "18", [["0", "0%"], ["0.25", "0.25%"], ["3", "3%"], ["5", "5%"], ["12", "12%"], ["18", "18%"], ["28", "28%"]]), SEL("mode", "The amount is", "add", [["add", "Before GST (add GST)"], ["remove", "Including GST (take GST out)"]]), BOOL("interstate", "Sale to another state (IGST)", false)],
+  options: [N("amount", "Amount (₹)", 1000, 0, undefined, 0.01), SEL("rate", "GST rate", "18", [["0", "0%"], ["0.25", "0.25%"], ["3", "3%"], ["5", "5%"], ["18", "18%"], ["40", "40% (luxury and sin goods)"], ["12", "12% (before 22 Sep 2025)"], ["28", "28% (before 22 Sep 2025)"]]), SEL("mode", "The amount is", "add", [["add", "Before GST (add GST)"], ["remove", "Including GST (take GST out)"]]), BOOL("interstate", "Sale to another state (IGST)", false)],
   async run(_i, o) {
     const amount = num(o, "amount", "Amount"); if (amount < 0) throw new ToolError("Amount cannot be negative.");
     const rate = Number(optS(o, "rate")), r = gst(amount, rate, optS(o, "mode") as "add", optB(o, "interstate"));
@@ -76,13 +76,13 @@ export const gstCalculatorIndia = defineTool({
 
 export const hraCalculator = defineTool({
   id: "hra-calculator", name: "HRA Exemption Calculator", description: "Work out the tax-free part of your House Rent Allowance under the old tax regime.", category: "business", alsoIn: ["utilities"],
-  keywords: ["hra calculator", "hra exemption", "house rent allowance", "hra tax", "section 10 13a", "rent exemption calculator"], accepts: {}, processing: "local",
-  options: [N("basic", "Basic salary + DA, per year (₹)", 600000, 0), N("hra", "HRA received, per year (₹)", 240000, 0), N("rent", "Rent paid, per year (₹)", 180000, 0), BOOL("metro", "Metro city (Delhi, Mumbai, Kolkata, Chennai)", true)],
+  keywords: ["hra calculator", "hra exemption", "house rent allowance", "hra tax", "section 10 13a", "hra 50% cities", "rent exemption calculator"], accepts: {}, processing: "local",
+  options: [N("basic", "Basic salary + DA, per year (₹)", 600000, 0), N("hra", "HRA received, per year (₹)", 240000, 0), N("rent", "Rent paid, per year (₹)", 180000, 0), BOOL("metro", "50% city (Mumbai, Delhi, Kolkata, Chennai, Bengaluru, Hyderabad, Pune, Ahmedabad)", true)],
   async run(_i, o) {
     const basic = num(o, "basic", "Basic salary"), hra = num(o, "hra", "HRA received"), rent = num(o, "rent", "Rent paid");
     if (basic < 0 || hra < 0 || rent < 0) throw new ToolError("Amounts cannot be negative.");
     const metro = optB(o, "metro"), r = hraExemption(basic, hra, rent, metro);
-    return { text: kv([["1. HRA received", `₹ ${inr(r.received)}`], ["2. Rent paid minus 10% of basic + DA", `₹ ${inr(r.rentMinus10)}`], [`3. ${metro ? "50%" : "40%"} of basic + DA`, `₹ ${inr(r.percentOfSalary)}`], ["", ""], ["Tax-free (least of the three)", `₹ ${inr(r.exempt)}`], ["Taxable HRA", `₹ ${inr(r.taxable)}`]]) + "\n\nApplies to the old tax regime only. Confirm the rules for your year and city list with your employer or a tax adviser.", meta: { exempt: inr(r.exempt), taxable: inr(r.taxable) } };
+    return { text: kv([["1. HRA received", `₹ ${inr(r.received)}`], ["2. Rent paid minus 10% of basic + DA", `₹ ${inr(r.rentMinus10)}`], [`3. ${metro ? "50%" : "40%"} of basic + DA`, `₹ ${inr(r.percentOfSalary)}`], ["", ""], ["Tax-free (least of the three)", `₹ ${inr(r.exempt)}`], ["Taxable HRA", `₹ ${inr(r.taxable)}`]]) + "\n\nApplies to the old tax regime only. The eight-city 50% list is for rent from 1 April 2026; before that it was Mumbai, Delhi, Kolkata and Chennai only. Confirm the rules for your year with your employer or a tax adviser.", meta: { exempt: inr(r.exempt), taxable: inr(r.taxable) } };
   },
 });
 

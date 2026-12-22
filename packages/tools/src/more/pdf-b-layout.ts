@@ -175,6 +175,8 @@ export async function renderBlocksToPdf(o: RenderOpts): Promise<Rendered> {
     runs: b.runs.map((r) => { const p = toPrintable(r.text, tally); replaced += p.replaced; return { ...r, text: p.text.replace(/\n/g, " ") }; }),
     bullet: b.bullet ? toPrintable(b.bullet).text : undefined,
   }));
+  const printable = blocks.reduce((n, b) => n + b.runs.reduce((m, r) => m + r.text.replace(/\s/g, "").length, 0), 0);
+  if (replaced > 10 && replaced > printable / 2) throw new ToolError(`Most of this text uses characters this tool cannot print (such as ${[...tally].slice(0, 6).join(" ")}), so the PDF would be full of question marks. It handles Latin alphabets only.`);
   const doc = await PDFDocument.create();
   doc.setProducer("Flick");
   if (o.title) doc.setTitle(toPrintable(o.title).text);

@@ -8,13 +8,18 @@ const UNITS: Record<string, Record<string, number>> = {
   time: { s: 1, ms: 0.001, min: 60, h: 3600, d: 86400, wk: 604800 },
   speed: { "m/s": 1, "km/h": 1 / 3.6, mph: 0.44704, kn: 0.514444 },
 };
-export function convertUnit(v: number, from: string, to: string, kind: string): number {
+/** Accepts "KM" or "Kib" as well as the exact symbol. */
+const unitKey = (raw: string, keys: string[]) => keys.find((k) => k === raw.trim()) ?? keys.find((k) => k.toLowerCase() === raw.trim().toLowerCase());
+export function convertUnit(v: number, rawFrom: string, rawTo: string, kind: string): number {
+  const keys = kind === "temperature" ? ["C", "F", "K"] : Object.keys(UNITS[kind] ?? {});
+  const from = unitKey(rawFrom, keys), to = unitKey(rawTo, keys);
+  if (!from || !to) throw new ToolError(`Pick units from the same group. For ${kind} use: ${keys.join(", ")}.`);
   if (kind === "temperature") {
+    if ((from === "C" && v < -273.15) || (from === "F" && v < -459.67) || (from === "K" && v < 0)) throw new ToolError("That is below absolute zero, which cannot exist.");
     const c = from === "C" ? v : from === "F" ? (v - 32) * 5 / 9 : v - 273.15;
     return to === "C" ? c : to === "F" ? c * 9 / 5 + 32 : c + 273.15;
   }
-  const t = UNITS[kind];
-  if (!t || !(from in t) || !(to in t)) throw new ToolError("Pick units from the same group.");
+  const t = UNITS[kind]!;
   return (v * t[from]!) / t[to]!;
 }
 export const unitConverter = defineTool({
@@ -27,7 +32,7 @@ export const unitConverter = defineTool({
     { kind: "text", key: "to", label: "To unit", default: "mi", placeholder: "mi" },
   ],
   async run(input, o) {
-    const v = Number(needText(input, "a number").trim());
+    const v = Number(needText(input, "a number").trim().replace(/,(?=\d{3}(\D|$))/g, ""));
     if (!Number.isFinite(v)) throw new ToolError("Enter a number.");
     const r = convertUnit(v, optS(o, "from"), optS(o, "to"), optS(o, "kind"));
     return { text: `${v} ${optS(o, "from")} = ${Number(r.toPrecision(10))} ${optS(o, "to")}` };
@@ -41,11 +46,17 @@ export const numberBase = defineTool({
   options: [{ kind: "select", key: "from", label: "Input base", default: "10", options: [{ value: "2", label: "Binary" }, { value: "8", label: "Octal" }, { value: "10", label: "Decimal" }, { value: "16", label: "Hex" }] }],
   async run(input, o) {
     const base = Number(optS(o, "from"));
-    const s = needText(input, "a number").trim().replace(/^0[xbo]/i, "").replace(/[_\s]/g, "").toLowerCase();
+    const raw = needText(input, "a number").trim().replace(/[_\s]/g, "").toLowerCase();
+    const neg = raw.startsWith("-");
+    // Only strip the prefix that belongs to this base: "0b1f" is a valid hex number.
+    const prefix = base === 16 ? "0x" : base === 8 ? "0o" : base === 2 ? "0b" : "";
+    let s = neg ? raw.slice(1) : raw;
+    if (prefix && s.startsWith(prefix)) s = s.slice(2);
     const digits = "0123456789abcdef".slice(0, base);
     if (!s || [...s].some((c) => !digits.includes(c))) throw new ToolError(`Not a valid base ${base} number.`);
     let n = 0n; for (const c of s) n = n * BigInt(base) + BigInt(digits.indexOf(c));
-    return { text: `Binary   ${n.toString(2)}\nOctal    ${n.toString(8)}\nDecimal  ${n.toString(10)}\nHex      ${n.toString(16)}` };
+    const sign = neg && n !== 0n ? "-" : "";
+    return { text: `Binary   ${sign}${n.toString(2)}\nOctal    ${sign}${n.toString(8)}\nDecimal  ${sign}${n.toString(10)}\nHex      ${sign}${n.toString(16)}` };
   },
 });
 
@@ -67,7 +78,7 @@ export function toHsl([r, g, b]: [number, number, number]): [number, number, num
   const R = r / 255, G = g / 255, B = b / 255, mx = Math.max(R, G, B), mn = Math.min(R, G, B), d = mx - mn, l = (mx + mn) / 2;
   const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
   const h = d === 0 ? 0 : mx === R ? ((G - B) / d + 6) % 6 : mx === G ? (B - R) / d + 2 : (R - G) / d + 4;
-  return [Math.round(h * 60), Math.round(s * 100), Math.round(l * 100)];
+  return [Math.round(h * 60) % 360, Math.round(s * 100), Math.round(l * 100)];
 }
 export const colorConverter = defineTool({
   id: "color-converter", name: "Color Converter", category: "design", alsoIn: ["developer"],
@@ -87,7 +98,9 @@ export const aspectRatio = defineTool({
   accepts: { text: true }, processing: "local",
   options: [{ kind: "number", key: "newWidth", label: "New width (optional)", default: 0, min: 0 }, { kind: "number", key: "newHeight", label: "New height (optional)", default: 0, min: 0 }],
   async run(input, o) {
-    const m = getText(input).match(/(\d+(?:\.\d+)?)\s*[x×:,\s]\s*(\d+(?:\.\d+)?)/);
+    const size = getText(input);
+    // "1,920 x 1,080" has thousands separators; "1920,1080" uses the comma as the separator.
+    const m = (/[x×:]/i.test(size) ? size.replace(/(\d),(?=\d{3}(\D|$))/g, "$1") : size).match(/(\d+(?:\.\d+)?)\s*[x×:,\s]\s*(\d+(?:\.\d+)?)/);
     if (!m) throw new ToolError("Enter a size like 1920x1080.");
     const w = Number(m[1]), h = Number(m[2]);
     if (!w || !h) throw new ToolError("Width and height must be above zero.");

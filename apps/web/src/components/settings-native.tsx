@@ -81,7 +81,45 @@ export function ThemeCard() {
 
 const KINDS: { id: Kind; label: string }[] = [{ id: "image", label: "Images" }, { id: "pdf", label: "PDFs" }, { id: "json", label: "JSON" }, { id: "csv", label: "CSV" }, { id: "text", label: "Text" }, { id: "other", label: "Other files" }];
 
-/** Wheel look and moves: pick a theme, choose which moves each file type shows and in what order, switch the Shift-drag trigger. Live preview. Works in the browser too. */
+/** Wheel look and moves: pick a theme, choose which moves each file type shows and in what order, choose the trigger keys. Live preview. Works in the browser too. */
+interface Triggers { dragWheel: boolean; dragKey: string; chord: string; hasFn: boolean }
+const DRAG_KEYS = ["shift", "fn", "option", "control", "command"];
+const CHORDS = ["fn+shift", "fn+control", "fn+option", "control+option", "shift+option", "control+shift"];
+/** Key names as printed on this computer's keyboard. */
+const keyName = (k: string, mac: boolean) => (mac
+  ? { shift: "⇧ Shift", fn: "fn (globe)", option: "⌥ Option", control: "⌃ Control", command: "⌘ Command" }
+  : { shift: "Shift", fn: "Fn", option: "Alt", control: "Ctrl", command: "Windows key" })[k] ?? k;
+
+/** Desktop only: the two ways to summon the wheel from the keyboard. */
+function WheelTriggers() {
+  const t = desktop();
+  const [v, setV] = useState<Triggers | null>(null), [err, setErr] = useState<string | null>(null);
+  useEffect(() => { void t?.core.invoke<Triggers>("get_wheel_triggers").then(setV).catch(() => {}); }, [t]);
+  if (!t || !v) return null;
+  const save = async (p: { dragKey?: string; chord?: string }) => { try { setV(await t.core.invoke<Triggers>("set_wheel_triggers", p)); setErr(null); } catch (e) { setErr(String(e)); } };
+  const mac = v.hasFn, name = (k: string) => keyName(k, mac), combo = (c: string) => c.split("+").map(name).join(" + ");
+  const sub = { fontSize: "var(--t-sm)" } as const;
+  return (
+    <div className="stack gap-4">
+      <div className="row-flex between gap-4 wrap">
+        <div style={{ maxWidth: 440 }}><div style={{ fontWeight: 500 }}>Drag a file, hold a key</div><div className="faint" style={sub}>While dragging, hold the key and the wheel opens under the pointer. Drop on a move, on the centre to see the file first, or away from the wheel to cancel.{mac ? "" : " Linux needs X11."}</div></div>
+        <div className="row-flex gap-3">
+          {v.dragWheel && <select className="select" style={{ width: 160 }} aria-label="Key to hold while dragging" value={v.dragKey} onChange={(e) => void save({ dragKey: e.target.value })}>{DRAG_KEYS.filter((k) => mac || k !== "fn").map((k) => <option key={k} value={k}>{name(k)}</option>)}</select>}
+          <Switch on={v.dragWheel} label="Drag wheel" set={(on) => { setV({ ...v, dragWheel: on }); void t.core.invoke("set_drag_wheel", { enabled: on }); }} />
+        </div>
+      </div>
+      <div className="row-flex between gap-4 wrap">
+        <div style={{ maxWidth: 440 }}><div style={{ fontWeight: 500 }}>Tap keys to open the wheel</div><div className="faint" style={sub}>Press them together and let go. It opens on the files you have selected, or empty so you can drop or choose one. Tap again to close.</div></div>
+        <select className="select" style={{ width: 240 }} aria-label="Keys to tap" value={v.chord} onChange={(e) => void save({ chord: e.target.value })}>
+          <option value="off">Off</option>
+          {CHORDS.filter((c) => mac || !c.startsWith("fn")).map((c) => <option key={c} value={c}>{combo(c)}</option>)}
+        </select>
+      </div>
+      {err && <div className="notice err" role="alert"><span>{err}</span></div>}
+    </div>
+  );
+}
+
 /** A tiny drawing of each wheel style for the picker. */
 function StyleThumb({ id }: { id: WheelStyle }) {
   const dots = [0, 1, 2, 3, 4, 5].map((i) => { const a = ((-90 + i * 60) * Math.PI) / 180; return [22 + 14 * Math.cos(a), 22 + 14 * Math.sin(a)] as const; });
@@ -99,9 +137,7 @@ function StyleThumb({ id }: { id: WheelStyle }) {
 
 export function WheelCard() {
   const look = wheelLookStore.use(), prefs = wheelPrefsStore.use(), setLook = (p: Partial<typeof look>) => wheelLookStore.set({ ...look, ...p });
-  const [kind, setKind] = useState<Kind>("image"), [active, setActive] = useState(-1), [drag, setDrag] = useState(true);
-  const t = desktop();
-  useEffect(() => { void t?.core.invoke<boolean>("get_drag_wheel").then(setDrag).catch(() => {}); }, [t]);
+  const [kind, setKind] = useState<Kind>("image"), [active, setActive] = useState(-1);
   const full = wheelFor(kind, 1), shown = arrange(full, prefs);
   const key = (id: string) => `${kind}.${id}`;
   const ids = [...shown.actions.map((a) => a.id), ...full.actions.filter((a) => !shown.actions.includes(a)).map((a) => a.id)];
@@ -131,7 +167,8 @@ export function WheelCard() {
   };
   return (
     <section className="card wheel-card">
-      <div className="wheel-card-head"><div style={{ fontWeight: 500 }}>Wheel</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Pick a look, then choose which moves it shows and in what order.</div></div>
+      <div className="wheel-card-head"><div style={{ fontWeight: 500 }}>Wheel</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Choose how to open it, how it looks, and which moves it shows.</div></div>
+      <WheelTriggers />
       <div className="wheel-studio">
         <div className="wheel-stage" data-tone={look.tone}>
           <Wheel key={kind + shown.actions.length} items={shown.actions} center={shown.center} active={active} onActive={setActive} onPick={() => {}} size={260} subs={(i) => shown.actions[i]?.menu} activeSub={-1} preview={{ icon: kindIcon(kind) }} />
@@ -160,8 +197,6 @@ export function WheelCard() {
         {hiddenIds.length > 0 && <><div className="faint move-sub">Hidden</div><div className="move-list">{hiddenIds.map(row)}</div></>}
         <div><button className="btn btn-ghost" onClick={() => wheelPrefsStore.set({ hidden: prefs.hidden.filter((h) => !h.startsWith(`${kind}.`)), order: { ...prefs.order, [kind]: [] } })}>Reset {KINDS.find((k) => k.id === kind)!.label.toLowerCase()}</button></div>
       </div>
-      {t && <div className="row-flex between gap-4 wrap"><div style={{ maxWidth: 440 }}><div style={{ fontWeight: 500 }}>Hold Shift while dragging a file</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>The wheel opens under the cursor; drop the file on a move. Works on macOS, Windows and Linux (X11).</div></div>
-        <Switch on={drag} label="Shift-drag wheel" set={(v) => { setDrag(v); void t.core.invoke("set_drag_wheel", { enabled: v }); }} /></div>}
     </section>
   );
 }

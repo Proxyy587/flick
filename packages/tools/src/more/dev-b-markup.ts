@@ -1,4 +1,5 @@
 import { ToolError } from "@flick/core";
+import { guardDepth } from "../developer";
 import { defineTool, needText, optB, optS } from "../util";
 
 /* ================= shared string helper ================= */
@@ -252,7 +253,7 @@ function buildTree(toks: Tok[]): Node[] {
     else if (t.t === "open") {
       const n = t.name!;
       const top = stack[stack.length - 1];
-      if (top && (AUTO[n]?.includes(top.name) || (top.name === "p" && P_CLOSERS.has(n)))) stack.pop();
+      if (top && ((Object.prototype.hasOwnProperty.call(AUTO, n) && AUTO[n]!.includes(top.name)) || (top.name === "p" && P_CLOSERS.has(n)))) stack.pop();
       const el: Extract<Node, { k: "el" }> = { k: "el", name: n, open: t.s, close: `</${n}>`, kids: [], void: VOID.has(n) || !!t.self };
       add(el);
       if (!el.void) stack.push(el);
@@ -330,7 +331,7 @@ export function minifyHtml(src: string, removeComments = true, minifyInline = tr
       const name = stack[stack.length - 1];
       out += name === "style" && minifyInline ? minifyCss(t.s) : name === "script" ? t.s.trim() : t.s;
     } else {
-      let s = t.s.replace(/\s+/g, " ");
+      let s = t.s.replace(/[ \t\n\r\f]+/g, " "); // not \s: a non-breaking space is content
       const prev = toks[i - 1], next = toks[i + 1];
       const before = prev && prev.t !== "text" ? prev : toks[i - 2];
       const after = next && next.t !== "text" ? next : toks[i + 2];
@@ -349,7 +350,8 @@ export const htmlFormatter = defineTool({
   accepts: { text: true, mime: ["text/html"] }, processing: "local",
   options: [{ kind: "select", key: "indent", label: "Indent", default: "2", options: [{ value: "2", label: "2 spaces" }, { value: "4", label: "4 spaces" }, { value: "tab", label: "Tab" }] }],
   async run(input, o) {
-    const text = formatHtml(needText(input, "some HTML"), optS(o, "indent"));
+    const src = needText(input, "some HTML");
+    const text = guardDepth(() => formatHtml(src, optS(o, "indent")));
     return { text, meta: { lines: text.split("\n").length } };
   },
 });

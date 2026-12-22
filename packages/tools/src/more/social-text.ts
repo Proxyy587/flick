@@ -12,11 +12,13 @@ export function graphemeLen(s: string): number {
   }
   return cpLen(s);
 }
+const EMOJI_RE = /\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F|\u20E3/u;
 /** X counts every link as 23 and weights most non-Latin characters and emoji as 2. */
 export function xWeightedLen(s: string, linkLen = 23): number {
   let total = 0;
   const body = s.replace(LINK_RE, () => "\u0001");
-  for (const ch of body) {
+  // X counts one emoji as 2, however many code points it is built from (families, flags, skin tones).
+  for (const { segment } of new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(body)) if (EMOJI_RE.test(segment)) total += 2; else for (const ch of segment) {
     const c = ch.codePointAt(0)!;
     if (c === 1) { total += linkLen; continue; }
     total += c <= 4351 || (c >= 8192 && c <= 8205) || (c >= 8208 && c <= 8223) || (c >= 8242 && c <= 8247) ? 1 : 2;
@@ -93,7 +95,7 @@ export function formatHashtags(input: string, o: TagOpts): { tags: string[]; ski
       let t = part.trim();
       if (!t) continue;
       if (o.stripAccents) t = t.normalize("NFD").replace(/\p{M}/gu, "");
-      const words = t.split(/[^\p{L}\p{N}_]+/u).filter(Boolean);
+      const words = t.split(/[^\p{L}\p{M}\p{N}_]+/u).filter(Boolean);
       if (!words.length) continue;
       const body = words.map((w) => o.style === "lower" ? w.toLowerCase() : w[0]!.toUpperCase() + w.slice(1)).join("");
       if (/^\d+$/.test(body)) { skipped.push(`#${body} (numbers only)`); continue; }
@@ -120,18 +122,20 @@ export function keepBlankLines(text: string, ch: string, collapse: boolean): str
   return lines.map((l) => (l === "" ? ch : l)).join("\n");
 }
 
-const TAG_RE = /(^|\s)#[\p{L}\p{N}_]+/gu;
+// A hashtag needs a letter ("#1" is just a number) and keeps vowel signs, as in Hindi.
+const TAG = "#(?![\\p{N}_]+(?![\\p{L}\\p{M}]))[\\p{L}\\p{M}\\p{N}_]+";
+const TAG_RE = new RegExp(`(^|\\s)${TAG}`, "gu");
 export interface CaptionOpts { blank: "braille" | "dot" | "none"; hashtags: "keep" | "end"; maxTags: number }
 export function formatCaption(text: string, o: CaptionOpts): { text: string; tags: number; warnings: string[] } {
   const warnings: string[] = [];
   let body = text.replace(/\r\n?/g, "\n").replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim();
-  const found = (body.match(/#[\p{L}\p{N}_]+/gu) ?? []);
+  const found = (body.match(new RegExp(TAG, "gu")) ?? []);
   const uniqueTags = [...found.reduce((m, t) => m.has(t.toLowerCase()) ? m : m.set(t.toLowerCase(), t), new Map<string, string>()).values()];
   let tagBlock = "";
   if (o.hashtags === "end") {
     body = body.replace(TAG_RE, "$1").replace(/[ \t]{2,}/g, " ").replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim();
-    const tags = o.maxTags > 0 ? uniqueTags.slice(0, o.maxTags) : uniqueTags;
-    tagBlock = tags.join(" ");
+    // The limit only warns: silently deleting someone's hashtags would be worse.
+    tagBlock = uniqueTags.join(" ");
   }
   const tagCount = o.hashtags === "end" ? uniqueTags.length : found.length;
   if (o.maxTags > 0 && tagCount > o.maxTags) warnings.push(`${tagCount} hashtags is more than ${o.maxTags}.`);

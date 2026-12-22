@@ -1,6 +1,7 @@
 /** Page-geometry helpers for the PDF page tools (pure maths plus pdf-lib placement). */
 import { PDFDocument, PDFEmbeddedPage, PDFPage, degrees } from "pdf-lib";
 import { ToolError, type FileInput } from "@flick/core";
+import { loadDoc } from "../pdf";
 
 export interface Box { x: number; y: number; w: number; h: number }
 
@@ -99,13 +100,11 @@ export function drawSource(page: PDFPage, s: EmbeddedSource, box: Box) {
   page.drawPage(s.emb, { x: ox, y: oy, xScale: xs, yScale: ys, rotate: degrees(-s.rotation) });
 }
 
-export async function loadPdfFile(f: FileInput, maxBytes = 200 * 1024 * 1024): Promise<PDFDocument> {
-  if (f.size > maxBytes) throw new ToolError(`${f.name} is larger than 200 MB, which is more than this tool handles safely.`);
-  try { return await PDFDocument.load(f.bytes, { ignoreEncryption: false, updateMetadata: false }); }
-  catch (e) {
-    if (/encrypted/i.test((e as Error).message)) throw new ToolError(`${f.name} is password-protected. Remove the password first.`);
-    throw new ToolError(`${f.name} could not be read as a PDF. It may be damaged.`);
-  }
+/** Loads a PDF whose pages are about to be re-placed on new sheets. Embedding a page keeps only its drawing, so filled form fields are fixed into it first. */
+export async function loadPdfFile(f: FileInput): Promise<PDFDocument> {
+  const doc = await loadDoc(f);
+  try { const form = doc.getForm(); if (form.getFields().length) form.flatten(); } catch { /* an unusual form stays as it is */ }
+  return doc;
 }
 
 /** Reading-time estimate and counts for a piece of text. */

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { FileInput, Options, OptionField, OutputFile, ToolDefinition, ToolOutput } from "@flick/core";
 import { PixelIcon, Progress, Sprite } from "./pixel";
 import { DropZone } from "./dropzone";
@@ -25,7 +25,13 @@ export function ToolView({ id, preset, heading, blurb }: { id: string; preset?: 
   const [text, setText] = useState(""), [files, setFiles] = useState<FileInput[]>([]), [opts, setOpts] = useState<Options>(() => ({ ...defaults(tool), ...preset }));
   const [out, setOut] = useState<ToolOutput | null>(null), [err, setErr] = useState<string | null>(null);
   const [running, setRunning] = useState(false), [prog, setProg] = useState(0), [progMsg, setProgMsg] = useState("");
-  const run = useRef<Run | null>(null), seq = useRef(0), outRef = useRef<HTMLDivElement>(null);
+  const run = useRef<Run | null>(null), seq = useRef(0), outRef = useRef<HTMLDivElement>(null), openRef = useRef<HTMLInputElement>(null);
+  /** What the shown result was made from, so it can be marked as out of date. */
+  const [ranWith, setRanWith] = useState<{ text: string; files: FileInput[]; opts: Options } | null>(null);
+  const [skipped, setSkipped] = useState<string | null>(null), [mac, setMac] = useState(false);
+  const filesRef = useRef(files); filesRef.current = files;
+  const keys = useRef(new WeakMap<FileInput, number>()), nextKey = useRef(0);
+  const keyOf = (f: FileInput) => { let k = keys.current.get(f); if (k === undefined) keys.current.set(f, (k = ++nextKey.current)); return k; };
   const [pageOver, setPageOver] = useState(false), [dragIdx, setDragIdx] = useState<number | null>(null), [overIdx, setOverIdx] = useState<number | null>(null);
   const takesText = tool.accepts.text === true, takesFiles = (tool.accepts.mime?.length ?? 0) > 0;
   const needsInput = takesText || takesFiles;
@@ -34,40 +40,50 @@ export function ToolView({ id, preset, heading, blurb }: { id: string; preset?: 
   const one = files.length === 1 ? files[0]! : null;
   const reorder = files.length > 1 && (tool.accepts.max ?? 1) > 1;
   const srcBlob = useMemo(() => (one && one.bytes.length > 0 && /^image\/(png|jpeg|gif|webp|bmp|svg\+xml|avif)$/.test(one.type) ? new Blob([one.bytes as BlobPart], { type: one.type }) : null), [one]);
-  const showCard = !!one && !live && (running || (!!out && !err));
+  const stale = !!out && !err && !running && !!ranWith && !(live && text.trim() !== "") && (ranWith.opts !== opts || ranWith.files !== files || (takesText && ranWith.text !== text));
+  const showCard = !!one && !live && (running || (!!out && !err && !stale));
+
+  /** Drop the current run and result: they belong to input that is gone. */
+  const reset = useCallback(() => { run.current?.cancel(); seq.current++; setRunning(false); setOut(null); setErr(null); }, []);
 
   const execute = useCallback(async (t: string, f: FileInput[], o: Options) => {
     run.current?.cancel();
     const mine = ++seq.current;
     setRunning(true); setErr(null); setProg(0); setProgMsg("");
-    const r = runTool(tool.id, { text: takesText ? t : undefined, files: takesFiles ? f : undefined }, o, (p, m) => { setProg(p); setProgMsg(m ?? ""); });
+    // An emptied number field means "use the default", not NaN.
+    const clean = Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === "number" && !Number.isFinite(v) ? tool.options.find((x) => x.key === k)!.default : v]));
+    const r = runTool(tool.id, { text: takesText ? t : undefined, files: takesFiles ? f : undefined }, clean, (p, m) => { if (mine === seq.current) { setProg(p); setProgMsg(m ?? ""); } });
     run.current = r;
-    try { const res = await r.promise; if (mine === seq.current) { setOut(res); setRunning(false); window.dispatchEvent(new Event(RAN_EVENT)); } }
+    try { const res = await r.promise; if (mine === seq.current) { setOut(res); setRanWith({ text: t, files: f, opts: o }); setRunning(false); window.dispatchEvent(new Event(RAN_EVENT)); } }
     catch (e) { if (isCancel(e)) { if (mine === seq.current) setRunning(false); return; } if (mine === seq.current) { setErr((e as Error).message); setOut(null); setRunning(false); } }
-  }, [tool.id, takesText, takesFiles]);
+  }, [tool.id, tool.options, takesText, takesFiles]);
 
   const addFiles = useCallback(async (list: File[], replace = false) => {
     const { files: fs, rejected } = await readFiles(list, tool);
-    if (rejected.length) setErr(rejected.join(". ") + ".");
+    setSkipped(rejected.length ? rejected.join(". ") + "." : null);
     if (!fs.length) return;
-    const first = list[0]!;
+    const first = fs[0]!;
     if (takesText && !takesFiles || (takesText && textual(first.name, first.type) && !(tool.accepts.mime ?? []).some((m) => m !== "application/json" && m !== "text/csv" && m !== "text/plain"))) {
-      setText(fs[0]!.blob ? await fs[0]!.blob.slice(0, 5_000_000).text() : new TextDecoder().decode(fs[0]!.bytes.slice(0, 5_000_000))); return;
+      if (first.size > 5_000_000) setSkipped(`${first.name} is large, so only its first 5 MB was loaded.`);
+      setText(first.blob ? await first.blob.slice(0, 5_000_000).text() : new TextDecoder().decode(first.bytes.slice(0, 5_000_000))); return;
     }
-    setFiles((cur) => (replace || tool.accepts.max === 1 ? fs.slice(0, 1) : [...cur, ...fs].slice(0, tool.accepts.max ?? 50)));
-    setOut(null);
-  }, [takesText, takesFiles, tool, tool.accepts.max, tool.accepts.mime]);
+    const max = tool.accepts.max ?? 50, single = replace || max === 1;
+    if (single ? fs.length > 1 : filesRef.current.length + fs.length > max) setSkipped([...rejected, single ? `This tool takes one file at a time, so only ${first.name} was added` : `This tool takes up to ${max} files, so the rest were left out`].join(". ") + ".");
+    reset();
+    setFiles((cur) => (single ? fs.slice(0, 1) : [...cur, ...fs].slice(0, max)));
+  }, [takesText, takesFiles, tool, reset]);
 
   // On narrow screens the result sits below the input: bring it into view when it arrives.
   useEffect(() => {
     if ((!out && !err) || window.matchMedia("(min-width: 1100px)").matches) return;
+    if (live && /^(TEXTAREA|INPUT)$/.test(document.activeElement?.tagName ?? "")) return; // never scroll away from what is being typed
     outRef.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
-  }, [out, err]);
+  }, [out, err, live]);
 
   const move = (from: number, to: number) => {
     if (from === to || to < 0 || to >= files.length) return;
+    reset();
     setFiles((cur) => { const n = [...cur]; const [m] = n.splice(from, 1); n.splice(to, 0, m!); return n; });
-    setOut(null);
   };
 
   // Drop a file anywhere on the page, not only on the card. Elements that handle the drop themselves call preventDefault first.
@@ -84,6 +100,19 @@ export function ToolView({ id, preset, heading, blurb }: { id: string; preset?: 
     return () => { window.removeEventListener("dragenter", enter); window.removeEventListener("dragleave", leave); window.removeEventListener("dragover", over); window.removeEventListener("drop", drop); };
   }, [takesFiles, takesText]);
 
+  // Paste a file or screenshot anywhere on the page. Pasting text into a field is left alone.
+  useEffect(() => {
+    if (!takesFiles && !takesText) return;
+    const paste = (e: ClipboardEvent) => {
+      const f = [...(e.clipboardData?.files ?? [])], el = e.target as Element | null;
+      if (e.defaultPrevented || !f.length || el?.closest?.('[role="dialog"]')) return;
+      if (el?.closest?.("input, textarea, [contenteditable]") && e.clipboardData?.getData("text/plain")) return;
+      e.preventDefault(); addRef.current(f);
+    };
+    window.addEventListener("paste", paste); return () => window.removeEventListener("paste", paste);
+  }, [takesFiles, takesText]);
+
+  useEffect(() => setMac(/Mac|iPhone|iPad/.test(navigator.platform)), []);
   useEffect(() => { pushRecent(tool.id); }, [tool.id]);
   useEffect(() => {
     const p = takePending();
@@ -97,15 +126,19 @@ export function ToolView({ id, preset, heading, blurb }: { id: string; preset?: 
 
   // live tools re-run as you type; others wait for the button
   useEffect(() => {
-    if (!live || !text.trim()) { if (live && !text.trim()) { setOut(null); setErr(null); } return; }
+    if (!live) return;
+    if (!text.trim()) { if (!filesRef.current.length) reset(); return; }
     const h = setTimeout(() => execute(text, files, opts), 220);
     return () => clearTimeout(h);
-  }, [live, text, opts, files, execute]);
+  }, [live, text, opts, files, execute, reset]);
 
   const canRun = !needsInput || (takesText && text.trim() !== "") || (takesFiles && files.length > 0);
   const trigger = () => { if (canRun && !running) execute(text, files, opts); };
   useEffect(() => {
-    const h = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); trigger(); } };
+    const h = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.key !== "Enter" || e.defaultPrevented || (e.target as Element | null)?.closest?.('[role="dialog"]')) return;
+      e.preventDefault(); if (!e.repeat) trigger();
+    };
     window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h);
   });
 
@@ -113,10 +146,13 @@ export function ToolView({ id, preset, heading, blurb }: { id: string; preset?: 
   const example = tool.example;
   const tryExample = async () => {
     if (!example) return;
-    setErr(null); setOut(null);
-    if (example.options) setOpts((o) => ({ ...o, ...example.options }));
-    if (example.text !== undefined && takesText) setText(example.text);
-    if (example.file && takesFiles) { const { exampleFile } = await import("@flick/tools/src/example-files"); setFiles((await Promise.all([example.file].flat().map(exampleFile))).slice(0, tool.accepts.max ?? 50)); }
+    if (!live) reset(); // live tools re-run by themselves
+    setSkipped(null);
+    try {
+      if (example.options) setOpts((o) => ({ ...o, ...example.options }));
+      if (example.text !== undefined && takesText) setText(example.text);
+      if (example.file && takesFiles) { const { exampleFile } = await import("@flick/tools/src/example-files"); setFiles((await Promise.all([example.file].flat().map(exampleFile))).slice(0, tool.accepts.max ?? 50)); }
+    } catch (e) { toast(`Could not load the example: ${(e as Error).message}`); }
   };
   const isFav = favs.includes(tool.id);
   const related = useMemo(() => toolsIn(tool.category).filter((t) => t.id !== tool.id).slice(0, 5), [tool]);
@@ -124,7 +160,7 @@ export function ToolView({ id, preset, heading, blurb }: { id: string; preset?: 
 
   return (
     <div className="page tool-page stack gap-5">
-      {pageOver && <div className="page-drop" role="status" aria-live="polite"><div><PixelIcon name="upload" size={28} /><strong>Drop to add to {tool.name}</strong></div></div>}
+      {pageOver && <div className="page-drop" role="status" aria-live="polite"><div><PixelIcon name="upload" size={28} /><strong>{tool.accepts.max === 1 && files.length ? `Drop to replace the file` : `Drop to add to ${tool.name}`}</strong></div></div>}
       <nav aria-label="Breadcrumb" className="faint" style={{ fontSize: "var(--t-sm)" }}><Link href={`/c/${tool.category}/`}>{CATEGORY_META[tool.category].name}</Link> / {tool.name}</nav>
       <header className="tool-head">
         <div className="ico" data-cat={tool.category}><PixelIcon name={toolIcon(tool)} size={24} /></div>
@@ -145,13 +181,14 @@ export function ToolView({ id, preset, heading, blurb }: { id: string; preset?: 
         <section className="card stack gap-3" aria-label="Input">
           <div className="row-flex between"><span className="label">Input</span>
             <div className="row-flex gap-2">
-              {takesFiles && <span className="faint" style={{ fontSize: "var(--t-xs)" }}>or drop a file below</span>}
-              <label className="btn btn-ghost btn-sm" style={{ cursor: "pointer" }}>Open file<input type="file" hidden onChange={async (e) => { const f = [...(e.target.files ?? [])]; if (f.length) await addFiles(f); e.target.value = ""; }} /></label>
-              {text && <button className="btn btn-ghost btn-sm" onClick={() => { setText(""); setOut(null); }}>Clear</button>}
+              {takesFiles && <span className="faint" style={{ fontSize: "var(--t-xs)" }}>or drop a file anywhere</span>}
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => openRef.current?.click()}>Open file</button>
+              <input ref={openRef} type="file" hidden onChange={async (e) => { const f = [...(e.target.files ?? [])]; e.target.value = ""; if (f.length) await addFiles(f); }} />
+              {text && <button className="btn btn-ghost btn-sm" onClick={() => { setText(""); setSkipped(null); reset(); }}>Clear</button>}
             </div>
           </div>
           <textarea className="textarea" value={text} onChange={(e) => setText(e.target.value)} placeholder={tool.id === "text-diff" ? "First text\n===\nSecond text" : "Type or paste here, or open a file"} spellCheck={false} aria-label="Input text"
-            onDrop={(e) => { e.preventDefault(); const f = [...e.dataTransfer.files]; if (f.length) addFiles(f); }} />
+            onDrop={(e) => { const f = [...e.dataTransfer.files]; if (f.length) { e.preventDefault(); addFiles(f); } }} />
         </section>
       )}
 
@@ -163,22 +200,24 @@ export function ToolView({ id, preset, heading, blurb }: { id: string; preset?: 
           {files.length > 0 && (
             <div className="stack gap-2 chips">
               {files.map((f, i) => (
-                <div className={`filerow chip-in ${reorder ? "sortable" : ""}`} key={`${f.name}-${i}`} data-dragging={dragIdx === i} data-over={overIdx === i && dragIdx !== null && dragIdx !== i}
+                <div className={`filerow chip-in ${reorder ? "sortable" : ""}`} key={keyOf(f)} data-dragging={dragIdx === i} data-over={overIdx === i && dragIdx !== null && dragIdx !== i}
                   draggable={reorder} onDragStart={(e) => { setDragIdx(i); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/x-flick-row", String(i)); }}
                   onDragOver={(e) => { if (dragIdx === null) return; e.preventDefault(); e.stopPropagation(); setOverIdx(i); }}
                   onDrop={(e) => { if (dragIdx === null) return; e.preventDefault(); e.stopPropagation(); move(dragIdx, i); setDragIdx(null); setOverIdx(null); }}
                   onDragEnd={() => { setDragIdx(null); setOverIdx(null); }}>
                   {reorder && <span className="grip" aria-hidden="true">⠿</span>}
                   <Thumb file={f} /><span className="nm" title={f.name}>{f.name}</span><span className="sz">{formatBytes(f.size)}</span>
-                  {reorder && <><button className="icon-btn" aria-label={`Move ${f.name} up`} disabled={i === 0} onClick={() => move(i, i - 1)}>↑</button><button className="icon-btn" aria-label={`Move ${f.name} down`} disabled={i === files.length - 1} onClick={() => move(i, i + 1)}>↓</button></>}
-                  <button className="icon-btn" aria-label={`Remove ${f.name}`} onClick={() => { setFiles(files.filter((_, j) => j !== i)); setErr(null); setOut(null); }}><PixelIcon name="x" /></button>
+                  {reorder && <><button className="icon-btn" aria-label={`Move ${f.name} up`} aria-disabled={i === 0} onClick={() => move(i, i - 1)}>↑</button><button className="icon-btn" aria-label={`Move ${f.name} down`} aria-disabled={i === files.length - 1} onClick={() => move(i, i + 1)}>↓</button></>}
+                  <button className="icon-btn" aria-label={`Remove ${f.name}`} onClick={() => { reset(); setSkipped(null); setFiles(files.filter((_, j) => j !== i)); }}><PixelIcon name="x" /></button>
                 </div>
               ))}
-              {files.length > 1 && <div className="row-flex between faint" style={{ fontSize: "var(--t-xs)" }}><span>{files.length} files{reorder ? " · drag to reorder, the order is kept" : ""}</span><button className="btn btn-ghost btn-sm" onClick={() => { setFiles([]); setOut(null); setErr(null); }}>Remove all</button></div>}
+              {files.length > 1 && <div className="row-flex between faint" style={{ fontSize: "var(--t-xs)" }}><span>{files.length} files{reorder ? " · drag to reorder, the order is kept" : ""}</span><button className="btn btn-ghost btn-sm" onClick={() => { reset(); setSkipped(null); setFiles([]); }}>Remove all</button></div>}
             </div>
           )}
         </section>
       )}
+
+      {skipped && <div className="notice err" role="alert"><PixelIcon name="alert" /><span>{skipped}</span></div>}
 
       {tool.options.length > 0 && (
         <section className="card" aria-label="Options"><div className="options">{tool.options.slice(0, 6).map((f) => <Field key={f.key} f={f} v={opts[f.key]!} set={(v) => setOpt(f.key, v)} />)}</div>
@@ -187,9 +226,9 @@ export function ToolView({ id, preset, heading, blurb }: { id: string; preset?: 
 
       <div className="row-flex gap-3 wrap">
         {running
-          ? <button className="btn btn-secondary" onClick={() => run.current?.cancel()}><PixelIcon name="x" size={18} />Cancel</button>
+          ? <button className="btn btn-secondary" onClick={(e) => { if (e.detail < 2) run.current?.cancel(); /* a double-click on Run must not cancel it */ }}><PixelIcon name="x" size={18} />Cancel</button>
           : <button className="btn btn-primary" disabled={!canRun} title={!canRun ? (takesFiles && !takesText ? "Add a file first" : "Add some input first") : undefined} onClick={trigger}><PixelIcon name={needsInput ? "bolt" : "play"} size={18} />{needsInput ? (live && out ? "Run again" : "Run") : "Generate"}</button>}
-        <span className="faint" style={{ fontSize: "var(--t-xs)" }}><kbd className="kbd">Ctrl</kbd> <kbd className="kbd">↵</kbd> {live && text.trim() ? "· updates as you type" : ""}</span>
+        <span className="faint run-hint" style={{ fontSize: "var(--t-xs)" }}><kbd className="kbd">{mac ? "⌘" : "Ctrl"}</kbd> <kbd className="kbd">↵</kbd> {live && text.trim() ? "· updates as you type" : ""}</span>
         {example && !running && <button className="btn btn-ghost btn-sm" onClick={tryExample}><PixelIcon name="bolt" size={16} />Try an example</button>}
         <span className="grow" />
         <Link className="btn btn-ghost btn-sm" href={`/workflows/?add=${tool.id}`}><PixelIcon name="flow" size={16} />Add to workflow</Link>
@@ -197,14 +236,16 @@ export function ToolView({ id, preset, heading, blurb }: { id: string; preset?: 
 
       </div>
       <div className="tool-out stack gap-5" ref={outRef}>
+      <p className="sr-only" role="status">{running && !live ? "Working" : out && !err && !stale ? "Result ready" : ""}</p>
+      {stale && <div className="notice"><PixelIcon name="alert" /><span>This result is from before your last change. {needsInput ? "Run" : "Generate"} again to update it.</span></div>}
       {running && !live && !one && (
-        <div className="card stack gap-3" role="status" aria-live="polite"><div className="row-flex gap-3"><Sprite state="working" size={40} /><div className="grow"><div style={{ fontWeight: 500 }}>Working on it{prog > 0 && <span className="faint num"> · {Math.round(prog * 100)}%</span>}</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>{progMsg || "Processing on this device"}</div></div></div><Progress value={prog} /></div>
+        <div className="card stack gap-3"><div className="row-flex gap-3"><Sprite state="working" size={40} /><div className="grow"><div style={{ fontWeight: 500 }}>Working on it{prog > 0 && <span className="faint num"> · {Math.round(prog * 100)}%</span>}</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>{progMsg || "Processing on this device"}</div></div></div><Progress value={prog} /></div>
       )}
       {err && <div className="notice err" role="alert"><PixelIcon name="alert" /><div><div style={{ fontWeight: 500 }}>That didn’t work</div><pre>{err}</pre></div></div>}
-      {out && !err && <Result toolId={tool.id} inputs={files} out={out} onUse={(t) => { setText(t); setOut(null); }} canUse={takesText} />}
+      {out && !err && <Result toolId={tool.id} inputs={files} out={out} onUse={(t) => { if (!live || t !== text) reset(); setText(t); }} canUse={takesText} announce={false} />}
 
       {!out && !err && !running && !(showCard) && (
-        <div className="out-empty" aria-hidden="true"><PixelIcon name={toolIcon(tool)} size={28} /><strong>Your result shows up here</strong><span>{needsInput ? (takesFiles && !takesText ? "Drop a file on the left, then press Run." : "Add some input on the left, then press Run.") : "Press Generate."}</span></div>
+        <div className="out-empty" aria-hidden="true"><PixelIcon name={toolIcon(tool)} size={28} /><strong>Your result shows up here</strong><span>{needsInput ? (takesFiles && !takesText ? "Add a file, then press Run." : "Add some input, then press Run.") : "Press Generate."}</span></div>
       )}
       </div>
       </div>
@@ -220,24 +261,27 @@ export function ToolView({ id, preset, heading, blurb }: { id: string; preset?: 
 
 export function Field({ f, v, set }: { f: OptionField; v: string | number | boolean; set: (v: string | number | boolean) => void }) {
   const id = `opt-${f.key}`;
-  if (f.kind === "boolean") return <div className="checkrow wide"><button id={id} role="switch" aria-checked={v === true} className="switch" onClick={() => set(!(v === true))} /><label htmlFor={id} onClick={() => set(!(v === true))}>{f.label}</label></div>;
+  // Clicking the label clicks the button natively; a second onClick on it would toggle straight back.
+  if (f.kind === "boolean") return <div className="checkrow wide"><button id={id} type="button" role="switch" aria-checked={v === true} className="switch" onClick={() => set(!(v === true))} /><label htmlFor={id}>{f.label}</label></div>;
   return (
-    <div className="field">
+    <div className={`field ${f.kind === "textarea" ? "wide" : ""}`}>
       <label htmlFor={id}>{f.label}</label>
-      {f.kind === "select" ? <select id={id} className="select" value={String(v)} onChange={(e) => set(e.target.value)}>{f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+      {f.kind === "textarea" ? <textarea id={id} className="textarea opt-area" value={String(v)} placeholder={f.placeholder} onChange={(e) => set(e.target.value)} spellCheck={false} />
+        : f.kind === "select" ? <select id={id} className="select" value={String(v)} onChange={(e) => set(e.target.value)}>{f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
         : f.kind === "number" ? <input id={id} className="input num" type="number" inputMode="decimal" min={f.min} max={f.max} step={f.step} value={Number.isFinite(v as number) ? String(v) : ""} onChange={(e) => set(e.target.value === "" ? NaN : Number(e.target.value))} />
+        : f.key === "password" || f.key === "secret" ? <SecretInput id={id} value={String(v)} placeholder={"placeholder" in f ? f.placeholder : undefined} set={set} />
         : <input id={id} className="input" type="text" value={String(v)} placeholder={"placeholder" in f ? f.placeholder : undefined} onChange={(e) => set(e.target.value)} autoComplete="off" spellCheck={false} />}
     </div>
   );
 }
 
-export function Result({ out, onUse, canUse, toolId, inputs }: { out: ToolOutput; onUse: (t: string) => void; canUse: boolean; toolId: string; inputs: PFile[] }) {
-  const { toast } = useApp();
+export function Result({ out, onUse, canUse, toolId, inputs, announce = true }: { out: ToolOutput; onUse: (t: string) => void; canUse: boolean; toolId: string; inputs: PFile[]; announce?: boolean }) {
+  const { toast } = useApp(), rowId = useId();
   const files = out.files ?? [];
   const meta = Object.entries(out.meta ?? {}).filter(([k]) => k !== "swatches");
   const save = async (f: OutputFile) => { try { await downloadOutput(f); } catch (e) { toast(`Could not save: ${(e as Error).message}`); } };
   return (
-    <section className="card result stack gap-4" aria-label="Result" aria-live="polite">
+    <section className="card result stack gap-4" aria-label="Result" aria-live={announce ? "polite" : undefined}>
       <div className="row-flex between wrap gap-3"><h2 className="section-title">Result</h2>
         {out.text && canUse && <button className="btn btn-ghost btn-sm" onClick={() => onUse(out.text!)}>Use as input</button>}
       </div>
@@ -248,8 +292,8 @@ export function Result({ out, onUse, canUse, toolId, inputs }: { out: ToolOutput
           {files.map((f, i) => (
             <div className="filerow chip-in" key={`${f.name}-${i}`}>
               <Thumb file={f} />
-              <span className="nm" title={f.name}>{f.name}</span><span className="sz">{formatBytes(f.bytes.length)}</span>
-              <button className="btn btn-primary btn-sm" onClick={() => save(f)}><PixelIcon name="download" size={18} />Save</button>
+              <span className="nm" id={`${rowId}-${i}`} title={f.name}>{f.name}</span><span className="sz">{formatBytes(f.bytes.length)}</span>
+              <button className="btn btn-primary btn-sm" aria-describedby={`${rowId}-${i}`} onClick={() => save(f)}><PixelIcon name="download" size={18} />Save</button>
             </div>
           ))}
           {files.length > 1 && <button className="btn btn-secondary" onClick={() => downloadZip(files).catch((e) => toast(`Could not save: ${e.message}`))}><PixelIcon name="download" size={18} />Save all as ZIP</button>}
@@ -258,3 +302,14 @@ export function Result({ out, onUse, canUse, toolId, inputs }: { out: ToolOutput
     </section>
   );
 }
+/** A password or secret: hidden as you type, with a button to check it. */
+function SecretInput({ id, value, placeholder, set }: { id: string; value: string; placeholder?: string; set: (v: string) => void }) {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="secret-field">
+      <input id={id} className="input" type={show ? "text" : "password"} value={value} placeholder={placeholder} onChange={(e) => set(e.target.value)} autoComplete="off" spellCheck={false} />
+      <button type="button" className="btn btn-ghost btn-sm" aria-pressed={show} aria-controls={id} onClick={() => setShow(!show)}>{show ? "Hide" : "Show"}</button>
+    </div>
+  );
+}
+

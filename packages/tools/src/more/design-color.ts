@@ -75,7 +75,7 @@ export function oklchToRgb(L: number, C: number, H: number): [number, number, nu
 export function parseAnyColor(input: string): Color {
   let t = input.trim().toLowerCase();
   if (!t) throw new ToolError("Add a colour first. " + BAD);
-  if (NAMED[t]) t = NAMED[t]!;
+  if (Object.hasOwn(NAMED, t)) t = NAMED[t]!;
   const hex = t.match(/^#?([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/);
   if (hex) {
     let h = hex[1]!;
@@ -94,7 +94,9 @@ export function parseAnyColor(input: string): Color {
     return { r: r!, g: g!, b: b!, a: alpha };
   }
   if (kind.startsWith("hsl") || kind === "hsv" || kind === "hsb") {
-    const h = num(parts[0]), s = clamp(num(parts[1], 1), 0, 1), x = clamp(num(parts[2], 1), 0, 1);
+    // CSS also allows these without "%": hsl(24 100 50). Read anything above 1 as a percentage, not as "full".
+    const pct = (p: string | undefined) => { const v = num(p, 1); return clamp(!p!.endsWith("%") && v > 1 ? v / 100 : v, 0, 1); };
+    const h = num(parts[0]), s = pct(parts[1]), x = pct(parts[2]);
     const [r, g, b] = kind.startsWith("hsl") ? hslToRgb(h, s, x) : hsvToRgb(h, s, x);
     return { r, g, b, a: alpha };
   }

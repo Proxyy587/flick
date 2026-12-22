@@ -13,7 +13,9 @@ pub struct Pending(pub Mutex<Vec<Delivery>>);
 pub struct Delivery { pub paths: Vec<String>, pub action: Option<String> }
 
 pub const MAX_BYTES: u64 = 512 * 1024 * 1024;
-pub const ACTIONS: &[&str] = &["wheel", "compress", "to-jpg", "to-png", "to-webp", "crop", "resize", "background", "metadata", "rotate", "split", "to-txt", "merge", "zip", "inspect", "hash"];
+/// Every move id the wheel can send (`apps/web/src/lib/actions.ts`; a web test keeps the two lists in step).
+pub const ACTIONS: &[&str] = &["wheel", "compress", "to-jpg", "to-png", "to-webp", "crop", "resize", "background", "metadata", "rotate", "split", "extract", "reorder", "to-txt", "merge",
+    "zip", "inspect", "hash", "rename", "format", "minify", "csv", "yaml", "validate", "json", "count", "sort", "dedupe", "b64"];
 
 pub fn pct_decode(s: &str) -> String { decode(s, true) }
 /// Paths inside `file://` URLs: a `+` is a plus, not a space.
@@ -40,7 +42,7 @@ pub fn parse_url(u: &str) -> Option<(Option<String>, PathBuf)> {
 
 /// Moves that run the moment they arrive and write a result. A deep link can be opened by any web page, so these never run from one:
 /// the file only opens the wheel and the user picks. (Command-line arguments come from the user's own shell or installer and stay trusted.)
-pub const INSTANT_ACTIONS: &[&str] = &["to-jpg", "to-png", "to-webp"];
+pub const INSTANT_ACTIONS: &[&str] = &["to-jpg", "to-png", "to-webp", "rotate", "split", "to-txt", "merge", "zip", "inspect", "hash", "format", "minify", "csv", "yaml", "validate", "json", "count", "sort", "dedupe", "b64"];
 /// Deep-link flavour of `parse_url`: drops actions that would run without a click.
 pub fn parse_url_untrusted(u: &str) -> Option<(Option<String>, PathBuf)> {
     parse_url(u).map(|(a, p)| (a.filter(|x| !INSTANT_ACTIONS.contains(&x.as_str())), p))

@@ -6,6 +6,7 @@ import { SeoBlock } from "@/components/seo-block";
 import { JsonLd } from "@/components/seo-json-ld";
 import { CATEGORY_META, getTool, tools } from "@/lib/catalog";
 import { appLd, breadcrumbLd, faqLd, howToLd } from "@/lib/seo/jsonld";
+import { STUDIO_IDS } from "@/lib/seo/pages";
 import { pageMetadata } from "@/lib/seo/meta";
 import { categoryPath, toolCanonicalPath, toolPath } from "@/lib/seo/site";
 import { TOOL_SEO } from "@/lib/seo/tools";
@@ -21,6 +22,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!t || !s) notFound();
   const path = toolPath(t.id), canon = toolCanonicalPath(t.id);
   return (<>
+    {STUDIO_IDS.has(t.id) && <noscript><h1 className="page-title">{s.h1}</h1></noscript>}
     <StudioFor id={t.id} heading={s.h1} blurb={s.desc}><ToolView id={t.id} heading={s.h1} /></StudioFor>
     <SeoBlock copy={s} subject={t.name} />
     <JsonLd data={[

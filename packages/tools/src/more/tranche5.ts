@@ -116,8 +116,8 @@ export const removeAccentsTool = defineTool({
   options: [BOOL("specials", "Also change ß æ œ ø đ ł þ into letters", true)],
   example: { text: "Crème brûlée, Zażółć gęślą jaźń, Straße, Ærø, नमस्ते" },
   async run(input, o): Promise<ToolOutput> {
-    const raw = inputText(input, "some text"), text = removeAccents(raw, optB(o, "specials")), changed = [...raw].filter((c, i) => c !== [...text][i]).length;
-    return { text, meta: { characters: text.length, changed: raw === text ? 0 : changed || "some" } };
+    const raw = inputText(input, "some text"), text = removeAccents(raw, optB(o, "specials")), changed = [...raw.normalize("NFC")].filter((c) => removeAccents(c, optB(o, "specials")) !== c).length;
+    return { text, meta: { characters: text.length, changed } };
   },
 });
 

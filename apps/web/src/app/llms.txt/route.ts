@@ -2,7 +2,8 @@ import { BRAND } from "@/lib/brand";
 import { CATEGORY_META, categories, toolsIn } from "@/lib/catalog";
 import { byPopularity } from "@/lib/popular";
 import { TOOL_SEO } from "@/lib/seo/tools";
-import { abs, categoryPath, toolCanonicalPath } from "@/lib/seo/site";
+import { HUBS, LANDINGS } from "@/lib/seo/landings";
+import { abs, categoryPath, landingPath, toolCanonicalPath } from "@/lib/seo/site";
 
 export const dynamic = "force-static";
 
@@ -16,5 +17,6 @@ export function GET() {
     for (const t of list) lines.push(`- [${t.name}](${abs(toolCanonicalPath(t.id))}): ${(TOOL_SEO[t.id]?.desc ?? t.description).replace(/\s+/g, " ")}`);
     lines.push("");
   }
+  lines.push("## Guides for common jobs", ...[...LANDINGS, ...HUBS].map((l) => `- [${l.h1}](${abs(landingPath(l.slug))}): ${l.desc}`), "");
   return new Response(lines.join("\n"), { headers: { "content-type": "text/plain; charset=utf-8" } });
 }

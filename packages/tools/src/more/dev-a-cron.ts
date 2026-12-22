@@ -27,12 +27,13 @@ function parseField(f: string, lo: number, hi: number, names: string[] | null, l
     let step = 1;
     if (stepStr !== undefined) { if (!/^\d+$/.test(stepStr) || Number(stepStr) < 1) throw new ToolError(`The step in the ${label} field "${part}" must be a positive number.`); step = Number(stepStr); }
     let a: number, b: number;
-    if (range === "*" || range === "?") { a = lo; b = hi; }
+    const max = label === "weekday" ? 6 : hi; // 7 is another name for Sunday, not an extra day
+    if (range === "*" || range === "?") { a = lo; b = max; }
     else if (range!.includes("-")) { const [x, y] = range!.split("-"); a = val(x!); b = val(y!); }
-    else { a = val(range!); b = stepStr !== undefined ? hi : a; }
-    if (label === "weekday") { if (a === 7) a = 0; if (b === 7 && a !== 0) b = 6; else if (b === 7) b = 0; }
+    else { a = val(range!); b = stepStr !== undefined ? Math.max(a, max) : a; }
+    if (label === "weekday" && b === 0 && a > 0) b = 7; // FRI-SUN
     if (a < lo || b > hi || a > b) throw new ToolError(`The ${label} field "${part}" is out of range (${lo}-${hi}).`);
-    for (let v = a; v <= b; v += step) set.add(v);
+    for (let v = a; v <= b; v += step) set.add(label === "weekday" && v === 7 ? 0 : v);
   }
   return [...set].sort((x, y) => x - y);
 }
@@ -47,7 +48,7 @@ export function parseCron(expr: string): CronSpec {
   return {
     sec: parseField(sf!, 0, 59, null, "second"), min: parseField(mf!, 0, 59, null, "minute"), hour: parseField(hf!, 0, 23, null, "hour"),
     dom: parseField(df!, 1, 31, null, "day of month"), mon: parseField(monf!, 1, 12, MONTHS, "month"), dow: parseField(wf!, 0, 7, DAYS, "weekday"),
-    domStar: df === "*" || df === "?", dowStar: wf === "*" || wf === "?", fields: f, hasSeconds,
+    domStar: /^[*?]/.test(df!), dowStar: /^[*?]/.test(wf!), fields: f, hasSeconds,
   };
 }
 
@@ -62,7 +63,8 @@ export function nextRuns(spec: CronSpec, from: Date, count: number, utc: boolean
     const { y, m, d } = get(dt);
     if (!spec.mon.includes(m + 1)) continue;
     const dowMatch = spec.dow.includes(utc ? dt.getUTCDay() : dt.getDay()), domMatch = spec.dom.includes(d);
-    const dayOk = spec.domStar && spec.dowStar ? true : spec.domStar ? dowMatch : spec.dowStar ? domMatch : domMatch || dowMatch;
+    // Standard cron: if either day field starts with * both must match, otherwise either one.
+    const dayOk = spec.domStar || spec.dowStar ? domMatch && dowMatch : domMatch || dowMatch;
     if (!dayOk) continue;
     for (const h of spec.hour) for (const mi of spec.min) for (const s of spec.sec) {
       const t = make(y, m, d, h, mi, s);
@@ -103,14 +105,17 @@ export function explainCron(spec: CronSpec): string {
     if (hh) time += hf!.includes("/") || hf!.includes("-") || hf!.includes(",") ? `, ${hf!.includes("/") ? hh : "during hours " + hh}` : `, during hour ${p2(spec.hour[0]!)}:00`;
     else if (mf !== "*" && !mm?.startsWith("every")) time += " of every hour";
   }
-  if (spec.hasSeconds && sf !== "0") time = `At second ${describeField(sf!, spec.sec, 0, 59, "second", String) ?? "every second"}, ` + time.charAt(0).toLowerCase() + time.slice(1);
+  if (spec.hasSeconds && sf !== "0") {
+    const ss = describeField(sf!, spec.sec, 0, 59, "second", String) ?? "every second";
+    time = (ss.startsWith("every") ? "E" + ss.slice(1) : `At second ${ss}`) + ", " + time.charAt(0).toLowerCase() + time.slice(1);
+  }
   parts.push(time);
   const dom = describeField(df!, spec.dom, 1, 31, "day", String);
   const dow = describeField(wf!, spec.dow, 0, 6, "day", (n) => ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][n]!);
   const mon = describeField(monf!, spec.mon, 1, 12, "month", (n) => ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][n - 1]!);
   const domText = dom ? (dom.startsWith("every") ? dom : `on day${spec.dom.length > 1 ? "s" : ""} ${dom} of the month`) : "";
   const dowText = dow ? (dow.startsWith("every") ? dow : `on ${dow}`) : "";
-  if (domText && dowText) parts.push(`${domText} or ${dowText}`); else if (domText || dowText) parts.push(domText || dowText);
+  if (domText && dowText) parts.push(spec.domStar || spec.dowStar ? `${domText}, but only if that is also ${dowText.replace(/^on /, "a ")}` : `${domText} or ${dowText}`); else if (domText || dowText) parts.push(domText || dowText);
   if (mon) parts.push(`in ${mon}`);
   return parts.join(", ").replace(", and", " and");
 }

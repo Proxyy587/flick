@@ -109,8 +109,8 @@ export function ActionsHost({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!inEditor) return;
     const t = desktop(); if (!t) return;
-    const mode = sheet ? "sheet" : session || empty ? "wheel" : null;
-    if (mode && mode !== prevMode.current) { void t.core.invoke("editor_layout", { mode }); void t.core.invoke("debug_report", { msg: `editor ${mode}: ${sheet ? sheet.action.id : `${session!.kind} wheel with ${spec?.actions.length ?? 0} moves, ${session!.files.length} file(s)`}` }); }
+    const mode = sheet ? "sheet" : session ? "wheel" : empty ? "empty" : null;   // "empty" does not close on focus loss, so a file can be dragged onto it
+    if (mode && mode !== prevMode.current) { void t.core.invoke("editor_layout", { mode }); void t.core.invoke("debug_report", { msg: `editor ${mode}: ${sheet ? sheet.action.id : !session ? "empty wheel" : `${session.kind} wheel with ${spec?.actions.length ?? 0} moves, ${session!.files.length} file(s)`}` }); }
     if (!mode && prevMode.current) { void t.core.invoke("hide_editor"); void t.core.invoke("debug_report", { msg: "editor closed" }); }
     prevMode.current = mode;
   }, [inEditor, sheet, session, empty, spec]);

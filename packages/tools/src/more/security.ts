@@ -184,11 +184,12 @@ export interface TokenReport { header: Record<string, unknown>; payload: Record<
 export function inspectToken(raw: string, nowMs: number, skewSec = 0): TokenReport {
   const token = raw.trim().replace(/^authorization:\s*/i, "").replace(/^bearer\s+/i, "").trim();
   const parts = token.split(".");
+  if (parts.length === 5) throw new ToolError("This is an encrypted token (JWE). Its contents cannot be read without the key.");
   if (parts.length !== 3 || parts.some((p, i) => i < 2 && !p)) throw new ToolError("A JWT has three parts separated by dots, like xxxxx.yyyyy.zzzzz.");
   let header: Record<string, unknown>, payload: Record<string, unknown>;
   try {
     header = JSON.parse(b64urlDecodeText(parts[0]!)); payload = JSON.parse(b64urlDecodeText(parts[1]!));
-    if (!header || typeof header !== "object" || !payload || typeof payload !== "object" || Array.isArray(payload)) throw 0;
+    if (!header || typeof header !== "object" || Array.isArray(header) || !payload || typeof payload !== "object" || Array.isArray(payload)) throw 0;
   } catch { throw new ToolError("The header or payload is not valid Base64URL JSON, so this is not a JWT."); }
   const now = nowMs / 1000, warnings: string[] = [], lines: string[] = [];
   const time = (k: string): number | undefined => (typeof payload[k] === "number" ? (payload[k] as number) : undefined);
@@ -207,8 +208,8 @@ export function inspectToken(raw: string, nowMs: number, skewSec = 0): TokenRepo
   lines.push(`Status: ${headline}`, "Signature: not checked (this tool does not have your key)", "", "Header", ...Object.entries(header).map(([k, v]) => `  ${k}: ${JSON.stringify(v)}`), "", "Claims");
   const names: Record<string, string> = { iss: "issuer", sub: "subject", aud: "audience", jti: "token id", exp: "expires", nbf: "not before", iat: "issued at" };
   for (const [k, v] of Object.entries(payload)) {
-    const label = names[k] ? `${k} (${names[k]})` : k;
-    if (["exp", "nbf", "iat"].includes(k) && typeof v === "number") {
+    const label = Object.prototype.hasOwnProperty.call(names, k) ? `${k} (${names[k]})` : k;
+    if (["exp", "nbf", "iat"].includes(k) && typeof v === "number" && Math.abs(v) <= 8.64e12) {
       const rel = v >= now ? `in ${humanSpan(v - now)}` : `${humanSpan(now - v)} ago`;
       lines.push(`  ${label}: ${new Date(v * 1000).toISOString()} (${rel})`);
     } else lines.push(`  ${label}: ${typeof v === "string" ? v : JSON.stringify(v)}`);
@@ -250,17 +251,25 @@ const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export function findSensitive(text: string, want: { cards: boolean; emails: boolean; phones: boolean; names: string[] }): { start: number; end: number; kind: RedactKind }[] {
   const found: { start: number; end: number; kind: RedactKind }[] = [];
   const add = (start: number, end: number, kind: RedactKind) => { if (!found.some((f) => start < f.end && end > f.start)) found.push({ start, end, kind }); };
-  if (want.cards) for (const m of text.matchAll(/(?<![\d])(?:\d[ -]?){12,18}\d(?![\d])/g)) { const d = m[0].replace(/\D/g, ""); if (d.length >= 13 && d.length <= 19 && luhn(d)) add(m.index!, m.index! + m[0].length, "card"); }
-  if (want.emails) for (const m of text.matchAll(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g)) add(m.index!, m.index! + m[0].length, "email");
+  // Test every run of digit groups, so a number written next to a card does not hide it.
+  if (want.cards) for (const run of text.matchAll(/\d+(?:[ -]\d+)*/g)) {
+    const g = [...run[0].matchAll(/\d+/g)];
+    for (let i = 0; i < g.length; i++) {
+      let digits = "", hit = -1;
+      for (let j = i; j < g.length && digits.length + g[j]![0].length <= 19; j++) { digits += g[j]![0]; if (digits.length >= 13 && luhn(digits)) hit = j; }
+      if (hit >= 0) { add(run.index! + g[i]!.index!, run.index! + g[hit]!.index! + g[hit]![0].length, "card"); i = hit; }
+    }
+  }
+  if (want.emails) for (const m of text.matchAll(/(?<![\p{L}\p{M}\p{N}._%+'-])[\p{L}\p{M}\p{N}._%+'-]+@[\p{L}\p{M}\p{N}-]+(?:\.[\p{L}\p{M}\p{N}-]+)+/gu)) add(m.index!, m.index! + m[0].length, "email");
   const names = [...new Set(want.names.map((n) => n.trim()).filter(Boolean))].sort((a, b) => b.length - a.length);
   if (names.length) {
     const re = new RegExp(`(?<![\\p{L}\\p{N}])(?:${names.map(escRe).join("|")})(?![\\p{L}\\p{N}])`, "giu");
     for (const m of text.matchAll(re)) add(m.index!, m.index! + m[0].length, "name");
   }
-  if (want.phones) for (const m of text.matchAll(/(?<![\w@.+-])\+?\(?\d[\d\s().-]{5,}\d(?![\w])/g)) {
+  if (want.phones) for (const m of text.matchAll(/(?<![\w@.+-])\+?\(?\d[\d \t\u00a0().-]{5,}\d(?![\w])/g)) {
     const s = m[0], digits = s.replace(/\D/g, "");
     if (digits.length < 7 || digits.length > 15) continue;
-    if (/^\d{4}-\d{2}-\d{2}$/.test(s) || /^\d{1,2}[./-]\d{1,2}[./-]\d{2,4}$/.test(s)) continue;
+    if (/^\d{4}-\d{2}-\d{2}(?:[ \t]\d{1,2})?$/.test(s) || /^(?:\d{1,3}\.){3}\d{1,3}$/.test(s) || /^\d{1,2}[./-]\d{1,2}[./-]\d{2,4}$/.test(s)) continue;
     add(m.index!, m.index! + s.length, "phone");
   }
   return found.sort((a, b) => a.start - b.start);
@@ -276,7 +285,7 @@ export function redactText(text: string, want: Parameters<typeof findSensitive>[
 }
 export const textRedactor = defineTool({
   id: "text-redactor", name: "Text Redactor", category: "security", alsoIn: ["text"],
-  description: "Black out emails, phone numbers, card numbers and names you list before sharing text.", keywords: ["redact", "censor", "mask", "pii", "privacy", "email", "credit card", "anonymize"],
+  description: "Black out emails, phone numbers, card numbers and names you list. Check the result before sharing.", keywords: ["redact", "censor", "mask", "pii", "privacy", "email", "credit card", "anonymize"],
   accepts: { text: true },
   processing: "local",
   options: [
@@ -324,7 +333,19 @@ export function jpegSegments(b: Uint8Array): Seg[] {
 }
 const ascii = (b: Uint8Array, s: number, e: number) => String.fromCharCode(...b.subarray(s, Math.min(e, b.length)));
 const isExifSeg = (b: Uint8Array, s: Seg) => s.marker === 0xe1 && ascii(b, s.start + 4, s.start + 10) === "Exif\0\0";
-const isXmpSeg = (b: Uint8Array, s: Seg) => s.marker === 0xe1 && ascii(b, s.start + 4, s.start + 32) === "http://ns.adobe.com/xap/1.0/";
+/** Where the first picture ends (after its EOI marker). Phones append more images or video, with their own GPS. */
+function pictureEnd(b: Uint8Array, from: number): number {
+  let i = from;
+  while (i + 1 < b.length) {
+    if (b[i] !== 0xff) { i++; continue; }
+    const m = b[i + 1]!;
+    if (m === 0xd9) return i + 2;
+    if (m === 0xff) i++;
+    else if (m === 0x00 || (m >= 0xd0 && m <= 0xd8) || m === 0x01) i += 2;
+    else i += 2 + (((b[i + 2] ?? 0) << 8) | (b[i + 3] ?? 0));
+  }
+  return b.length;
+}
 
 const TYPE_SIZE: Record<number, number> = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1, 8: 2, 9: 4, 10: 8 };
 const ORIENT = ["", "Normal", "Mirrored", "Rotated 180°", "Mirrored vertically", "Mirrored, rotated 90° left", "Rotated 90° right", "Mirrored, rotated 90° right", "Rotated 90° left"];
@@ -455,9 +476,10 @@ export function stripJpegMetadata(b: Uint8Array, opt: { keepOrientation: boolean
   let orientation = 0, hadGps = false;
   const drop = new Set<Seg>();
   for (const s of segs) {
-    if (isExifSeg(b, s)) { drop.add(s); }
-    else if (isXmpSeg(b, s)) drop.add(s);
-    else if (opt.removeAll && (s.marker === 0xed || s.marker === 0xfe || s.marker === 0xec)) drop.add(s);
+    // APP1 is Exif and XMP (including extended XMP); APP2 "MPF" points at extra pictures that are cut off below.
+    if (s.marker === 0xe1 || (s.marker === 0xe2 && ascii(b, s.start + 4, s.start + 8) === "MPF\0")) drop.add(s);
+    // Other app blocks and comments. APP0 (JFIF), APP2 (colour profile) and APP14 (Adobe colour) are needed to draw it.
+    else if (opt.removeAll && (s.marker === 0xfe || (s.marker >= 0xe3 && s.marker <= 0xef && s.marker !== 0xee))) drop.add(s);
   }
   try { const r = parseExif(b); orientation = Number(r.fields.find((f) => f.name === "Orientation") ? ORIENT.indexOf(r.fields.find((f) => f.name === "Orientation")!.value) : 0); hadGps = !!r.gps; } catch { /* damaged exif: just drop it */ }
   const lastSegEnd = segs.length ? segs[segs.length - 1]!.end : 2;
@@ -471,7 +493,9 @@ export function stripJpegMetadata(b: Uint8Array, opt: { keepOrientation: boolean
     parts.push(b.subarray(s.start, s.end));
   }
   insert();
-  parts.push(b.subarray(lastSegEnd));
+  const end = pictureEnd(b, lastSegEnd);
+  parts.push(b.subarray(lastSegEnd, end));
+  removed += b.length - end;
   if (keep) removed -= keep.length;
   const total = parts.reduce((n, p) => n + p.length, 0), out = new Uint8Array(total);
   let p = 0; for (const x of parts) { out.set(x, p); p += x.length; }
@@ -616,13 +640,17 @@ export function parseOtpauth(s: string): { secret: string; digits?: number; peri
   let u: URL;
   try { u = new URL(s.trim()); } catch { throw new ToolError("That is not a valid otpauth:// link."); }
   if (u.protocol !== "otpauth:") throw new ToolError("That is not an otpauth:// link.");
-  if (u.hostname !== "totp") throw new ToolError("Only time-based (totp) links are supported. This one is counter-based.");
+  if (u.hostname.toLowerCase() !== "totp") throw new ToolError("Only time-based (totp) links are supported. This one is counter-based.");
   const secret = u.searchParams.get("secret");
   if (!secret) throw new ToolError("The link has no secret in it.");
   const a = (u.searchParams.get("algorithm") ?? "SHA1").toUpperCase().replace("SHA", "SHA-").replace("SHA--", "SHA-");
-  const label = decodeURIComponent(u.pathname.replace(/^\//, ""));
+  let label = u.pathname.replace(/^\//, "");
+  try { label = decodeURIComponent(label); } catch { /* show the label as written */ }
+  if (!["SHA-1", "SHA-256", "SHA-512"].includes(a)) throw new ToolError(`This link uses ${a.replace("SHA-", "SHA")}, which is not supported. Only SHA1, SHA256 and SHA512 are.`);
   const num = (k: string) => { const v = Number(u.searchParams.get(k)); return v > 0 ? v : undefined; };
-  return { secret, digits: num("digits"), period: num("period"), algo: (["SHA-1", "SHA-256", "SHA-512"].includes(a) ? a : undefined) as TotpAlgo | undefined, issuer: u.searchParams.get("issuer") ?? (label.includes(":") ? label.split(":")[0] : undefined), account: label.includes(":") ? label.split(":").slice(1).join(":") : label };
+  const d = num("digits"), p = num("period");
+  if ((d && ![6, 7, 8].includes(d)) || (p && !Number.isInteger(p))) throw new ToolError("The link asks for an unusual code length or period that is not supported.");
+  return { secret, digits: num("digits"), period: num("period"), algo: a as TotpAlgo, issuer: u.searchParams.get("issuer") ?? (label.includes(":") ? label.split(":")[0] : undefined), account: label.includes(":") ? label.split(":").slice(1).join(":") : label };
 }
 const grp = (c: string) => (c.length === 6 ? `${c.slice(0, 3)} ${c.slice(3)}` : c.length === 8 ? `${c.slice(0, 4)} ${c.slice(4)}` : c);
 export const totpGenerator = defineTool({

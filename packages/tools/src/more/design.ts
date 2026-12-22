@@ -76,8 +76,10 @@ export function splitTop(s: string): string[] {
   out.push(cur.trim());
   return out.filter(Boolean);
 }
+/** A stop is a colour followed by up to two positions. */
+const STOP_POS = /^(.*?)(?:\s+-?[\d.]+(?:%|px|rem|em|deg|turn)?)*$/s;
 function checkStop(stop: string) {
-  const m = stop.match(/^(.*?)(?:\s+-?[\d.]+(?:%|px|deg|turn))?$/s);
+  const m = stop.match(STOP_POS);
   const col = (m?.[1] ?? stop).trim();
   if (/^#|\(/.test(col)) parseAnyColor(col);
   else if (!/^[a-z]+$/i.test(col)) throw new ToolError(`"${stop}" is not a colour stop. Use something like #ff6a00 or rgb(0 0 0) 40%.`);
@@ -104,8 +106,8 @@ export const gradientGenerator = defineTool({
   ],
   async run(input, o) {
     const stops = splitTop(getText(input).trim() || optS(o, "stops"));
-    const g = gradientCss(optS(o, "type"), stops, optN(o, "angle"), optS(o, "shape"), optS(o, "pos"));
-    return { text: `background-color: ${stops[0]!.replace(/\s+-?[\d.]+(%|px)$/, "")};\nbackground-image: ${g};` };
+    const g = gradientCss(optS(o, "type"), stops, numIn(o, "angle", "Angle", -360, 360), optS(o, "shape"), optS(o, "pos"));
+    return { text: `background-color: ${stops[0]!.match(STOP_POS)![1]};\nbackground-image: ${g};` };
   },
 });
 
@@ -130,7 +132,7 @@ export const shadowGenerator = defineTool({
     N("layers", "Layers (more is smoother)", 1, 1, 6, 1), B("inset", "Inner shadow", false),
   ],
   async run(_i, o) {
-    const css = layeredShadow(optN(o, "x"), optN(o, "y"), Math.max(0, optN(o, "blur")), optN(o, "spread"), colorOpt(o, "color"), numIn(o, "opacity", "Opacity", 0, 1), Math.round(numIn(o, "layers", "Layers", 1, 6)), optB(o, "inset"));
+    const css = layeredShadow(numIn(o, "x", "Horizontal offset", -2000, 2000), numIn(o, "y", "Vertical offset", -2000, 2000), Math.max(0, numIn(o, "blur", "Blur", -2000, 2000)), numIn(o, "spread", "Spread", -2000, 2000), colorOpt(o, "color"), numIn(o, "opacity", "Opacity", 0, 1), Math.round(numIn(o, "layers", "Layers", 1, 6)), optB(o, "inset"));
     return { text: `box-shadow: ${css};` };
   },
 });
@@ -169,7 +171,8 @@ export const contrastChecker = defineTool({
   accepts: TEXT, processing: "local",
   options: [T("fg", "Text colour", "#000000"), T("bg", "Background colour", "#ffffff")],
   async run(_i, o) {
-    const bg = colorOpt(o, "bg"), r = contrastReport(colorOpt(o, "fg"), bg);
+    // A see-through background is judged as it would look on a white page.
+    const bg = flatten(colorOpt(o, "bg"), { r: 255, g: 255, b: 255, a: 1 }), r = contrastReport(colorOpt(o, "fg"), bg);
     const yn = (b: boolean) => (b ? "Pass" : "Fail");
     const floor = Math.floor(r.ratio * 100) / 100;
     return {
@@ -198,7 +201,7 @@ export const typeScaleGen = defineTool({
   async run(_i, o) {
     const custom = optN(o, "custom"), ratio = custom > 1 ? custom : Number(optS(o, "ratio"));
     if (!(ratio > 1)) throw new ToolError("The ratio must be above 1.");
-    const rows = typeScale(numIn(o, "base", "Base size", 6, 100), ratio, Math.round(optN(o, "below")), Math.round(optN(o, "above")));
+    const rows = typeScale(numIn(o, "base", "Base size", 6, 100), ratio, Math.round(numIn(o, "below", "Steps below", 0, 6)), Math.round(numIn(o, "above", "Steps above", 0, 12)));
     const root = numIn(o, "root", "Root size", 8, 32), rem = optS(o, "unit") === "rem";
     return { text: `:root {\n${rows.map((r) => `  --step-${r.step}: ${rem ? fmt(r.px / root, 3) + "rem" : fmt(r.px, 2) + "px"};`).join("\n")}\n}`, meta: { Steps: rows.length } };
   },
@@ -265,10 +268,13 @@ export const fontPreview = defineTool({
     const f = input.files?.[0];
     if (!f) throw new ToolError("Add a font file (.ttf, .otf, .woff or .woff2).");
     if (!FONT_EXT.test(f.name)) throw new ToolError("That is not a font file. Use .ttf, .otf, .woff or .woff2.");
-    const g = globalThis as unknown as { FontFace?: new (n: string, d: BufferSource) => { load(): Promise<unknown> }; fonts?: { add(f: unknown): void }; document?: { fonts?: { add(f: unknown): void } }; };
+    type FaceSet = { add(f: unknown): void; delete(f: unknown): void };
+    const g = globalThis as unknown as { FontFace?: new (n: string, d: BufferSource) => { load(): Promise<unknown> }; fonts?: FaceSet; document?: { fonts?: FaceSet }; };
     const set = g.fonts ?? g.document?.fonts;
     if (!g.FontFace || !set || typeof OffscreenCanvas === "undefined") throw new ToolError("This browser can't load fonts here. Try a recent Chrome, Edge, Firefox or Safari.");
-    const face = new g.FontFace("FlickPreview", f.bytes.slice().buffer);
+    // A new family name each run, or the browser may keep drawing with the previous file.
+    const family = `FlickPreview-${Math.random().toString(36).slice(2)}`;
+    const face = new g.FontFace(family, f.bytes.slice().buffer);
     try { await face.load(); } catch { throw new ToolError("That font file could not be read. It may be damaged."); }
     set.add(face);
     const W = Math.round(numIn(o, "width", "Width", 600, 3000)), sample = optS(o, "sample").trim() || "The quick brown fox jumps over the lazy dog";
@@ -280,10 +286,11 @@ export const fontPreview = defineTool({
     ctx.fillStyle = "#111111";
     for (const l of lay.lines) {
       let size = l.size;
-      ctx.font = `${size}px "FlickPreview"`;
-      while (ctx.measureText(l.text).width > W - 96 && size > 8) { size -= 2; ctx.font = `${size}px "FlickPreview"`; }
+      ctx.font = `${size}px "${family}"`;
+      while (ctx.measureText(l.text).width > W - 96 && size > 8) { size -= 2; ctx.font = `${size}px "${family}"`; }
       ctx.fillText(l.text, 48, l.y);
     }
+    set.delete(face);
     const blob = await c.convertToBlob({ type: "image/png" });
     return { files: [{ name: f.name.replace(/\.[^.]+$/, "") + "-specimen.png", mime: "image/png", bytes: new Uint8Array(await blob.arrayBuffer()) }], meta: { Size: `${W} x ${lay.height}` } };
   },
@@ -490,6 +497,7 @@ export const noiseGen = defineTool({
 // ---------- 21/22. clamp ----------
 export function clampCss(min: number, max: number, minVw: number, maxVw: number, root: number): { css: string; slope: number; intercept: number } {
   if (!(maxVw > minVw)) throw new ToolError("The largest screen width must be bigger than the smallest.");
+  if (![min, max, minVw, maxVw].every(Number.isFinite)) throw new ToolError("Fill in all the sizes and screen widths as numbers.");
   if (min < 0 || max < 0) throw new ToolError("Sizes cannot be negative.");
   const slope = (max - min) / (maxVw - minVw), intercept = min - slope * minVw;
   const lo = Math.min(min, max), hi = Math.max(min, max);
@@ -606,17 +614,17 @@ export const goldenRatio = defineTool({
 // ---------- 27. CSS pattern ----------
 export function patternCss(kind: string, size: number, thick: number, fg: Color, bg: Color): string {
   const f = toHex(fg), b = toHex(bg), s = fmt(size, 2), t = fmt(thick, 2), h = fmt(size / 2, 2);
-  let img: string, sz = `${s}px ${s}px`;
+  let img: string, sz = `${s}px ${s}px`, pos = "";
   switch (kind) {
     case "dots": img = `radial-gradient(circle, ${f} ${t}px, transparent ${t}px)`; break;
     case "grid": img = `linear-gradient(to right, ${f} ${t}px, transparent ${t}px), linear-gradient(to bottom, ${f} ${t}px, transparent ${t}px)`; break;
     case "stripes": img = `repeating-linear-gradient(45deg, ${f} 0 ${t}px, transparent ${t}px ${s}px)`; sz = "auto"; break;
     case "lines": img = `linear-gradient(to bottom, ${f} ${t}px, transparent ${t}px)`; break;
     case "checker": img = `conic-gradient(${f} 25%, transparent 0 50%, ${f} 0 75%, transparent 0)`; break;
-    case "zigzag": img = `linear-gradient(135deg, ${f} 25%, transparent 25%) -${h}px 0 / ${s}px ${s}px, linear-gradient(225deg, ${f} 25%, transparent 25%) -${h}px 0 / ${s}px ${s}px, linear-gradient(315deg, ${f} 25%, transparent 25%) 0 0 / ${s}px ${s}px, linear-gradient(45deg, ${f} 25%, transparent 25%) 0 0 / ${s}px ${s}px`; sz = ""; break;
+    case "zigzag": img = [135, 225, 315, 45].map((d) => `linear-gradient(${d}deg, ${f} 25%, transparent 25%)`).join(", "); pos = `-${h}px 0, -${h}px 0, 0 0, 0 0`; break;
     default: throw new ToolError("Pick a pattern from the list.");
   }
-  return `background-color: ${b};\nbackground-image: ${img};${sz ? `\nbackground-size: ${sz};` : ""}`;
+  return `background-color: ${b};\nbackground-image: ${img};${pos ? `\nbackground-position: ${pos};` : ""}${sz ? `\nbackground-size: ${sz};` : ""}`;
 }
 export const patternGen = defineTool({
   id: "css-pattern-generator", name: "CSS Pattern Generator", category: "design", alsoIn: ["images"],

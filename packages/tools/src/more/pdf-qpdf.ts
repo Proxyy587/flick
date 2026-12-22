@@ -64,7 +64,7 @@ export const pdfProtect = defineTool({
   keywords: ["protect pdf", "password protect pdf", "encrypt pdf", "lock pdf", "add password to pdf", "ilovepdf protect"], accepts: { mime: ["application/pdf"], min: 1, max: 1 }, processing: "local",
   options: [
     { kind: "text", key: "password", label: "Password to open the PDF", default: "" },
-    { kind: "text", key: "owner", label: "Owner password for changing the restrictions (blank = same as above)", default: "" },
+    { kind: "text", key: "owner", label: "Owner password for changing the restrictions (blank = random)", default: "" },
     { kind: "select", key: "strength", label: "Encryption", default: "256", options: [{ value: "256", label: "AES 256-bit (recommended)" }, { value: "128", label: "AES 128-bit (older readers)" }] },
     { kind: "boolean", key: "print", label: "Allow printing", default: true },
     { kind: "boolean", key: "copy", label: "Allow copying text and images", default: true },
@@ -73,11 +73,12 @@ export const pdfProtect = defineTool({
   async run(input, o) {
     const f = need(input), pw = optS(o, "password");
     if (!pw) throw new ToolError("Type a password first.");
-    const owner = optS(o, "owner") || pw, strength = optS(o, "strength") === "128" ? "128" : "256";
+    // A blank owner password gets a random one: if it matched the open password, opening the file would grant full rights and the restrictions below would do nothing.
+    const owner = optS(o, "owner") || Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, "0")).join(""), strength = optS(o, "strength") === "128" ? "128" : "256";
     const probe = await isEncrypted(f.bytes);
     if (probe.broken) throw new ToolError(`${f.name} could not be read as a PDF. Try Repair PDF first.`);
     if (probe.needsPassword) throw new ToolError("This PDF is already protected. Unlock it first, then protect it again.");
-    const r = await qpdf(f.bytes, (i, out) => ["--encrypt", pw, owner, strength, `--print=${optB(o, "print") ? "full" : "none"}`, `--extract=${optB(o, "copy") ? "y" : "n"}`, `--modify=${optB(o, "edit") ? "all" : "none"}`, ...(strength === "128" ? ["--use-aes=y"] : []), "--", i, out]);
+    const r = await qpdf(f.bytes, (i, out) => ["--encrypt", `--user-password=${pw}`, `--owner-password=${owner}`, `--bits=${strength}`, `--print=${optB(o, "print") ? "full" : "none"}`, `--extract=${optB(o, "copy") ? "y" : "n"}`, `--modify=${optB(o, "edit") ? "all" : "none"}`, ...(strength === "128" ? ["--use-aes=y"] : []), "--", i, out]);
     if (!r.out || (r.code !== 0 && r.code !== 3)) throw new ToolError(`The PDF could not be protected${r.log.length ? `: ${r.log.join(" ").slice(0, 160)}` : "."}`);
     return { files: [pdfOut(f.name, "-protected", r.out)], meta: { encryption: `AES-${strength}`, size: formatBytes(r.out.length) } };
   },

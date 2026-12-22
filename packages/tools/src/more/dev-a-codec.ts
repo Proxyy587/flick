@@ -46,7 +46,10 @@ export const base64Decoder = defineTool({
       const name = (optS(o, "filename").replace(/[^\w.-]+/g, "_").replace(/^\.+/, "") || "decoded") + "." + sniffExtension(bytes);
       return { files: [{ name, mime: "application/octet-stream", bytes }], meta: { bytes: bytes.length } };
     }
-    return { text: utf8(bytes), meta: { bytes: bytes.length } };
+    let text: string;
+    try { text = utf8(bytes); }
+    catch { throw new ToolError(`This Base64 holds a ${sniffExtension(bytes) === "bin" ? "binary" : sniffExtension(bytes).toUpperCase()} file, not text. Set "Show result as" to Downloadable file.`); }
+    return { text, meta: { bytes: bytes.length } };
   },
 });
 
@@ -68,7 +71,7 @@ export function htmlEncode(s: string, opts: { nonAscii?: boolean; quotes?: boole
 }
 export function htmlDecode(s: string): string {
   return s.replace(/&(?:#(\d+)|#[xX]([0-9a-fA-F]+)|([A-Za-z][A-Za-z0-9]*));/g, (m, dec, hex, name) => {
-    if (name) return NAMED[name] ?? m;
+    if (name) return Object.prototype.hasOwnProperty.call(NAMED, name) ? NAMED[name]! : m;
     const cp = dec ? parseInt(dec, 10) : parseInt(hex, 16);
     if (!(cp > 0 && cp <= 0x10ffff) || (cp >= 0xd800 && cp <= 0xdfff)) return m;
     return String.fromCodePoint(cp);
@@ -340,7 +343,7 @@ export function toMorse(s: string): string {
 export function fromMorse(s: string): string {
   return s.trim().split(/\s*(?:\/|\|)\s*|\s{3,}/).map((w) => w.split(/\s+/).filter(Boolean).map((c) => {
     const norm = c.replace(/[•·]/g, ".").replace(/[–—_]/g, "-");
-    const r = MORSE_REV[norm];
+    const r = Object.prototype.hasOwnProperty.call(MORSE_REV, norm) ? MORSE_REV[norm] : undefined;
     if (!r) throw new ToolError(`"${c}" is not a Morse letter. Use dots and dashes, a space between letters and / between words.`);
     return r;
   }).join("")).join(" ");

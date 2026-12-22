@@ -65,6 +65,8 @@ export function ipv4Kind(ip: number): string {
   if (inRange(ip, "224.0.0.0", 4)) return "Multicast";
   if (inRange(ip, "240.0.0.0", 4)) return "Reserved";
   if (inRange(ip, "0.0.0.0", 8)) return "This network";
+  if (inRange(ip, "192.0.2.0", 24) || inRange(ip, "198.51.100.0", 24) || inRange(ip, "203.0.113.0", 24)) return "Documentation example (not routable)";
+  if (inRange(ip, "198.18.0.0", 15)) return "Benchmark testing";
   return "Public";
 }
 const ipClass = (ip: number) => (ip >>> 31 === 0 ? "A" : ip >>> 30 === 2 ? "B" : ip >>> 29 === 6 ? "C" : ip >>> 28 === 14 ? "D (multicast)" : "E (reserved)");

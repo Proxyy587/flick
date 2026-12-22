@@ -114,7 +114,9 @@ export const BIO_THEMES: Record<string, { bg: string; ink: string; sub: string; 
   sand: { bg: "#f3ead9", ink: "#2b2418", sub: "#6e6250", card: "#fbf6ea", border: "#e0d3b8" },
   midnight: { bg: "#0b1020", ink: "#eef1ff", sub: "#9aa6d6", card: "#141b36", border: "#252f5a" },
 };
-const onColor = (hex: string) => { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return 0.2126 * r + 0.7152 * g + 0.0722 * b > 150 ? "#111111" : "#ffffff"; };
+const onColor = (hex: string) => { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; const lin = (v: number) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+  const l = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  return (l + 0.05) / 0.05 >= 1.05 / (l + 0.05) ? "#111111" : "#ffffff"; }; // whichever has more WCAG contrast
 export function buildBioPage(o: { name: string; bio: string; links: BioLink[]; theme: string; accent: string; style: "filled" | "outline" | "soft"; avatar?: string; title?: string }): string {
   if (!o.name.trim()) throw new Error("Add your name or brand.");
   if (!/^#[0-9a-f]{6}$/i.test(o.accent)) throw new Error("The accent colour must look like #2f54ff.");

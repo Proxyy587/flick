@@ -1,21 +1,17 @@
 /** Shared helpers for the pdf-a batch: loading, text placement, PNG encoding and PDF object-graph inspection. */
 import {
   PDFArray, PDFBool, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFObject, PDFPage, PDFStream, PDFString,
-  decodePDFRawStream, degrees, rgb, type PDFFont,
+  decodePDFRawStream, concatTransformationMatrix, degrees, popGraphicsState, pushGraphicsState, rgb, type PDFFont,
 } from "pdf-lib";
 import { zlibSync } from "fflate";
 import { ToolError, type FileInput, type OutputFile, type ToolInput } from "@flick/core";
-import { parseRanges, MAX_PDF_BYTES } from "../pdf";
+import { parseRanges, loadDoc } from "../pdf";
+import { geomOf } from "../pdf-edit/export";
+import { viewMatrix, viewSize } from "../pdf-edit/geometry";
+import { dropUnreachable } from "../pdf-edit/cleanup";
 
 // ---------- loading ----------
-export async function loadPdf(f: FileInput, ignoreEncryption = false): Promise<PDFDocument> {
-  if (f.bytes.length > MAX_PDF_BYTES) throw new ToolError(`${f.name} is larger than 200 MB, which is more than this tool handles safely.`);
-  try { return await PDFDocument.load(f.bytes, { ignoreEncryption, updateMetadata: false }); }
-  catch (e) {
-    if (/encrypted/i.test((e as Error).message)) throw new ToolError(`${f.name} is password-protected. Remove the password first.`);
-    throw new ToolError(`${f.name} could not be read as a PDF. It may be damaged.`);
-  }
-}
+export const loadPdf = (f: FileInput, o: { allowEmpty?: boolean } = {}): Promise<PDFDocument> => loadDoc(f, o);
 export const isPdfBytes = (b: Uint8Array) => {
   const head = new TextDecoder("latin1").decode(b.subarray(0, 1024));
   return head.includes("%PDF-");
@@ -84,6 +80,7 @@ export async function rebuild(src: PDFDocument, entries: { index: number; rotate
     if (e.rotate) page.setRotation(degrees((page.getRotation().angle + e.rotate) % 360));
     out.addPage(page);
   }
+  dropUnreachable(out);
   return out;
 }
 
@@ -115,12 +112,22 @@ export function placeText(box: { x: number; y: number; width: number; height: nu
   const y = v === "bottom" ? box.y + margin : box.y + box.height - margin - size * 0.75;
   return { x, y };
 }
+/** Draws in the page as a reader sees it: origin at the bottom-left of the visible (cropped, rotated) page. Returns that page's size. */
+export function onView(page: PDFPage, draw: (view: { w: number; h: number }) => void): { w: number; h: number } {
+  const g = geomOf(page), view = viewSize(g);
+  page.pushOperators(pushGraphicsState(), concatTransformationMatrix(...viewMatrix(g)));
+  draw(view);
+  page.pushOperators(popGraphicsState());
+  return view;
+}
 export function drawAt(page: PDFPage, font: PDFFont, text: string, h: HPos, v: VPos, o: { size: number; color: ReturnType<typeof rgb>; margin: number; opacity?: number }) {
   const clean = text.replace(/\s+/g, " ").trim();
   if (!clean) return;
   const w = widthOf(font, clean, o.size);
-  const { x, y } = placeText(page.getMediaBox(), w, o.size, h, v, o.margin);
-  page.drawText(clean, { x, y, size: o.size, font, color: o.color, opacity: o.opacity });
+  onView(page, (view) => {
+    const { x, y } = placeText({ x: 0, y: 0, width: view.w, height: view.h }, w, o.size, h, v, o.margin);
+    page.drawText(clean, { x, y, size: o.size, font, color: o.color, opacity: o.opacity });
+  });
 }
 /** Where to put the lower-left of text so its middle sits at the page centre, turned by `angle` degrees. */
 export function watermarkPlacement(W: number, H: number, textW: number, size: number, angle: number) {
@@ -128,19 +135,21 @@ export function watermarkPlacement(W: number, H: number, textW: number, size: nu
   return { x: W / 2 - (textW / 2) * Math.cos(th) + (h / 2) * Math.sin(th), y: H / 2 - (textW / 2) * Math.sin(th) - (h / 2) * Math.cos(th) };
 }
 export function drawWatermark(page: PDFPage, font: PDFFont, text: string, o: { size: number; color: ReturnType<typeof rgb>; opacity: number; angle: number }) {
-  const clean = text.replace(/\s+/g, " ").trim(), mb = page.getMediaBox();
-  const w1 = widthOf(font, clean, 1);
-  let size = o.size;
-  if (!size) size = Math.max(8, Math.min(200, (0.7 * Math.hypot(mb.width, mb.height)) / w1));
-  const w = w1 * size, p = watermarkPlacement(mb.width, mb.height, w, size, o.angle);
-  page.drawText(clean, { x: mb.x + p.x, y: mb.y + p.y, size, font, color: o.color, opacity: o.opacity, rotate: degrees(o.angle) });
+  const clean = text.replace(/\s+/g, " ").trim(), w1 = widthOf(font, clean, 1);
+  onView(page, (view) => {
+    const size = o.size || Math.max(8, Math.min(200, (0.7 * Math.hypot(view.w, view.h)) / w1));
+    const p = watermarkPlacement(view.w, view.h, w1 * size, size, o.angle);
+    page.drawText(clean, { x: p.x, y: p.y, size, font, color: o.color, opacity: o.opacity, rotate: degrees(o.angle) });
+  });
 }
 export function drawStamp(page: PDFPage, font: PDFFont, text: string, color: ReturnType<typeof rgb>) {
-  const clean = text.replace(/\s+/g, " ").trim().toUpperCase(), mb = page.getMediaBox(), size = 20, pad = 6;
+  const clean = text.replace(/\s+/g, " ").trim().toUpperCase(), size = 20, pad = 6;
   const w = widthOf(font, clean, size), bw = w + pad * 2, bh = size + pad * 2;
-  const x = mb.x + mb.width - bw - 24, y = mb.y + mb.height - bh - 24;
-  page.drawRectangle({ x, y, width: bw, height: bh, borderColor: color, borderWidth: 2, opacity: 0.9, borderOpacity: 0.9 });
-  page.drawText(clean, { x: x + pad, y: y + pad + 2, size, font, color });
+  onView(page, (view) => {
+    const x = view.w - bw - 24, y = view.h - bh - 24;
+    page.drawRectangle({ x, y, width: bw, height: bh, borderColor: color, borderWidth: 2, opacity: 0, borderOpacity: 0.9 });
+    page.drawText(clean, { x: x + pad, y: y + pad + 2, size, font, color });
+  });
 }
 
 // ---------- templates, dates, numbers ----------

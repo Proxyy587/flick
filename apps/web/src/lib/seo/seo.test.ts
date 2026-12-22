@@ -1,8 +1,11 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { liteRegistry as registry } from "@flick/tools/src/lite";
 import { HUBS, LANDINGS } from "./landings";
 import { TOOL_SEO } from "./tools";
-import { allRoutes, relatedLink, sitemapRoutes, toolCanonicalPath } from "./site";
+import { appLd, faqLd, howToLd } from "./jsonld";
+import { STUDIO_IDS } from "./pages";
+import { POPULAR, allRoutes, relatedLink, sitemapRoutes, toolCanonicalPath } from "./site";
 
 const ids = new Set(registry.all().map((t) => t.id));
 const routes = allRoutes().filter((r) => r.index);
@@ -33,5 +36,46 @@ describe("seo data", () => {
     for (const r of routes) expect(sm.has(r.path) || r.canonical !== r.path, r.path).toBe(true);
     for (const id of ids) { const c = toolCanonicalPath(id); expect(sm.has(c), c).toBe(true); }
     for (const l of [...LANDINGS, ...HUBS]) expect(sm.has(`/${l.slug}/`)).toBe(true);
+  });
+  it("has titles and descriptions long enough to be useful", () => {
+    for (const r of routes) { expect(r.title.length, `${r.path} title`).toBeGreaterThanOrEqual(20); expect(r.desc.length, `${r.path} desc`).toBeGreaterThanOrEqual(70); expect(r.h1.trim(), `${r.path} h1`).not.toBe(""); }
+  });
+  it("never links a page to itself or twice", () => {
+    const all = [...Object.entries(TOOL_SEO).map(([id, p]) => ({ self: toolCanonicalPath(id), p })), ...LANDINGS.map((l) => ({ self: `/${l.slug}/`, p: l }))];
+    for (const { self, p } of all) {
+      const hrefs = p.related.map((x) => relatedLink(x)!.href);
+      expect(hrefs, p.title).not.toContain(self);
+      expect(new Set(hrefs).size, p.title).toBe(hrefs.length);
+      expect(hrefs.length, p.title).toBeGreaterThanOrEqual(3);
+    }
+  });
+  it("links the footer only to real pages", () => {
+    const slugs = new Set([...LANDINGS, ...HUBS].map((l) => l.slug));
+    for (const [slug] of POPULAR) expect(slugs.has(slug), slug).toBe(true);
+  });
+  it("presets only options the tool has", () => {
+    for (const l of LANDINGS) {
+      const t = registry.all().find((x) => x.id === l.tool)!;
+      for (const [key, value] of Object.entries(l.preset ?? {})) {
+        const o = t.options.find((x) => x.key === key);
+        // Editors with their own UI (OCR language) take presets that are not registry options.
+        if (STUDIO_IDS.has(l.tool) && !o) continue;
+        expect(o, `${l.slug}: ${key}`).toBeTruthy();
+        if (o && "options" in o && o.options) expect(o.options.map((x) => x.value), `${l.slug}: ${key}`).toContain(String(value));
+      }
+    }
+  });
+  it("builds valid structured data for every page", () => {
+    for (const p of pages) {
+      const data = [faqLd(p.faq), howToLd(p.h1, p.steps), appLd(p.h1, p.desc, "/x/", "UtilitiesApplication")];
+      expect(JSON.parse(JSON.stringify(data))).toEqual(data);
+      for (const [q, a] of p.faq) { expect(q.trim(), p.title).not.toBe(""); expect(a.trim(), `${p.title}: ${q}`).not.toBe(""); }
+      for (const step of (data[1] as { step: { name: string }[] }).step) expect(step.name.trim().length, `${p.title}: ${step.name}`).toBeGreaterThan(2);
+    }
+  });
+  it("knows every client-only editor, so each gets a server h1", () => {
+    const src = readFileSync(new URL("../../components/studios.tsx", import.meta.url), "utf8");
+    const block = src.slice(src.indexOf("export const STUDIOS"), src.indexOf("export function StudioFor"));
+    expect([...block.matchAll(/^\s*"([a-z0-9-]+)":/gm)].map((m) => m[1]).sort()).toEqual([...STUDIO_IDS].sort());
   });
 });

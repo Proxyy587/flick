@@ -20,7 +20,7 @@ export function makeBitmap(w: number, h: number, fill?: RGBA): Bitmap {
 }
 export const cloneBitmap = (b: Bitmap): Bitmap => ({ w: b.w, h: b.h, data: new Uint8ClampedArray(b.data) });
 
-const NAMED: Record<string, RGBA> = { white: [255, 255, 255, 255], black: [0, 0, 0, 255], red: [255, 0, 0, 255], green: [0, 128, 0, 255], blue: [0, 0, 255, 255], gray: [128, 128, 128, 255], grey: [128, 128, 128, 255], transparent: [0, 0, 0, 0] };
+const NAMED: Record<string, RGBA> = { white: [255, 255, 255, 255], black: [0, 0, 0, 255], red: [255, 0, 0, 255], green: [0, 128, 0, 255], blue: [0, 0, 255, 255], gray: [128, 128, 128, 255], grey: [128, 128, 128, 255], transparent: [0, 0, 0, 0], yellow: [255, 255, 0, 255], orange: [255, 165, 0, 255], purple: [128, 0, 128, 255], pink: [255, 192, 203, 255], cyan: [0, 255, 255, 255], magenta: [255, 0, 255, 255], navy: [0, 0, 128, 255], teal: [0, 128, 128, 255], brown: [165, 42, 42, 255], lime: [0, 255, 0, 255], silver: [192, 192, 192, 255], gold: [255, 215, 0, 255], maroon: [128, 0, 0, 255], olive: [128, 128, 0, 255] };
 /** #rgb, #rgba, #rrggbb, #rrggbbaa or a few names. */
 export function parseColor(s: string, fallback: RGBA = [255, 255, 255, 255]): RGBA {
   const t = String(s ?? "").trim().toLowerCase();
@@ -67,7 +67,7 @@ export function crop(b: Bitmap, x: number, y: number, w: number, h: number): Bit
   for (let r = 0; r < h; r++) o.data.set(b.data.subarray(((y + r) * b.w + x) * 4, ((y + r) * b.w + x + w) * 4), r * w * 4);
   return o;
 }
-/** Largest rectangle with the given ratio. anchorY 0 = top, 0.5 = centre, 1 = bottom. */
+/** Largest rectangle with the given ratio. Anchors: 0 = left/top, 0.5 = centre, 1 = right/bottom. */
 export function ratioRect(w: number, h: number, rw: number, rh: number, anchorX = 0.5, anchorY = 0.5) {
   const t = rw / rh;
   let cw = w, ch = Math.round(w / t);
@@ -80,8 +80,9 @@ export function parseRatio(s: string): [number, number] {
   if (!m || +m[1]! <= 0 || +m[2]! <= 0) throw new ToolError(`"${s}" is not a ratio. Use something like 16:9.`);
   return [+m[1]!, +m[2]!];
 }
-export function cropToRatio(b: Bitmap, ratio: string, anchorY = 0.5): Bitmap {
-  const [rw, rh] = parseRatio(ratio), r = ratioRect(b.w, b.h, rw, rh, 0.5, anchorY);
+/** `anchor` picks the part to keep along whichever side is cut: left or top (0), middle, right or bottom (1). */
+export function cropToRatio(b: Bitmap, ratio: string, anchor = 0.5): Bitmap {
+  const [rw, rh] = parseRatio(ratio), r = ratioRect(b.w, b.h, rw, rh, anchor, anchor);
   return r.w === b.w && r.h === b.h ? b : crop(b, r.x, r.y, r.w, r.h);
 }
 

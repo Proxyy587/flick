@@ -116,7 +116,7 @@ export function laptopMockup(shot: Bitmap, o: { color: string }): Mockup {
 /** Drop a framed window on a padded, optionally coloured canvas with a soft shadow. */
 export function presentMockup(m: Mockup, o: { padding: number; background: RGBA; shadow: boolean }): Mockup {
   const pad = Math.max(0, Math.round(o.padding));
-  if (!pad && !o.shadow) return m;
+  if (!pad && !o.shadow && !o.background[3]) return m;
   const { w, h } = m.bitmap, sh = o.shadow ? Math.max(8, Math.round(Math.min(w, h) * 0.04)) : 0, m2 = pad + Math.round(sh * 1.2);
   const out = makeBitmap(w + m2 * 2, h + m2 * 2, o.background);
   if (sh) dropShadow(out, m2, m2, w, h, m.radius, sh, sh / 2.5);

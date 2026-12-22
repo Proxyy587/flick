@@ -1,16 +1,25 @@
 import { ToolError } from "@flick/core";
 import YAML from "yaml";
+import { bigDigits, cellString, parseJsonExact, toJson } from "./more/data-lib";
+import { htmlDecode } from "./more/dev-a-codec";
 import { base64ToBytes, bytesToBase64, defineTool, getText, needText, optB, optS, optN, toHex } from "./util";
 
 export function parseCsv(src: string, delim = ","): string[][] {
   const rows: string[][] = [];
-  let row: string[] = [], cell = "", q = false;
-  for (let i = 0; i < src.length; i++) {
+  let row: string[] = [], cell = "", q = false, opened = 0, literalUntil = -1;
+  for (let i = src.charCodeAt(0) === 0xfeff ? 1 : 0; i < src.length; i++) {
     const c = src[i]!;
     if (q) {
-      if (c === '"') { if (src[i + 1] === '"') { cell += '"'; i++; } else q = false; }
-      else cell += c;
-    } else if (c === '"' && cell === "") q = true;
+      if (c === '"') {
+        if (src[i + 1] === '"') { cell += '"'; i++; continue; }
+        q = false;
+        let j = i + 1;
+        while (src[j] !== delim && (src[j] === " " || src[j] === "\t")) j++;
+        if (j >= src.length || src[j] === delim || src[j] === "\n" || src[j] === "\r") i = j - 1;
+        // Text follows the closing quote, as in "a" b: the quotes are part of the value, so keep them.
+        else { cell = src.slice(opened, i + 1); literalUntil = i; }
+      } else cell += c;
+    } else if (c === '"' && cell === "" && i > literalUntil) { q = true; opened = i; }
     else if (c === delim) { row.push(cell); cell = ""; }
     else if (c === "\n" || c === "\r") {
       if (c === "\r" && src[i + 1] === "\n") i++;
@@ -29,9 +38,24 @@ const sortKeys = (v: unknown): unknown =>
   Array.isArray(v) ? v.map(sortKeys)
   : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)).map(([k, x]) => [k, sortKeys(x)]))
   : v;
-const parseJson = (s: string) => {
-  try { return JSON.parse(s); } catch (e) { throw new ToolError(`Not valid JSON: ${(e as Error).message}`); }
-};
+/** First whole number in JSON text that a JavaScript number cannot hold exactly (IDs, snowflakes), if any. */
+export function unsafeNumber(json: string): string | undefined {
+  const bare = json.replace(/"[^"\\]*(?:\\[\s\S][^"\\]*)*"/g, '""');
+  for (const m of bare.matchAll(/-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g))
+    if (!/[.eE]/.test(m[0]) && !Number.isSafeInteger(Number(m[0]))) return m[0];
+  return undefined;
+}
+/** Turns a stack or string-length overflow on hostile input into a readable message. */
+export function guardDepth<T>(fn: () => T): T {
+  try { return fn(); }
+  catch (e) { if (e instanceof RangeError) throw new ToolError("This is nested too deeply or too large to process."); throw e; }
+}
+/** Keeps every digit of long numbers (see data-lib); print the result with toJson. */
+const parseJson = (s: string) => parseJsonExact(s.replace(/^\uFEFF/, ""));
+const mapDeep = (v: unknown, leaf: (x: unknown) => unknown): unknown =>
+  Array.isArray(v) ? v.map((x) => mapDeep(x, leaf))
+  : v && typeof v === "object" && !(v instanceof Date) && !(v instanceof Uint8Array) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, mapDeep(x, leaf)]))
+  : leaf(v);
 
 export const jsonFormatter = defineTool({
   id: "json-formatter", name: "JSON Formatter", category: "developer",
@@ -45,12 +69,12 @@ export const jsonFormatter = defineTool({
   async run(input, o) {
     const src = needText(input, "some JSON");
     let v = parseJson(src);
-    if (optB(o, "sort")) v = sortKeys(v);
+    if (optB(o, "sort")) v = guardDepth(() => sortKeys(v));
     const mode = optS(o, "mode");
-    const kind = Array.isArray(v) ? `array of ${v.length}` : v && typeof v === "object" ? `object with ${Object.keys(v).length} keys` : typeof v;
+    const kind = Array.isArray(v) ? `array of ${v.length}` : v && typeof v === "object" ? `object with ${Object.keys(v).length} keys` : bigDigits(v) ? "number" : typeof v;
     if (mode === "validate") return { text: "Valid JSON.", meta: { type: kind } as Record<string, string | number> };
     const indent = optS(o, "indent") === "tab" ? "\t" : Number(optS(o, "indent"));
-    const text = mode === "minify" ? JSON.stringify(v) : JSON.stringify(v, null, indent);
+    const text = guardDepth(() => toJson(v, mode === "minify" ? undefined : indent));
     return { text, meta: { type: kind, size: `${text.length} chars` } as Record<string, string | number> };
   },
 });
@@ -66,8 +90,9 @@ export const jsonToCsv = defineTool({
     const rows = v as Record<string, unknown>[];
     if (rows.some((r) => r === null || typeof r !== "object" || Array.isArray(r))) throw new ToolError("Expected an array of objects, like [{\"a\":1}].");
     const cols = [...new Set(rows.flatMap((r) => Object.keys(r)))];
+    if (!cols.length) throw new ToolError("There is nothing to convert: the array has no fields.");
     const d = optS(o, "delimiter");
-    const text = [cols.map((c) => csvCell(c, d)).join(d), ...rows.map((r) => cols.map((c) => csvCell(r[c], d)).join(d))].join("\n");
+    const text = [cols.map((c) => csvCell(c, d)).join(d), ...rows.map((r) => cols.map((c) => csvCell(Object.prototype.hasOwnProperty.call(r, c) ? cellString(r[c]) : "", d)).join(d))].join("\n");
     return { text, meta: { rows: rows.length, columns: cols.length } };
   },
 });
@@ -83,9 +108,19 @@ export const csvToJson = defineTool({
   async run(input, o) {
     const rows = parseCsv(needText(input, "some CSV"), optS(o, "delimiter"));
     if (!rows.length) throw new ToolError("No rows found.");
-    const out = optB(o, "header")
-      ? rows.slice(1).map((r) => Object.fromEntries(rows[0]!.map((h, i) => [h, r[i] ?? ""])))
-      : rows;
+    let out: unknown[] = rows;
+    if (optB(o, "header")) {
+      // Every cell must survive: name blank or extra columns, and number repeated headers.
+      const width = rows.reduce((w, r) => Math.max(w, r.length), 0), used = new Set<string>();
+      const names = Array.from({ length: width }, (_, i) => {
+        const base = rows[0]![i] || `column_${i + 1}`;
+        let n = base;
+        for (let k = 2; used.has(n); k++) n = `${base}_${k}`;
+        used.add(n);
+        return n;
+      });
+      out = rows.slice(1).map((r) => Object.fromEntries(names.map((h, i) => [h, r[i] ?? ""])));
+    }
     return { text: JSON.stringify(out, null, 2), meta: { rows: out.length } };
   },
 });
@@ -107,13 +142,16 @@ export const base64 = defineTool({
       if (url) t = t.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
       return { text: t, meta: { length: t.length } };
     }
+    let bytes: Uint8Array;
     try {
       let s = src.trim().replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
       while (s.length % 4) s += "=";
-      return { text: new TextDecoder("utf-8", { fatal: true }).decode(base64ToBytes(s)) };
+      bytes = base64ToBytes(s);
     } catch {
       throw new ToolError("That is not valid Base64 text. Check for missing or extra characters.");
     }
+    try { return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes) }; }
+    catch { throw new ToolError("This is valid Base64, but it holds a file, not text. Use Base64 Decoder and choose Downloadable file."); }
   },
 });
 
@@ -130,11 +168,10 @@ export const urlEncoder = defineTool({
     const full = optS(o, "scope") === "full";
     try {
       return { text: optS(o, "mode") === "encode" ? (full ? encodeURI(s) : encodeURIComponent(s)) : (full ? decodeURI(s) : decodeURIComponent(s)) };
-    } catch { throw new ToolError("This text has a broken % sequence and cannot be decoded."); }
+    } catch { throw new ToolError(optS(o, "mode") === "encode" ? "This text contains half of an emoji or other broken character, so it cannot be encoded." : "This text has a broken % sequence and cannot be decoded."); }
   },
 });
 
-const NAMED: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", copy: "©", reg: "®", hellip: "…", mdash: "—", ndash: "–", trade: "™", euro: "€", pound: "£" };
 export const htmlEntities = defineTool({
   id: "html-entities", name: "HTML Entities", category: "developer", alsoIn: ["text"],
   description: "Escape or unescape HTML entities.", keywords: ["html", "escape", "unescape", "entities", "amp", "encode"],
@@ -151,10 +188,7 @@ export const htmlEntities = defineTool({
       if (optB(o, "nonAscii")) t = [...t].map((c) => (c.codePointAt(0)! > 127 ? `&#${c.codePointAt(0)};` : c)).join("");
       return { text: t };
     }
-    return { text: s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {
-      if (e[0] === "#") { const n = e[1]!.toLowerCase() === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10); return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : m; }
-      return NAMED[e.toLowerCase()] ?? m;
-    }) };
+    return { text: htmlDecode(s) };
   },
 });
 
@@ -171,7 +205,7 @@ export const uuidGenerator = defineTool({
     { kind: "select", key: "sep", label: "Separate with", default: "newline", options: [{ value: "newline", label: "New line" }, { value: "comma", label: "Comma" }, { value: "commanl", label: "Comma and new line" }] },
   ],
   async run(_i, o) {
-    const n = Math.min(5000, Math.max(1, Math.floor(optN(o, "count"))));
+    const n = Math.min(5000, Math.max(1, Math.floor(optN(o, "count")) || 1));
     const out: string[] = [];
     for (let i = 0; i < n; i++) {
       const b = crypto.getRandomValues(new Uint8Array(16));
@@ -218,18 +252,20 @@ export const jwtDecoder = defineTool({
   accepts: { text: true }, processing: "local", options: [],
   async run(input) {
     const parts = needText(input, "a token").trim().replace(/^Bearer\s+/i, "").split(".");
+    if (parts.length === 5) throw new ToolError("This is an encrypted token (JWE). Its contents cannot be read without the key.");
     if (parts.length !== 3) throw new ToolError("A JWT has three parts separated by dots.");
     try {
-      const header = JSON.parse(b64url(parts[0]!)), payload = JSON.parse(b64url(parts[1]!));
+      const header = JSON.parse(b64url(parts[0]!)), payload = parseJsonExact(b64url(parts[1]!)) as Record<string, any>;
       const meta: Record<string, string | number> = { alg: String(header.alg ?? "?"), signature: "not verified" };
       for (const k of ["iat", "nbf", "exp"] as const)
-        if (typeof payload[k] === "number") meta[k] = new Date(payload[k] * 1000).toISOString();
+        if (typeof payload[k] === "number") meta[k] = Math.abs(payload[k]) <= 8.64e12 ? new Date(payload[k] * 1000).toISOString() : "not a readable date";
       if (typeof payload.exp === "number") meta.expired = payload.exp * 1000 < Date.now() ? "yes" : "no";
-      return { text: `// header\n${JSON.stringify(header, null, 2)}\n\n// payload\n${JSON.stringify(payload, null, 2)}`, meta };
+      return { text: `// header\n${JSON.stringify(header, null, 2)}\n\n// payload\n${toJson(payload, 2)}`, meta };
     } catch { throw new ToolError("The header or payload is not valid Base64URL JSON."); }
   },
 });
 
+const clip = (s: string) => (s.length > 500 ? s.slice(0, 500) + "…" : s);
 export const regexTester = defineTool({
   id: "regex-tester", name: "Regex Tester", category: "developer", alsoIn: ["text"],
   description: "Test a JavaScript regular expression and list every match with its groups.", keywords: ["regex", "regexp", "pattern", "match", "capture"],
@@ -250,8 +286,7 @@ export const regexTester = defineTool({
     const lines: string[] = []; let n = 0;
     for (const m of src.matchAll(flagsG)) {
       n++;
-      if (n <= 500) lines.push(`#${n} @${m.index}  ${JSON.stringify(m[0])}${m.length > 1 ? "  groups: " + JSON.stringify(m.slice(1)) : ""}`);
-      if (m[0] === "") flagsG.lastIndex++;
+      if (n <= 500) lines.push(`#${n} @${m.index}  ${clip(JSON.stringify(m[0]))}${m.length > 1 ? "  groups: " + clip(JSON.stringify(m.slice(1))) : ""}${m.groups ? "  named: " + clip(JSON.stringify(m.groups)) : ""}`);
     }
     return { text: n ? lines.join("\n") + (n > 500 ? `\n… ${n - 500} more` : "") : "No matches.", meta: { matches: n } };
   },
@@ -263,11 +298,19 @@ export const timestampConverter = defineTool({
   accepts: { text: true }, processing: "local", options: [],
   async run(input) {
     const s = (getText(input).trim() || String(Math.floor(Date.now() / 1000)));
-    let d: Date;
-    if (/^-?\d+(\.\d+)?$/.test(s)) { const n = Number(s); d = new Date(Math.abs(n) < 1e11 ? n * 1000 : n); }
-    else d = new Date(s);
+    let d: Date, read = "a date";
+    if (/^-?\d+(\.\d+)?$/.test(s)) {
+      const n = Number(s), a = Math.abs(n);
+      const [unit, ms] = a < 1e11 ? ["seconds", n * 1000] : a < 1e14 ? ["milliseconds", n] : a < 1e17 ? ["microseconds", n / 1e3] : ["nanoseconds", n / 1e6];
+      d = new Date(ms as number); read = unit as string;
+    } else {
+      d = new Date(s);
+      // JavaScript silently rolls 2024-02-30 over into March.
+      const ymd = /^(\d{4})-(\d\d)-(\d\d)/.exec(s);
+      if (ymd && Number(ymd[3]) > new Date(Date.UTC(Number(ymd[1]), Number(ymd[2]), 0)).getUTCDate()) d = new Date(NaN);
+    }
     if (Number.isNaN(d.getTime())) throw new ToolError("Could not read that as a Unix time or a date. Try 1700000000 or 2024-05-01T12:00:00Z.");
-    return { text: [`Seconds       ${Math.floor(d.getTime() / 1000)}`, `Milliseconds  ${d.getTime()}`, `ISO 8601      ${d.toISOString()}`, `UTC           ${d.toUTCString()}`, `Local         ${d.toString()}`].join("\n") };
+    return { text: [`Seconds       ${Math.floor(d.getTime() / 1000)}`, `Milliseconds  ${d.getTime()}`, `ISO 8601      ${d.toISOString()}`, `UTC           ${d.toUTCString()}`, `Local         ${d.toString()}`].join("\n"), meta: { "read as": read } };
   },
 });
 
@@ -310,7 +353,12 @@ export const yamlJson = defineTool({
   async run(input, o) {
     const s = needText(input);
     try {
-      return { text: optS(o, "mode") === "y2j" ? JSON.stringify(YAML.parse(s), null, 2) : YAML.stringify(JSON.parse(s)).trimEnd() };
+      if (optS(o, "mode") === "y2j") {
+        const v = mapDeep(YAML.parse(s, { intAsBigInt: true }), (x) => (typeof x !== "bigint" ? x : Number.isSafeInteger(Number(x)) ? Number(x) : `\u0001n:${x}`));
+        return { text: toJson(v, 2) };
+      }
+      const v = mapDeep(parseJsonExact(s), (x) => { const d = bigDigits(x); return d !== null && /^-?\d+$/.test(d) ? BigInt(d) : d !== null ? Number(d) : x; });
+      return { text: YAML.stringify(v).trimEnd() };
     } catch (e) { throw new ToolError(`Could not convert: ${(e as Error).message.split("\n")[0]}`); }
   },
 });

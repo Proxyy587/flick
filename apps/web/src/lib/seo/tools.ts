@@ -25,6 +25,10 @@ const hand: Record<string, PageCopy> = { ...TOOL_SEO_A, ...TOOL_SEO_B, ...TOOL_S
 /** Per-tool SEO copy, keyed by registry id. Hand-written pages win; every other tool gets copy built from its own definition. */
 export const TOOL_SEO: Record<string, PageCopy> = (() => {
   const out: Record<string, PageCopy> = {};
-  for (const t of registry.all()) out[t.id] = hand[t.id] ?? autoToolSeo(t, registry.byCategory(t.category));
+  for (const t of registry.all()) {
+    const copy = hand[t.id] ?? autoToolSeo(t, registry.byCategory(t.category));
+    // A tool never lists itself under "Related tools".
+    out[t.id] = { ...copy, related: copy.related.filter((x) => x !== t.id) };
+  }
   return out;
 })();

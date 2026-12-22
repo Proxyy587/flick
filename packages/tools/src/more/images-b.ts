@@ -1,12 +1,13 @@
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, degrees } from "pdf-lib";
+import { readImageFacts } from "../image-math";
 import { ToolError, throwIfAborted, type FileInput, type OptionField, type Options, type OutputFile, type ToolContext, type ToolDefinition, type ToolInput, type ToolOutput } from "@flick/core";
 import { defineTool, formatBytes, optB, optN, optS } from "../util";
 import { zipOutputs } from "../files";
 import {
-  addBorderFrame, chromaKey, circleCrop, composite, containResize, cropToRatio, encodePng, extractSignature, flip, imageToAscii, isJpeg, isPng, makeBitmap, parseColor, parseRatio, parseSizes, removeSolidBackground,
-  removeWhite, resize, rotate, roundCorners, stitch, fitText, wrapLines, buildIco, flatten, colorHex, type Bitmap, type RGBA, type TextJob,
+  addBorderFrame, chromaKey, circleCrop, composite, containResize, cropToRatio, encodePng, extractSignature, flip, imageToAscii, isGif, isJpeg, isPng, isWebp, makeBitmap, parseColor, parseRatio, parseSizes, removeSolidBackground,
+  removeWhite, resize, rotate, roundCorners, stitch, fitText, wrapLines, buildIco, flatten, colorHex, cssRgba, type Bitmap, type RGBA, type TextJob,
 } from "./images-b-core";
-import { decodeGif, encodeGif } from "./images-b-gif";
+import { decodeGif, encodeGif, MAX_GIF_PIXELS } from "./images-b-gif";
 import {
   PALETTES, PATTERN_KINDS, appIconFiles, browserMockup, dataUri, esc, faviconSet, laptopMockup, letterIcon, letterIconSvg, linearGradient, macosMockup, meshGradient, noiseTexture, packSprites,
   parsePalette, parseSizeLine, patternBitmap, phoneMockup, placeholderBitmap, placeholderSvg, pngFile, presentMockup, radialGradient, addGrain, safeStem, spriteCss, spriteJson, svgSize, windowsMockup,
@@ -49,7 +50,16 @@ function finish(r: Done, o: Options, zipName: string, meta: Record<string, strin
 }
 const keepFormat = (f: FileInput) => (f.type === "image/jpeg" || isJpeg(f.bytes) ? "image/jpeg" : "image/png");
 const outFile = async (name: string, b: Bitmap, mime: string, q = 0.92, bg?: RGBA): Promise<OutputFile> => ({ name: `${name}.${EXT[mime]}`, mime, bytes: await encodeImage(b, mime, q, bg) });
-const color = (o: Options, k: string, fb: RGBA = [255, 255, 255, 255]) => parseColor(optS(o, k), fb);
+/** A colour option. Blank means the default; anything unreadable is an error, never a silent substitute. */
+function color(o: Options, k: string, fb: RGBA = [255, 255, 255, 255]): RGBA {
+  const s = optS(o, k).trim();
+  if (!s) return fb;
+  const c = parseColor(s, [-1, 0, 0, 0]);
+  if (c[0] < 0) throw new ToolError(`"${s}" is not a colour. Use a HEX value such as #ff8800, or a name such as white.`);
+  return c;
+}
+/** The same, as a CSS string for drawing text (the canvas silently ignores colours it cannot read). */
+const textColor = (o: Options, k: string, fb?: RGBA) => cssRgba(color(o, k, fb));
 const clampN = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Number.isFinite(v) ? v : lo));
 const dim = (o: Options, k: string, fb: number) => Math.round(clampN(optN(o, k) || fb, 1, 10000));
 const formatOpt = (def = "image/png"): OptionField => ({ kind: "select", key: "format", label: "File type", default: def, options: FORMATS });
@@ -222,7 +232,10 @@ export const gifMaker = defineTool({
     for (const [i, f] of fs.entries()) {
       throwIfAborted(ctx);
       let b = await decodeImage(f);
-      if (!size) { const mw = optN(o, "maxWidth"), s = mw > 0 ? mw / b.w : 1; size = [Math.max(1, Math.round(b.w * s)), Math.max(1, Math.round(b.h * s))]; }
+      if (!size) {
+        const mw = optN(o, "maxWidth"), s = mw > 0 ? mw / b.w : 1; size = [Math.max(1, Math.round(b.w * s)), Math.max(1, Math.round(b.h * s))];
+        if (size[0] * size[1] * fs.length > MAX_GIF_PIXELS) throw new ToolError(`${fs.length} frames of ${size[0]} × ${size[1]} is too much to animate. Set a smaller width or use fewer images.`);
+      }
       frames.push({ bitmap: containResize(b, size[0], size[1]), delayMs: clampN(optN(o, "delay") || 500, 20, 10000) });
       b = null as unknown as Bitmap;
       ctx.onProgress((i + 1) / fs.length, f.name);
@@ -238,10 +251,13 @@ export const gifFrameExtractor = defineTool({
   async run(input, o) {
     const fs = need(input), out: OutputFile[] = [], lines: string[] = [];
     for (const f of fs) {
-      const g = decodeGif(f.bytes, 2000), n = Math.min(g.frames.length, Math.round(clampN(optN(o, "maxFrames") || 500, 1, 2000))), pad = String(n).length;
+      let g: ReturnType<typeof decodeGif>;
+      try { g = decodeGif(f.bytes, 2000); } catch (e) { lines.push(`${f.name}: skipped. ${(e as Error).message}`); continue; }
+      const n = Math.min(g.frames.length, Math.round(clampN(optN(o, "maxFrames") || 500, 1, 2000))), pad = String(n).length;
       for (let i = 0; i < n; i++) out.push(pngFile(`${safeStem(f.name)}/frame-${String(i + 1).padStart(Math.max(3, pad), "0")}.png`, g.frames[i]!.bitmap));
       lines.push(`${f.name}: ${g.frames.length} frames, ${g.width} × ${g.height}, ${g.frames.map((x) => x.delayMs).reduce((a, b) => a + b, 0) / 1000}s${n < g.frames.length ? ` (saved the first ${n})` : ""}`);
     }
+    if (!out.length) throw new ToolError(lines.join("\n"));
     return { files: [{ name: "gif-frames.zip", mime: "application/zip", bytes: zipOutputs(out) }], text: lines.join("\n"), meta: { frames: out.length } };
   },
 });
@@ -257,7 +273,7 @@ async function logoMaster(f: FileInput, paddingPct: number): Promise<Bitmap> {
 }
 const shapeOpt: OptionField = { kind: "select", key: "shape", label: "Shape", default: "rounded", options: [{ value: "square", label: "Square" }, { value: "rounded", label: "Rounded square" }, { value: "circle", label: "Circle" }] };
 async function letterMaster(o: Options, text: string, size = 512): Promise<{ master: Bitmap; svg: string }> {
-  const shape = optS(o, "shape") as IconShape, bg = color(o, "letterBg", [29, 78, 216, 255]), fg = optS(o, "letterColor") || "#ffffff";
+  const shape = optS(o, "shape") as IconShape, bg = color(o, "letterBg", [29, 78, 216, 255]), fg = colorHex(color(o, "letterColor"));
   const m = letterIcon(size, { text, background: bg, color: fg, shape });
   m.texts[0]!.family = optS(o, "font") || "sans";
   return { master: renderTexts(m.bitmap, m.texts), svg: letterIconSvg({ text, background: colorHex(bg), color: fg, shape }) };
@@ -276,7 +292,7 @@ export const faviconGenerator = defineTool({
     const f = input.files?.[0], letters = (input.text ?? "").trim();
     if (!f && !letters) throw new ToolError("Add a logo image, or type a letter or initials.");
     const master = f ? await logoMaster(f, optN(o, "padding")) : (await letterMaster(o, letters)).master;
-    const set = faviconSet(master, { background: f ? color(o, "flat") : color(o, "letterBg"), name: optS(o, "appName") || "My Site", themeColor: optS(o, "themeColor") || "#ffffff" });
+    const set = faviconSet(master, { background: f ? color(o, "flat") : color(o, "letterBg"), name: optS(o, "appName") || "My Site", themeColor: colorHex(color(o, "themeColor")) });
     return { files: [{ name: "favicons.zip", mime: "application/zip", bytes: zipOutputs(set.files) }], text: `Put the files in your site's root folder, then add this to <head>:\n\n${set.html}`, meta: { files: set.files.length } };
   },
 });
@@ -286,7 +302,7 @@ export const letterFavicon = defineTool({
   options: [{ kind: "text", key: "letters", label: "Letter, initials (up to 3) or emoji", default: "G" }, ...letterOpts, ...siteOpts],
   async run(_i, o) {
     const letters = optS(o, "letters"), { master, svg } = await letterMaster(o, letters);
-    const set = faviconSet(master, { background: color(o, "letterBg"), name: optS(o, "appName") || "My Site", themeColor: optS(o, "themeColor") || "#ffffff" });
+    const set = faviconSet(master, { background: color(o, "letterBg"), name: optS(o, "appName") || "My Site", themeColor: colorHex(color(o, "themeColor")) });
     const files = [...set.files, { name: "favicon.svg", mime: "image/svg+xml", bytes: new TextEncoder().encode(svg) }];
     return { files: [{ name: "letter-favicon.zip", mime: "application/zip", bytes: zipOutputs(files) }], text: `<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n${set.html}`, meta: { files: files.length } };
   },
@@ -312,7 +328,7 @@ export const appIconGenerator = defineTool({
     const f = need(input)[0]!, b = await decodeImage(f, 1024);
     if (Math.min(b.w, b.h) < 512) throw new ToolError(`${f.name} is only ${b.w} × ${b.h}. Use an image at least 512 × 512, ideally 1024 × 1024.`);
     const files = appIconFiles(b, { iosBackground: color(o, "iosBg") });
-    return { files: [{ name: "app-icons.zip", mime: "application/zip", bytes: zipOutputs(files) }], meta: { icons: files.length - 1 }, text: Math.max(b.w, b.h) < 1024 ? "Your image is smaller than 1024 px, so the largest App Store icon is enlarged and may look soft." : undefined };
+    return { files: [{ name: "app-icons.zip", mime: "application/zip", bytes: zipOutputs(files) }], meta: { icons: files.length - 1 }, text: [b.w !== b.h ? `Your image is ${b.w} × ${b.h}, so the icons use the square from its centre.` : "", Math.min(b.w, b.h) < 1024 ? "Your image is smaller than 1024 px, so the largest App Store icon is enlarged and may look soft." : ""].filter(Boolean).join("\n") || undefined };
   },
 });
 
@@ -389,7 +405,7 @@ export const memeGenerator = defineTool({
   async run(input, o, ctx) {
     if (!optS(o, "top").trim() && !optS(o, "bottom").trim()) throw new ToolError("Type some top or bottom text first.");
     const fam = optS(o, "font") || "impact", measure = textMeasurer(fam, fam === "impact" ? "400" : "800");
-    const r = await each(input, ctx, async (f, b) => pngFile(`${safeStem(f.name)}-meme.png`, renderTexts(b, memeJobs(b.w, b.h, { top: optS(o, "top"), bottom: optS(o, "bottom"), upper: optB(o, "upper"), color: optS(o, "color") || "#fff", outline: optS(o, "outline") || "#000", family: fam }, measure))));
+    const r = await each(input, ctx, async (f, b) => pngFile(`${safeStem(f.name)}-meme.png`, renderTexts(b, memeJobs(b.w, b.h, { top: optS(o, "top"), bottom: optS(o, "bottom"), upper: optB(o, "upper"), color: textColor(o, "color"), outline: textColor(o, "outline", [0, 0, 0, 255]), family: fam }, measure))));
     return finish(r, o, "memes.zip");
   },
 });
@@ -413,7 +429,7 @@ export const addCaption = defineTool({
     const fam = optS(o, "font") || "sans", measure = textMeasurer(fam);
     const r = await each(input, ctx, async (f, b) => {
       const size = Math.max(8, Math.round((b.w * clampN(optN(o, "size") || 4, 1, 20)) / 100)), lines = wrapLines(text, b.w - Math.round(size * 1.4), (s) => measure(s, size));
-      const c = captionBar(b, lines, { position: optS(o, "position") as "below", size, bg: color(o, "bg"), color: optS(o, "color") || "#111", family: fam, align: optS(o, "align") as "center" });
+      const c = captionBar(b, lines, { position: optS(o, "position") as "below", size, bg: color(o, "bg"), color: textColor(o, "color", [17, 17, 17, 255]), family: fam, align: optS(o, "align") as "center" });
       return pngFile(`${safeStem(f.name)}-caption.png`, renderTexts(c.bitmap, c.texts));
     });
     return finish(r, o, "captioned.zip");
@@ -441,7 +457,7 @@ export const addTextToImage = defineTool({
       const size = Math.max(8, Math.round((b.w * clampN(optN(o, "size") || 6, 1, 40)) / 100)), margin = Math.round((b.w * clampN(optN(o, "margin"), 0, 30)) / 100), lines = wrapLines(text, b.w - margin * 2, (s) => measure(s, size)), lh = size * 1.2;
       const p = textPlacement(b.w, b.h, optS(o, "position"), margin), total = lines.length * lh;
       const y0 = p.baseline === "top" ? p.y : p.baseline === "middle" ? p.y - total / 2 : p.y - total;
-      const jobs: TextJob[] = lines.map((line, i) => ({ text: line, x: p.x, y: y0 + i * lh, size, color: optS(o, "color") || "#fff", family: fam, weight, align: p.align, baseline: "top", ...(optS(o, "outline").trim() && optN(o, "outlineWidth") > 0 ? { strokeColor: optS(o, "outline"), strokeWidth: (size * optN(o, "outlineWidth")) / 100 * 2 } : {}) }));
+      const jobs: TextJob[] = lines.map((line, i) => ({ text: line, x: p.x, y: y0 + i * lh, size, color: textColor(o, "color"), family: fam, weight, align: p.align, baseline: "top", ...(optS(o, "outline").trim() && optN(o, "outlineWidth") > 0 ? { strokeColor: textColor(o, "outline"), strokeWidth: (size * optN(o, "outlineWidth")) / 100 * 2 } : {}) }));
       return pngFile(`${safeStem(f.name)}-text.png`, renderTexts(b, jobs));
     });
     return finish(r, o, "text-on-images.zip");
@@ -478,7 +494,7 @@ export const spriteSheet = defineTool({
     const sizes = bitmaps.map((b) => ({ w: b.w, h: b.h })), pack = packSprites(sizes, { mode: optS(o, "layout") as "grid", columns: optN(o, "columns"), padding: optN(o, "padding") });
     const sheet = makeBitmap(pack.width, pack.height);
     bitmaps.forEach((b, i) => composite(sheet, b, pack.positions[i]!.x, pack.positions[i]!.y));
-    const prefix = optS(o, "prefix").replace(/[^\w-]/g, "");
+    const typed = optS(o, "prefix").replace(/[^\w-]/g, ""), prefix = /^\d/.test(typed) ? `sp-${typed}` : typed || "sp-"; // a CSS class cannot start with a digit
     return { files: [pngFile("sprites.png", sheet), { name: "sprites.css", mime: "text/css", bytes: new TextEncoder().encode(spriteCss(names, pack.positions, sizes, "sprites.png", prefix)) }, { name: "sprites.json", mime: "application/json", bytes: new TextEncoder().encode(spriteJson(names, pack.positions, sizes, "sprites.png", pack.width, pack.height)) }], meta: { sprites: bitmaps.length, sheet: `${pack.width} × ${pack.height}` } };
   },
 });
@@ -492,9 +508,9 @@ export const placeholderImage = defineTool({
     { kind: "select", key: "format", label: "File type", default: "image/png", options: [...FORMATS, { value: "image/svg+xml", label: "SVG (tiny, sharp at any size)" }] },
   ],
   async run(_i, o) {
-    const w = dim(o, "width", 800), h = dim(o, "height", 600), label = optS(o, "label").trim() || `${w} × ${h}`, fmt = optS(o, "format"), bg = optS(o, "bg") || "#cbd5e1", fg = optS(o, "color") || "#475569", cross = optB(o, "cross");
+    const w = dim(o, "width", 800), h = dim(o, "height", 600), label = optS(o, "label").trim() || `${w} × ${h}`, fmt = optS(o, "format"), bg = textColor(o, "bg", [203, 213, 225, 255]), fg = colorHex(color(o, "color", [71, 85, 105, 255])), cross = optB(o, "cross");
     if (fmt === "image/svg+xml") { const svg = placeholderSvg(w, h, { background: bg, color: fg, text: label, cross }); return { text: svg, files: [{ name: `placeholder-${w}x${h}.svg`, mime: fmt, bytes: new TextEncoder().encode(svg) }], meta: { size: `${w} × ${h}` } }; }
-    const m = placeholderBitmap(w, h, { background: parseColor(bg, [203, 213, 225, 255]), color: fg, text: label, cross });
+    const m = placeholderBitmap(w, h, { background: color(o, "bg", [203, 213, 225, 255]), color: fg, text: label, cross });
     return { files: [await outFile(`placeholder-${w}x${h}`, renderTexts(m.bitmap, m.texts), fmt)], meta: { size: `${w} × ${h}` } };
   },
 });
@@ -505,7 +521,7 @@ export const imageToBase64 = defineTool({
   async run(input, o) {
     const fs = need(input), out: string[] = [];
     for (const f of fs) {
-      const mime = f.type && f.type.startsWith("image/") ? f.type : isPng(f.bytes) ? "image/png" : isJpeg(f.bytes) ? "image/jpeg" : isSvgFile(f) ? "image/svg+xml" : "image/png", uri = dataUri(f.bytes, mime), as = optS(o, "as");
+      const mime = f.type && f.type.startsWith("image/") ? f.type : isPng(f.bytes) ? "image/png" : isJpeg(f.bytes) ? "image/jpeg" : isSvgFile(f) ? "image/svg+xml" : isGif(f.bytes) ? "image/gif" : isWebp(f.bytes) ? "image/webp" : "image/png", uri = dataUri(f.bytes, mime), as = optS(o, "as");
       const body = as === "css" ? `background-image: url("${uri}");` : as === "html" ? `<img src="${uri}" alt="${esc(safeStem(f.name))}">` : as === "raw" ? uri.slice(uri.indexOf(",") + 1) : uri;
       out.push(fs.length > 1 ? `/* ${f.name} (${formatBytes(f.size)}) */\n${body}` : body);
     }
@@ -529,7 +545,8 @@ export const batchImageProcessor = defineTool({
     const r = await each(input, ctx, async (f, b) => {
       const s = Math.min(mw > 0 ? mw / b.w : 1, mh > 0 ? mh / b.h : 1, 1), nb = s < 1 ? resize(b, b.w * s, b.h * s) : b, mime = optS(o, "format") === "keep" ? keepFormat(f) : optS(o, "format");
       const file = await outFile(safeStem(f.name), nb, mime, clampN(optN(o, "quality") || 80, 1, 100) / 100);
-      before += f.size; after += file.bytes.length; return file;
+      const keep = nb === b && file.mime === f.type && file.bytes.length > f.size; // never make an unchanged-size file bigger
+      before += f.size; after += keep ? f.size : file.bytes.length; return keep ? { ...file, bytes: f.bytes } : file;
     });
     return finish({ files: [{ name: "processed-images.zip", mime: "application/zip", bytes: zipOutputs(r.files) }], errors: r.errors }, { zip: false }, "", { before: formatBytes(before), after: formatBytes(after), images: r.files.length });
   },
@@ -547,12 +564,15 @@ export const imagesToPdf = defineTool({
     for (const [i, f] of fs.entries()) {
       throwIfAborted(ctx);
       try {
-        const img = isPng(f.bytes) ? await doc.embedPng(f.bytes) : isJpeg(f.bytes) ? await doc.embedJpg(f.bytes) : await doc.embedPng(encodePng(await decodeImage(f)));
-        const iw = img.width, ih = img.height, fixed = PAGES[optS(o, "page")];
+        // Phone photos are often stored sideways with an orientation tag, which PDF ignores.
+        const turn = isJpeg(f.bytes) ? (readImageFacts(f.bytes).orientation ?? 1) : 1, mirrored = turn === 2 || turn === 4 || turn === 5 || turn === 7;
+        const img = isPng(f.bytes) ? await doc.embedPng(f.bytes) : isJpeg(f.bytes) ? await doc.embedJpg(mirrored ? await encodeImage(await decodeImage(f), "image/jpeg", 0.95) : f.bytes) : await doc.embedPng(encodePng(await decodeImage(f)));
+        const sideways = turn === 6 || turn === 8, iw = sideways ? img.height : img.width, ih = sideways ? img.width : img.height, fixed = PAGES[optS(o, "page")];
         let pw = iw * 0.75 + margin * 2, ph = ih * 0.75 + margin * 2;
         if (fixed) { [pw, ph] = iw > ih ? [fixed[1], fixed[0]] : fixed; }
         const s = Math.min((pw - margin * 2) / iw, (ph - margin * 2) / ih), w = iw * s, h = ih * s;
-        doc.addPage([pw, ph]).drawImage(img, { x: (pw - w) / 2, y: (ph - h) / 2, width: w, height: h });
+        const x = (pw - w) / 2, y = (ph - h) / 2;
+        doc.addPage([pw, ph]).drawImage(img, turn === 6 ? { x, y: y + h, width: h, height: w, rotate: degrees(-90) } : turn === 8 ? { x: x + w, y, width: h, height: w, rotate: degrees(90) } : turn === 3 ? { x: x + w, y: y + h, width: w, height: h, rotate: degrees(180) } : { x, y, width: w, height: h });
       } catch (e) { if ((e as Error).name === "AbortError") throw e; errors.push(`${f.name}: ${e instanceof ToolError ? e.message : "could not be added (damaged or unsupported)."}`); }
       ctx.onProgress((i + 1) / fs.length, f.name);
     }

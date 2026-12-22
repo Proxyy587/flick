@@ -19,7 +19,9 @@ export function buildPalette(frames: GifFrame[], maxColors = 256): Uint8Array {
     }
   }
   type Entry = { r: number; g: number; b: number; n: number };
-  const all: Entry[] = [...hist].map(([k, n]) => ({ r: ((k >> 10) << 3) | 4, g: (((k >> 5) & 31) << 3) | 4, b: ((k & 31) << 3) | 4, n }));
+  // Spread 5 bits over the full 0-255 range, so white stays white and black stays black.
+  const up = (v: number) => (v << 3) | (v >> 2);
+  const all: Entry[] = [...hist].map(([k, n]) => ({ r: up(k >> 10), g: up((k >> 5) & 31), b: up(k & 31), n }));
   let boxes: Entry[][] = [all];
   while (boxes.length < maxColors) {
     let bi = -1, best = 0;
@@ -105,10 +107,16 @@ export function encodeGif(width: number, height: number, frames: GifFrame[], opt
   out.push(0x80 | 0x70 | (depth - 1), 0, 0);
   for (let i = 0; i < tableSize * 3; i++) out.push(i < pal.length ? pal[i]! : 0);
   const loop = opts.loop ?? 0;
-  out.push(0x21, 0xff, 11, ...[..."NETSCAPE2.0"].map((c) => c.charCodeAt(0)), 3, 1); u16(loop); out.push(0);
+  // No loop block at all means "play once"; a count of 1 would play twice.
+  if (loop >= 0) { out.push(0x21, 0xff, 11, ...[..."NETSCAPE2.0"].map((c) => c.charCodeAt(0)), 3, 1); u16(loop); out.push(0); }
   const cache = new Map<number, number>();
+  // GIF delays are whole hundredths of a second; carry the remainder so a 15 fps clip does not play slow.
+  let wantMs = 0, doneCs = 0;
   for (const f of frames) {
-    out.push(0x21, 0xf9, 4, 0x00); u16(Math.max(2, Math.round(f.delayMs / 10))); out.push(0, 0);
+    wantMs += f.delayMs;
+    const cs = Math.max(2, Math.round(wantMs / 10) - doneCs);
+    doneCs += cs;
+    out.push(0x21, 0xf9, 4, 0x00); u16(cs); out.push(0, 0);
     out.push(0x2c); u16(0); u16(0); u16(width); u16(height); out.push(0);
     const data = lzwEncode(mapToPalette(f.rgba, pal, cache), depth);
     out.push(depth);

@@ -30,6 +30,10 @@ export function useObjectUrl(f: PFile | null | undefined) {
   return url;
 }
 
+/** At most three PDF previews render at once: each one is its own worker. */
+let rendering = 0;
+const queue: (() => void)[] = [];
+
 /** Renders the first pages of a PDF through the same worker-run tool the app already ships. */
 export function usePdfPages(f: PFile | null | undefined, pages = 3, scale = 0.6) {
   const [state, set] = useState<{ urls: string[]; error?: boolean; busy: boolean }>({ urls: [], busy: !!f });
@@ -37,13 +41,18 @@ export function usePdfPages(f: PFile | null | undefined, pages = 3, scale = 0.6)
     if (!f) return;
     let dead = false, made: string[] = [];
     set({ urls: [], busy: true });
-    const r = runTool("pdf-to-images", { files: [{ name: f.name, type: "application/pdf", size: f.bytes.length, bytes: f.bytes }] }, { format: "image/jpeg", scale, pages: `1-${pages}` });
-    r.promise.then((o) => {
-      if (dead) return;
-      made = (o.files ?? []).map((x) => URL.createObjectURL(new Blob([x.bytes as BlobPart], { type: x.mime })));
-      set({ urls: made, busy: false });
-    }).catch(() => { if (!dead) set({ urls: [], busy: false, error: true }); });
-    return () => { dead = true; r.cancel(); made.forEach((u) => URL.revokeObjectURL(u)); };
+    let r: ReturnType<typeof runTool> | null = null;
+    const start = () => {
+      rendering++;
+      r = runTool("pdf-to-images", { files: [{ name: f.name, type: "application/pdf", size: f.bytes.length, bytes: f.bytes }] }, { format: "image/jpeg", scale, pages: `1-${pages}` });
+      void r.promise.then((o) => {
+        if (dead) return;
+        made = (o.files ?? []).map((x) => URL.createObjectURL(new Blob([x.bytes as BlobPart], { type: x.mime })));
+        set({ urls: made, busy: false });
+      }).catch(() => { if (!dead) set({ urls: [], busy: false, error: true }); }).finally(() => { rendering--; queue.shift()?.(); });
+    };
+    if (rendering < 3) start(); else queue.push(start);
+    return () => { dead = true; const q = queue.indexOf(start); if (q >= 0) queue.splice(q, 1); r?.cancel(); made.forEach((u) => URL.revokeObjectURL(u)); };
   }, [f, pages, scale]);
   return state;
 }
@@ -52,7 +61,7 @@ const decode = (b: Uint8Array, max = 100_000) => new TextDecoder().decode(b.slic
 
 /** Small square thumbnail: image, first PDF page, text excerpt, or a type badge. */
 export function Thumb({ file, size = 40 }: { file: PFile; size?: number }) {
-  const kind = kindOf(file);
+  const kind = file.bytes.length ? kindOf(file) : "other"; // big files stay on disk and have no bytes here
   const url = useObjectUrl(kind === "image" ? file : null);
   const pdf = usePdfPages(kind === "pdf" ? file : null, 1, 0.35);
   const text = useMemo(() => (kind === "text" ? decode(file.bytes, 400).split("\n").slice(0, 5).join("\n") : ""), [file, kind]);
@@ -104,14 +113,22 @@ export function Delta({ before, after }: { before: number; after: number }) {
   return <span className="pv-delta num" data-dir={pct < 0 ? "down" : pct > 0 ? "up" : "same"}>{formatBytes(before)} <PixelIcon name="chevron" size={16} /> {formatBytes(after)}<b>{pct === 0 ? "same size" : `${pct > 0 ? "+" : "−"}${Math.abs(pct)}%`}</b></span>;
 }
 
-export function CodePanel({ text, label = "Output" }: { text: string; label?: string }) {
-  const [copied, setCopied] = useState(false);
-  const lines = text.split("\n").length;
+const SHOWN = 200_000;
+/** Text output with Copy, and Download when the tool made no file. Very long output is cut on screen only. */
+export function CodePanel({ text, label = "Output", download, diff }: { text: string; label?: string; download?: string; diff?: boolean }) {
+  const [copied, setCopied] = useState<"" | "Copied" | "Copy failed">("");
+  const lines = useMemo(() => text.split("\n").length, [text]);
+  const shown = text.length > SHOWN ? text.slice(0, SHOWN) : text;
+  const copy = async () => { try { await platform.copyText(text); setCopied("Copied"); } catch { setCopied("Copy failed"); } setTimeout(() => setCopied(""), 1400); };
   return (
     <div className="pv-code">
       <div className="pv-code-bar"><span className="faint num">{label} · {lines} {lines === 1 ? "line" : "lines"} · {text.length.toLocaleString()} chars</span>
-        <button className="btn btn-ghost btn-sm" onClick={async () => { await platform.copyText(text); setCopied(true); setTimeout(() => setCopied(false), 1400); }}><PixelIcon name="copy" size={16} />{copied ? "Copied" : "Copy"}</button></div>
-      <pre tabIndex={0}>{text}</pre>
+        <span className="row-flex">
+          {download && <button className="btn btn-ghost btn-sm" onClick={() => void platform.saveFile(download, "text/plain", new TextEncoder().encode(text))}><PixelIcon name="download" size={16} />Download</button>}
+          <button className="btn btn-ghost btn-sm" onClick={copy}><PixelIcon name="copy" size={16} /><span aria-live="polite">{copied || "Copy"}</span></button>
+        </span></div>
+      <pre tabIndex={0}>{diff ? shown.split("\n").map((l, i) => <span key={i} className="pv-dl" data-k={l.startsWith("+ ") ? "add" : l.startsWith("- ") ? "del" : ""}>{l}{"\n"}</span>) : shown}</pre>
+      {shown !== text && <div className="pv-code-bar"><span className="faint">Showing the first {SHOWN.toLocaleString()} characters. Copy {download ? "or download " : ""}for all of it.</span></div>}
     </div>
   );
 }
@@ -148,7 +165,9 @@ export function Fingerprint({ hex }: { hex: string }) {
 
 const COLOR_RE = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3})\b|(?:rgba?|hsla?)\([^)]+\)/gi;
 export function Swatches({ colors }: { colors: string[] }) {
-  return <div className="pv-swatches">{colors.map((c) => <button key={c} className="pv-sw" onClick={() => void platform.copyText(c)} title={`Copy ${c}`}><i style={{ background: c }} /><span className="mono">{c}</span></button>)}</div>;
+  const [copied, setCopied] = useState("");
+  const copy = async (c: string) => { try { await platform.copyText(c); setCopied(c); setTimeout(() => setCopied(""), 1400); } catch { /* clipboard blocked: the value stays on screen */ } };
+  return <div className="pv-swatches">{colors.map((c, i) => <button key={`${c}-${i}`} className="pv-sw" onClick={() => void copy(c)} title={`Copy ${c}`}><i style={{ background: c }} /><span className="mono" aria-live="polite">{copied === c ? "Copied" : c}</span></button>)}</div>;
 }
 
 export function PdfPages({ file, pages = 4 }: { file: PFile; pages?: number }) {
@@ -166,7 +185,8 @@ export function PdfPages({ file, pages = 4 }: { file: PFile; pages?: number }) {
 export function ResultPreview({ toolId, out, inputs = [] }: { toolId: string; out: { text?: string; files?: { name: string; mime: string; bytes: Uint8Array }[]; meta?: Record<string, string | number> }; inputs?: PFile[] }) {
   const files = out.files ?? [];
   const imgs = files.filter((f) => kindOf(f) === "image"), pdfs = files.filter((f) => kindOf(f) === "pdf");
-  const srcImg = inputs.find((f) => kindOf(f) === "image");
+  const srcImg = inputs.find((f) => f.bytes.length > 0 && kindOf(f) === "image");
+  const srcPdf = inputs.find((f) => f.bytes.length > 0 && kindOf(f) === "pdf");
   const first = imgs[0], beforeUrl = useObjectUrl(srcImg), afterUrl = useObjectUrl(first);
   const swatches = typeof out.meta?.swatches === "string" ? out.meta.swatches.split(",") : [];
   const colors = useMemo(() => (toolId === "color-converter" && out.text ? [...new Set(out.text.match(COLOR_RE) ?? [])].slice(0, 6) : []), [toolId, out.text]);
@@ -178,19 +198,17 @@ export function ResultPreview({ toolId, out, inputs = [] }: { toolId: string; ou
     <div className="pv-result">
       {first && afterUrl && (
         <div className="pv-image-result">
-          {beforeUrl && srcImg && imgs.length === 1 ? <Compare before={beforeUrl} after={afterUrl} /> : <div className="pv-grid">{imgs.slice(0, 12).map((f) => <ImgTile key={f.name + f.bytes.length} f={f} />)}</div>}
+          {beforeUrl && srcImg && imgs.length === 1 ? <Compare before={beforeUrl} after={afterUrl} /> : <div className="pv-grid">{imgs.slice(0, 12).map((f, i) => <ImgTile key={`${f.name}-${i}`} f={f} />)}</div>}
           {srcImg && imgs.length === 1 && <div className="row-flex gap-3 wrap"><Delta before={srcImg.bytes.length} after={first.bytes.length} /></div>}
         </div>
       )}
-      {imgs.length > 1 && srcImg && <div className="pv-grid">{imgs.slice(0, 12).map((f) => <ImgTile key={f.name + f.bytes.length} f={f} />)}</div>}
       {imgs.length === 1 && !srcImg && afterUrl && <div className="pv-single"><img src={afterUrl} alt={first!.name} /></div>}
-      {pdfs.length > 0 && <div className="stack gap-3">{pdfs.slice(0, 3).map((f) => <div key={f.name} className="stack gap-2"><div className="faint num" style={{ fontSize: "var(--t-xs)" }}>{f.name}</div><PdfPages file={f} /></div>)}</div>}
-      {pdfs.length === 0 && imgs.length === 0 && inputs.some((f) => kindOf(f) === "pdf") && out.text && <PdfPages file={inputs.find((f) => kindOf(f) === "pdf")!} pages={3} />}
+      {pdfs.length > 0 && <div className="stack gap-3">{pdfs.slice(0, 3).map((f, i) => <div key={`${f.name}-${i}`} className="stack gap-2"><div className="faint num" style={{ fontSize: "var(--t-xs)" }}>{f.name}</div><PdfPages file={f} /></div>)}</div>}
+      {pdfs.length === 0 && imgs.length === 0 && srcPdf && out.text && <PdfPages file={srcPdf} pages={3} />}
       {(swatches.length > 0 || colors.length > 0) && <Swatches colors={swatches.length ? swatches : colors} />}
       {hash && <div className="row-flex gap-4 wrap"><Fingerprint hex={hash} /><span className="faint" style={{ fontSize: "var(--t-xs)", maxWidth: "30ch" }}>A picture made from the hash. Same file, same picture; any change gives a different one.</span></div>}
-      {out.text && isCsv && (<div className="stack gap-2"><div className="seg" role="group" aria-label="View"><button aria-pressed={view === "table"} onClick={() => setView("table")}>Table</button><button aria-pressed={view === "raw"} onClick={() => setView("raw")}>CSV</button></div>{view === "table" ? <CsvTable text={out.text} /> : <CodePanel text={out.text} />}</div>)}
-      {out.text && !isCsv && !diff && <CodePanel text={out.text} />}
-      {diff && <div className="pv-code"><pre tabIndex={0}>{out.text!.split("\n").map((l, i) => <span key={i} className="pv-dl" data-k={l.startsWith("+ ") ? "add" : l.startsWith("- ") ? "del" : ""}>{l}{"\n"}</span>)}</pre></div>}
+      {out.text && isCsv && (<div className="stack gap-2"><div className="seg" role="group" aria-label="View"><button aria-pressed={view === "table"} onClick={() => setView("table")}>Table</button><button aria-pressed={view === "raw"} onClick={() => setView("raw")}>CSV</button></div>{view === "table" ? <CsvTable text={out.text} /> : <CodePanel text={out.text} download={files.length ? undefined : `${toolId}.csv`} />}</div>)}
+      {out.text && !isCsv && <CodePanel text={out.text} download={files.length ? undefined : `${toolId}.txt`} diff={!!diff} />}
     </div>
   );
 }

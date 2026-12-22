@@ -14,7 +14,8 @@ const AUDIO_IN = { mime: ["audio/", "video/", "application/ogg"], min: 1, max: 2
 const stem = (n: string) => n.replace(/\.[^.]+$/, "") || "audio";
 const safe = (s: string) => s.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "audio";
 const wavFile = (name: string, a: Audio, bits: WavBits): OutputFile => ({ name, mime: "audio/wav", bytes: writeWav(a, bits) });
-const mmss = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, "0")}`;
+// Round first, so 59.999 s reads 1:00.00 and never 0:60.00.
+const mmss = (s: number) => { const c = Math.round(s * 100); return `${Math.floor(c / 6000)}:${((c % 6000) / 100).toFixed(2).padStart(5, "0")}`; };
 
 const bitsOpt: OptionField = {
   kind: "select", key: "bits", label: "WAV quality", default: "16",
@@ -77,7 +78,7 @@ export const audioVolume = effectTool({
   id: "change-audio-volume", name: "Change Audio Volume", suffix: "volume",
   description: "Make audio louder or quieter in decibels, with optional fade in and out.", keywords: ["volume", "louder", "quieter", "gain", "boost", "amplify", "decibel"],
   options: [
-    { kind: "number", key: "gainDb", label: "Change in decibels (+6 is about twice as loud)", default: 6, min: -60, max: 40, step: 0.5 },
+    { kind: "number", key: "gainDb", label: "Change in decibels (+6 doubles the signal, -6 halves it)", default: 6, min: -60, max: 40, step: 0.5 },
     { kind: "number", key: "fadeIn", label: "Fade in (seconds)", default: 0, min: 0, step: 0.5 },
     { kind: "number", key: "fadeOut", label: "Fade out (seconds)", default: 0, min: 0, step: 0.5 },
     curveOpt,
@@ -195,7 +196,9 @@ export function inspectBytes(bytes: Uint8Array, decoded?: Audio): AudioReport {
     tags = parseRiffInfo(bytes);
   } else tags = parseId3v2(bytes);
   if (a) {
-    facts.duration = mmss(duration(a)); facts.sampleRate = `${a.sampleRate} Hz`;
+    facts.duration = mmss(duration(a));
+    // The browser decoder resamples to the sound card's rate, so only a WAV header tells the file's own rate.
+    facts.sampleRate = `${a.sampleRate} Hz${isWav(bytes) ? "" : " (as decoded here; may differ from the file)"}`;
     facts.channels = a.channels.length === 1 ? "1 (mono)" : a.channels.length === 2 ? "2 (stereo)" : String(a.channels.length);
     const pk = peakOf(a); facts.peak = fmtDb(pk); facts.loudness = `${fmtDb(rmsOf(a))} (RMS)`;
     facts.clipping = String(countClipAtFull(a));

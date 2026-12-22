@@ -52,12 +52,12 @@ export type T =
 export interface Field { key: string; type: T; optional: boolean; nullable: boolean }
 
 export function inferType(v: unknown): T {
-  if (v === null) return { k: "null" };
+  if (v === null) return { k: "null" }; // "null" is shown as "any" unless another record gives it a type
   if (typeof v === "string") return { k: "str" };
   if (typeof v === "boolean") return { k: "bool" };
   if (typeof v === "number") return { k: Number.isInteger(v) ? "int" : "float" };
-  if (Array.isArray(v)) return { k: "arr", of: v.length ? v.map(inferType).reduce(mergeT) : { k: "any" } };
-  if (typeof v === "object") return { k: "obj", fields: Object.entries(v as object).map(([key, x]) => { const t = inferType(x); return { key, type: t.k === "null" ? { k: "any" } : t, optional: false, nullable: t.k === "null" }; }) };
+  if (Array.isArray(v)) return { k: "arr", of: v.length ? v.map(inferType).reduce(mergeT) : { k: "null" } };
+  if (typeof v === "object") return { k: "obj", fields: Object.entries(v as object).map(([key, x]) => { const t = inferType(x); return { key, type: t, optional: false, nullable: t.k === "null" }; }) };
   return { k: "any" };
 }
 export function mergeT(a: T, b: T): T {
@@ -84,6 +84,16 @@ export const camel = (s: string) => { const w = words(s); return w.length ? w[0]
 export const snake = (s: string) => words(s).map((w) => w.toLowerCase()).join("_") || "field";
 const singular = (s: string) => s.replace(/ies$/i, "y").replace(/(ss|us)$/i, "$1").replace(/s$/i, "") || s;
 const ident = (s: string) => /^[A-Za-z_]/.test(s) ? s : "_" + s;
+const RESERVED: Record<Lang, Set<string>> = {
+  go: new Set(),
+  python: new Set("False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield".split(" ")),
+  swift: new Set("associatedtype class deinit enum extension fileprivate func import init inout internal let open operator private protocol public rethrows static struct subscript typealias var break case continue default defer do else fallthrough for guard if in repeat return switch where while as Any catch false is nil super self Self throw throws true try".split(" ")),
+  kotlin: new Set("as break class continue do else false for fun if in interface is null object package return super this throw true try typealias typeof val var when while".split(" ")),
+};
+/** Two JSON keys can clean up to the same name ("user_id", "userId"), which would not compile. */
+function uniqueIn(used: Set<string>, n: string): string { let u = n, i = 2; while (used.has(u)) u = n + i++; used.add(u); return u; }
+/** A key written inside a quoted string literal. */
+const lit = (s: string) => JSON.stringify(s).slice(1, -1);
 
 export type Lang = "go" | "python" | "swift" | "kotlin";
 export interface GenOptions { root: string; kotlin?: "kotlinx" | "gson" | "plain" }
@@ -91,8 +101,8 @@ export interface GenOptions { root: string; kotlin?: "kotlinx" | "gson" | "plain
 interface Decl { name: string; fields: Field[] }
 /** Walks the type, names each nested object, de-duplicates identical names, returns declarations leaves-first. */
 function collect(root: T, rootName: string): { decls: Decl[]; nameOf: Map<object, string> } {
-  const decls: Decl[] = [], nameOf = new Map<object, string>(), used = new Set<string>();
-  const unique = (n: string) => { let u = n, i = 2; while (used.has(u)) u = n + i++; used.add(u); return u; };
+  const decls: Decl[] = [], nameOf = new Map<object, string>(), used = new Set(["String", "Int", "Long", "Double", "Bool", "Boolean", "List", "Any", "Optional", "JsonElement"]);
+  const unique = (n: string) => uniqueIn(used, /^[A-Z]/.test(n) ? n : "T" + n);
   const walk = (t: T, hint: string) => {
     if (t.k === "arr") return walk(t.of, singular(hint));
     if (t.k !== "obj") return;
@@ -131,12 +141,14 @@ export function generateCode(json: string, lang: Lang, opt: GenOptions): string 
   const { decls, nameOf } = collect(root, rootName);
   const out: string[] = [];
   const topIsList = root.k === "arr";
-  const hasAny = JSON.stringify(root).includes('"k":"any"');
+  const hasAny = /"k":"(any|null)"/.test(JSON.stringify(root));
   if (lang === "go") {
     for (const d of decls) {
+      const used = new Set<string>();
       const rows = d.fields.map((f) => {
-        const ty = typeStr(f.type, "go", nameOf), ptr = (f.optional || f.nullable) && f.type.k !== "arr" && f.type.k !== "any" ? "*" : "";
-        return [pascal(f.key), ptr + ty, `\`json:"${f.key}${f.optional ? ",omitempty" : ""}"\``];
+        const ty = typeStr(f.type, "go", nameOf), ptr = (f.optional || f.nullable) && !["arr", "any", "null"].includes(f.type.k) ? "*" : "";
+        const n = pascal(f.key), tag = `json:"${lit(f.key)}${f.optional ? ",omitempty" : ""}"`;
+        return [uniqueIn(used, /^[A-Z]/.test(n) ? n : "X" + n), ptr + ty, tag.includes("`") ? JSON.stringify(tag) : `\`${tag}\``];
       });
       const w0 = Math.max(...rows.map((r) => r[0]!.length)), w1 = Math.max(...rows.map((r) => r[1]!.length));
       out.push(`type ${d.name} struct {\n${rows.map((r) => `\t${r[0]!.padEnd(w0)} ${r[1]!.padEnd(w1)} ${r[2]}`).join("\n")}\n}`);
@@ -146,18 +158,20 @@ export function generateCode(json: string, lang: Lang, opt: GenOptions): string 
     out.push(`from __future__ import annotations\nfrom dataclasses import dataclass\nfrom typing import Any, Optional`);
     for (const d of decls) {
       const req = d.fields.filter((f) => !f.optional && !f.nullable), opt2 = d.fields.filter((f) => f.optional || f.nullable);
-      const line = (f: Field) => { const n = ident(snake(f.key)), ty = typeStr(f.type, "python", nameOf), o = f.optional || f.nullable; return `    ${n}: ${o ? `Optional[${ty}] = None` : ty}${n !== f.key ? `  # JSON key "${f.key}"` : ""}`; };
-      out.push(`@dataclass\nclass ${d.name}:\n${[...req, ...opt2].map(line).join("\n")}`);
+      const used = new Set<string>();
+      const line = (f: Field) => { let n = ident(snake(f.key)); if (RESERVED.python.has(n)) n += "_"; n = uniqueIn(used, n); const ty = typeStr(f.type, "python", nameOf), o = f.optional || f.nullable; return `    ${n}: ${o ? `Optional[${ty}] = None` : ty}${n !== f.key ? `  # JSON key "${lit(f.key)}"` : ""}`; };
+      out.push(`@dataclass\nclass ${d.name}:\n${[...req, ...opt2].map(line).join("\n") || "    pass"}`);
     }
     if (topIsList) out.push(`# The JSON is a list: build a list of ${nameFor(root, nameOf)}.`);
     out[0] = out[0] + "\n";
   } else if (lang === "swift") {
     if (hasAny) out.push(`// AnyCodable is not in the standard library: swap it for your own type or a package.`);
     for (const d of decls) {
-      const props = d.fields.map((f) => { const ty = typeStr(f.type, "swift", nameOf), o = f.optional || f.nullable; return { n: ident(camel(f.key)), key: f.key, ty: ty + (o ? "?" : "") }; });
-      const diff = props.some((q) => q.n !== q.key);
-      const keys = diff ? `\n\n    enum CodingKeys: String, CodingKey {\n${props.map((q) => q.n === q.key ? `        case ${q.n}` : `        case ${q.n} = "${q.key}"`).join("\n")}\n    }` : "";
-      out.push(`struct ${d.name}: Codable {\n${props.map((q) => `    let ${q.n}: ${q.ty}`).join("\n")}${keys}\n}`);
+      const used = new Set<string>();
+      const props = d.fields.map((f) => { const ty = typeStr(f.type, "swift", nameOf), o = f.optional || f.nullable; return { n: uniqueIn(used, ident(camel(f.key))), key: f.key, ty: ty + (o ? "?" : "") }; });
+      const diff = props.some((q) => q.n !== q.key), esc = (n: string) => (RESERVED.swift.has(n) ? `\`${n}\`` : n);
+      const keys = diff ? `\n\n    enum CodingKeys: String, CodingKey {\n${props.map((q) => q.n === q.key ? `        case ${esc(q.n)}` : `        case ${esc(q.n)} = "${lit(q.key)}"`).join("\n")}\n    }` : "";
+      out.push(`struct ${d.name}: Codable {\n${props.map((q) => `    let ${esc(q.n)}: ${q.ty}`).join("\n")}${keys}\n}`);
     }
     if (topIsList) out.push(`// The JSON is a list: decode [${nameFor(root, nameOf)}].self.`);
   } else {
@@ -165,12 +179,13 @@ export function generateCode(json: string, lang: Lang, opt: GenOptions): string 
     const imp = mode === "kotlinx" ? `import kotlinx.serialization.SerialName\nimport kotlinx.serialization.Serializable${hasAny ? "\nimport kotlinx.serialization.json.JsonElement" : ""}` : mode === "gson" ? `import com.google.gson.annotations.SerializedName` : "";
     if (imp) out.push(imp + "\n");
     for (const d of decls) {
+      const used = new Set<string>();
       const rows = d.fields.map((f) => {
-        const n = ident(camel(f.key)), o = f.optional || f.nullable, ty = typeStr(f.type, "kotlin", nameOf) + (o ? "?" : "") + (o ? " = null" : "");
-        const ann = n === f.key || mode === "plain" ? "" : mode === "kotlinx" ? `@SerialName("${f.key}") ` : `@SerializedName("${f.key}") `;
-        return `    ${ann}val ${n}: ${ty}`;
+        const n = uniqueIn(used, ident(camel(f.key))), o = f.optional || f.nullable, ty = typeStr(f.type, "kotlin", nameOf) + (o ? "?" : "") + (o ? " = null" : "");
+        const ann = n === f.key || mode === "plain" ? "" : mode === "kotlinx" ? `@SerialName("${lit(f.key).replace(/\$/g, "\\$")}") ` : `@SerializedName("${lit(f.key).replace(/\$/g, "\\$")}") `;
+        return `    ${ann}val ${RESERVED.kotlin.has(n) ? `\`${n}\`` : n}: ${ty}`;
       });
-      out.push(`${mode === "kotlinx" ? "@Serializable\n" : ""}data class ${d.name}(\n${rows.join(",\n")}\n)`);
+      out.push(`${mode === "kotlinx" ? "@Serializable\n" : ""}${rows.length ? `data class ${d.name}(\n${rows.join(",\n")}\n)` : `class ${d.name}`}`);
     }
     if (topIsList) out.push(`// The JSON is a list: decode List<${nameFor(root, nameOf)}>.`);
   }
@@ -256,7 +271,9 @@ export function scanPiiSpans(text: string, only?: ReadonlySet<PiiKind>): PiiSpan
     out.push({ kind, start, end, key: kind + key, masked }); if (claim) claimed.push([start, end]);
   };
   for (const m of text.matchAll(/\b\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b/g)) if (checkGstin(m[0]).valid) add("GSTIN", m.index!, m.index! + 15, m[0], mask(m[0]), true);
-  for (const m of text.matchAll(/\b(?:\d[ -]?){13,19}\b/g)) { const d = m[0].replace(/\D/g, ""), a = m.index!, b = a + m[0].length; if (d.length >= 13 && d.length <= 19 && luhnValid(d) && !/^(\d)\1+$/.test(d) && free(a, b)) add("Card number", a, b, d, mask(d), true); }
+  // The grouped shapes come first: a greedy digit run would swallow the expiry date after a card and then fail the checksum.
+  const cards = [/\b(?:\d{4}([ -])\d{4}\1\d{4}\1\d{1,7}|\d{4}([ -])\d{6}\2\d{4,5})\b/g, /\b(?:\d[ -]?){13,19}\b/g];
+  for (const m of cards.flatMap((re) => [...text.matchAll(re)])) { const d = m[0].replace(/\D/g, ""), a = m.index!, b = a + m[0].length; if (d.length >= 13 && d.length <= 19 && luhnValid(d) && !/^(\d)\1+$/.test(d) && free(a, b)) add("Card number", a, b, d, mask(d), true); }
   for (const m of text.matchAll(/(?<![\d-])[2-9]\d{3}[ -]?\d{4}[ -]?\d{4}(?![\d-])/g)) { const d = m[0].replace(/\D/g, ""), a = m.index!, b = a + m[0].length; if (verhoeffValid(d) && free(a, b)) add("Aadhaar", a, b, d, mask(d), true); }
   for (const m of text.matchAll(/\b[A-Z]{5}\d{4}[A-Z]\b/g)) if (checkPan(m[0]).valid) add("PAN", m.index!, m.index! + 10, m[0], mask(m[0]));
   for (const m of text.matchAll(/\b[A-Z]{4}0[A-Z0-9]{6}\b/g)) add("IFSC", m.index!, m.index! + 11, m[0], m[0].slice(0, 4) + "•••••" + m[0].slice(-2));

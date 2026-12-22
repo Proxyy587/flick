@@ -5,6 +5,10 @@
 export const escapeHtml = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
+// Latin-1 entities in code point order, starting at U+00A1.
+const LATIN1 = ("iexcl cent pound curren yen brvbar sect uml copy ordf laquo not shy reg macr deg plusmn sup2 sup3 acute micro para middot cedil sup1 ordm raquo frac14 frac12 frac34 iquest " +
+  "Agrave Aacute Acirc Atilde Auml Aring AElig Ccedil Egrave Eacute Ecirc Euml Igrave Iacute Icirc Iuml ETH Ntilde Ograve Oacute Ocirc Otilde Ouml times Oslash Ugrave Uacute Ucirc Uuml Yacute THORN szlig " +
+  "agrave aacute acirc atilde auml aring aelig ccedil egrave eacute ecirc euml igrave iacute icirc iuml eth ntilde ograve oacute ocirc otilde ouml divide oslash ugrave uacute ucirc uuml yacute thorn yuml").split(" ");
 const NAMED: Record<string, string> = {
   amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", mdash: "—", ndash: "–", hellip: "…", copy: "©", reg: "®",
   trade: "™", lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", laquo: "«", raquo: "»", middot: "·", bull: "•",
@@ -16,7 +20,9 @@ export const decodeEntities = (s: string) =>
       const cp = e[1]?.toLowerCase() === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
       return cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : m;
     }
-    return NAMED[e.toLowerCase()] ?? m;
+    const lower = e.toLowerCase(), at = LATIN1.indexOf(e); // case matters here: Eacute vs eacute
+    if (at >= 0) return String.fromCodePoint(0xa1 + at);
+    return Object.prototype.hasOwnProperty.call(NAMED, lower) ? NAMED[lower]! : m;
   });
 
 /* ---------- inline ---------- */
@@ -29,9 +35,9 @@ export function renderInline(src: string): string {
   s = s.replace(/(`+)([\s\S]*?[^`])\1(?!`)/g, (_m, _t, c: string) => put(`<code>${escapeHtml(c.trim())}</code>`));
   s = s.replace(/\\([\\`*_{}[\]()#+\-.!|>~<])/g, (_m, c: string) => put(escapeHtml(c)));
   s = escapeHtml(s);
-  s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;[^)]*?&quot;)?\)/g, (_m, alt: string, url: string) =>
+  s = s.replace(/!\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)(?:\s+&quot;[^)]*?&quot;)?\)/g, (_m, alt: string, url: string) =>
     /^https?:\/\//i.test(url) ? put(`<img src="${url}" alt="${alt}" loading="lazy">`) : alt);
-  s = s.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+&quot;([^)]*?)&quot;)?\)/g, (_m, text: string, url: string, title?: string) =>
+  s = s.replace(/\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)(?:\s+&quot;([^)]*?)&quot;)?\)/g, (_m, text: string, url: string, title?: string) =>
     /^(https?:\/\/|mailto:)/i.test(url)
       ? put(`<a href="${url}"${title ? ` title="${title}"` : ""} rel="noopener noreferrer">`) + text + put("</a>")
       : text);
@@ -53,7 +59,7 @@ export interface MdHeading { level: number; text: string; id: string }
 export interface MdResult { html: string; headings: MdHeading[] }
 
 export const githubSlug = (t: string) =>
-  t.toLowerCase().trim().replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s/g, "-");
+  t.toLowerCase().trim().replace(/[^\p{L}\p{M}\p{N}\s_-]/gu, "").replace(/\s/g, "-");
 const plainHeading = (raw: string) =>
   raw.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/<[^>]+>/g, "").replace(/[`*~]/g, "").trim();
 
@@ -221,9 +227,9 @@ export function extractMarkdownLinks(md: string): MdLink[] {
     out.push({ kind: "reference", text: m[1] ?? "", url: m[2] ?? "" });
   }
   const body = src.replace(/^ {0,3}\[[^\]]+\]:.*$/gm, "");
-  for (const m of body.matchAll(/!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)) out.push({ kind: "image", text: m[1] ?? "", url: m[2] ?? "" });
-  const noImg = body.replace(/!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g, "");
-  for (const m of noImg.matchAll(/\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)) out.push({ kind: "link", text: m[1] ?? "", url: m[2] ?? "" });
+  for (const m of body.matchAll(/!\[([^\]]*)\]\(\s*<?((?:[^()\s>]|\([^()\s>]*\))+)>?(?:\s+"[^"]*")?\s*\)/g)) out.push({ kind: "image", text: m[1] ?? "", url: m[2] ?? "" });
+  const noImg = body.replace(/!\[([^\]]*)\]\(\s*<?((?:[^()\s>]|\([^()\s>]*\))+)>?(?:\s+"[^"]*")?\s*\)/g, "");
+  for (const m of noImg.matchAll(/\[([^\]]*)\]\(\s*<?((?:[^()\s>]|\([^()\s>]*\))+)>?(?:\s+"[^"]*")?\s*\)/g)) out.push({ kind: "link", text: m[1] ?? "", url: m[2] ?? "" });
   for (const m of noImg.matchAll(/\[([^\]]+)\]\[([^\]]*)\]/g)) {
     const url = defs.get((m[2] || m[1] || "").toLowerCase());
     if (url) out.push({ kind: "link", text: m[1] ?? "", url });

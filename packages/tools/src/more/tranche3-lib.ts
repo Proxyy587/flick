@@ -37,12 +37,20 @@ export function hamming(a: string, b: string): number {
   for (let i = 0; i < a.length; i++) d += POP[parseInt(a[i]!, 16) ^ parseInt(b[i]!, 16)]!;
   return d;
 }
-export interface Pic { name: string; size: number; width: number; height: number; sha: string; hash: string }
+export interface Pic { name: string; size: number; width: number; height: number; sha: string; hash: string; mean?: [number, number, number] }
+const bits = (h: string) => [...h].reduce((a, c) => a + POP[parseInt(c, 16)]!, 0);
+/** The hash only sees left-to-right brightness steps, so two plain or smoothly shaded pictures hash alike whatever is in them. Check more before calling them the same. */
+function looksAlike(a: Pic, b: Pic, maxDist: number): boolean {
+  if (hamming(a.hash, b.hash) > maxDist || bits(a.hash) <= 2 || bits(b.hash) <= 2) return false;
+  if (a.mean && b.mean && a.mean.some((v, k) => Math.abs(v - b.mean![k]!) > (maxDist <= 5 ? 16 : 48))) return false;
+  if (maxDist > 5 || !a.width || !a.height || !b.width || !b.height) return true;
+  return Math.abs((a.width * b.height) / (a.height * b.width) - 1) < 0.03; // a resize keeps the shape
+}
 /** Groups pictures that are byte-identical or within `maxDist` bits of each other (chains join up). Singletons are left out. */
 export function groupPictures(pics: Pic[], maxDist: number): number[][] {
   const parent = pics.map((_, i) => i), find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i]!)));
   for (let i = 0; i < pics.length; i++) for (let j = i + 1; j < pics.length; j++) {
-    const same = pics[i]!.sha === pics[j]!.sha || (maxDist > 0 && hamming(pics[i]!.hash, pics[j]!.hash) <= maxDist);
+    const same = pics[i]!.sha === pics[j]!.sha || (maxDist > 0 && looksAlike(pics[i]!, pics[j]!, maxDist));
     if (same) parent[find(j)] = find(i);
   }
   const by = new Map<number, number[]>();

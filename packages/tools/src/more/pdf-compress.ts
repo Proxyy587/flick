@@ -63,6 +63,8 @@ export async function recompressImages(doc: PDFDocument, level: Exclude<Level, "
   const stats: CompressStats = { images: 0, recompressed: 0, skipped: 0, savedByImages: 0 };
   const list: [PDFRef, PDFStream][] = [];
   for (const [ref, obj] of doc.context.enumerateIndirectObjects()) if (obj instanceof PDFStream && nameOf(obj.dict.lookup(N("Subtype"))) === "Image") list.push([ref, obj]);
+  // soft masks must stay single-channel; a canvas can only write three-channel JPEG
+  const masks = new Set(list.flatMap(([, s]) => [s.dict.get(N("SMask"))?.toString(), s.dict.get(N("Mask"))?.toString()]));
   stats.images = list.length;
   let done = 0;
   for (const [ref, stream] of list) {
@@ -70,7 +72,7 @@ export async function recompressImages(doc: PDFDocument, level: Exclude<Level, "
     opts.onProgress?.(done++, list.length);
     const d = stream.dict, before = stream.getContentsSize(), filters = filtersOf(d);
     const isMask = d.lookup(N("ImageMask"))?.toString() === "true";
-    const skip = isMask || before < minBytes || d.has(N("Decode")) || d.lookup(N("Mask")) instanceof PDFArray || d.has(N("SMaskInData")) || filters.some((f) => /^(JPXDecode|CCITTFaxDecode|CCF|JBIG2Decode)$/.test(f));
+    const skip = isMask || masks.has(ref.toString()) || before < minBytes || d.has(N("Decode")) || d.lookup(N("Mask")) instanceof PDFArray || d.has(N("SMaskInData")) || filters.some((f) => /^(JPXDecode|CCITTFaxDecode|CCF|JBIG2Decode)$/.test(f));
     if (skip) { stats.skipped++; continue; }
     const width = numOf(d.lookup(N("Width"))) ?? 0, height = numOf(d.lookup(N("Height"))) ?? 0, bpc = numOf(d.lookup(N("BitsPerComponent"))) ?? 8, csObj = d.lookup(N("ColorSpace")), cs = csKind(csObj);
     let raster: Raster | null = null;

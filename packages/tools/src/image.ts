@@ -1,6 +1,7 @@
 import { ToolError, throwIfAborted, type FileInput, type OutputFile, type ToolInput } from "@flick/core";
 import { calcResize, centerCropRect, extractPalette, readImageFacts, MAX_PIXELS } from "./image-math";
 import { defineTool, formatBytes, optB, optN, optS } from "./util";
+import { colorHex, parseColor } from "./more/images-b-core";
 import { colorsForQuality, encodeIndexedPng, quantize } from "./image-quant";
 
 const IMG = { mime: ["image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp"], min: 1, max: 50 };
@@ -64,7 +65,7 @@ export const imageCompressor = defineTool({
   accepts: IMG, processing: "local", needsBrowser: true,
   options: [
     { kind: "number", key: "quality", label: "Quality (1–100)", default: 75, min: 1, max: 100 },
-    { kind: "select", key: "format", label: "Output format", default: "keep", options: [{ value: "keep", label: "Same as the original (JPEG stays JPEG, PNG stays PNG)" }, { value: "auto", label: "Smallest: WebP (JPEG where WebP can't be saved)" }, { value: "image/jpeg", label: "JPEG" }, { value: "image/webp", label: "WebP" }, { value: "image/png", label: "PNG (fewer colours)" }] },
+    { kind: "select", key: "format", label: "Output format", default: "keep", options: [{ value: "keep", label: "Same as the original (JPEG stays JPEG, PNG stays PNG)" }, { value: "auto", label: "Smallest: WebP (JPEG or PNG where WebP can't be saved)" }, { value: "image/jpeg", label: "JPEG" }, { value: "image/webp", label: "WebP" }, { value: "image/png", label: "PNG (fewer colours)" }] },
     { kind: "number", key: "maxWidth", label: "Max width (0 = keep)", default: 0, min: 0 },
   ],
   async run(input, o, ctx) {
@@ -98,13 +99,13 @@ export const imageResizer = defineTool({
   options: [
     { kind: "select", key: "mode", label: "Resize by", default: "fit", options: [{ value: "fit", label: "Fit inside width × height" }, { value: "percent", label: "Percent" }, { value: "exact", label: "Exact size (may stretch)" }] },
     { kind: "number", key: "width", label: "Width (px)", default: 1280, min: 0 },
-    { kind: "number", key: "height", label: "Height (px)", default: 0, min: 0 },
+    { kind: "number", key: "height", label: "Height (px, 0 = automatic)", default: 0, min: 0 },
     { kind: "number", key: "percent", label: "Percent", default: 50, min: 1, max: 400 },
-    { kind: "boolean", key: "noUpscale", label: "Never enlarge", default: true },
+    { kind: "boolean", key: "noUpscale", label: "Never enlarge (when fitting)", default: true },
   ],
   async run(input, o, ctx) {
     const r = await each(input, ctx, async (f, bmp) => {
-      const [w, h] = calcResize(bmp.width, bmp.height, { mode: optS(o, "mode") as "fit", width: optN(o, "width"), height: optN(o, "height"), percent: optN(o, "percent"), noUpscale: optB(o, "noUpscale") });
+      const [w, h] = calcResize(bmp.width, bmp.height, { mode: optS(o, "mode") as "fit", width: optN(o, "width"), height: optN(o, "height"), percent: optN(o, "percent"), noUpscale: optS(o, "mode") === "fit" && optB(o, "noUpscale") });
       const mime = f.type === "image/jpeg" ? "image/jpeg" : "image/png";
       return { name: `${stem(f.name)}-${w}x${h}.${EXT[mime]}`, mime, bytes: await encode(draw(bmp, w, h, mime === "image/jpeg" ? "#fff" : undefined), mime, 0.92) };
     });
@@ -122,8 +123,9 @@ export const imageConverter = defineTool({
     { kind: "text", key: "background", label: "Background for transparent areas (JPEG)", default: "#ffffff" },
   ],
   async run(input, o, ctx) {
-    const mime = optS(o, "format");
-    const r = await each(input, ctx, async (f, bmp) => ({ name: `${stem(f.name)}.${EXT[mime]}`, mime, bytes: await encode(draw(bmp, bmp.width, bmp.height, mime === "image/jpeg" ? optS(o, "background") || "#fff" : undefined), mime, optN(o, "quality") / 100) }));
+    const mime = optS(o, "format"), given = optS(o, "background").trim() || "#ffffff", rgba = parseColor(given, [-1, 0, 0, 0]);
+    if (mime === "image/jpeg" && rgba[0] < 0) throw new ToolError(`"${given}" is not a colour. Use a HEX value such as #ff8800.`);
+    const r = await each(input, ctx, async (f, bmp) => ({ name: `${stem(f.name)}.${EXT[mime]}`, mime, bytes: await encode(draw(bmp, bmp.width, bmp.height, mime === "image/jpeg" ? colorHex(rgba) : undefined), mime, optN(o, "quality") / 100) }));
     return result(r);
   },
 });
@@ -143,7 +145,8 @@ export const imageCropper = defineTool({
       let rect: { x: number; y: number; w: number; h: number };
       if (optS(o, "mode") === "ratio") { const [a, b] = optS(o, "ratio").split(":").map(Number); rect = centerCropRect(bmp.width, bmp.height, a!, b!); }
       else {
-        rect = { x: optN(o, "x"), y: optN(o, "y"), w: optN(o, "w"), h: optN(o, "h") };
+        rect = { x: Math.round(optN(o, "x")), y: Math.round(optN(o, "y")), w: Math.round(optN(o, "w")), h: Math.round(optN(o, "h")) };
+        if (rect.x < 0 || rect.y < 0 || rect.w < 1 || rect.h < 1) throw new ToolError("Left and top must be 0 or more, and width and height at least 1 pixel.");
         if (rect.x + rect.w > bmp.width || rect.y + rect.h > bmp.height) throw new ToolError(`The rectangle sticks out of ${f.name}, which is ${bmp.width} × ${bmp.height}.`);
       }
       const mime = f.type === "image/jpeg" ? "image/jpeg" : "image/png";
@@ -197,6 +200,7 @@ export const imageMetadata = defineTool({
   options: [{ kind: "boolean", key: "strip", label: "Download a copy without metadata", default: false }],
   async run(input, o) {
     const f = need(input)[0]!, x = readImageFacts(f.bytes);
+    if (x.format === "unknown" && !(f.bytes[0] === 0x42 && f.bytes[1] === 0x4d)) throw new ToolError(`${f.name} is not a PNG, JPEG, WebP, GIF or BMP image.`);
     const rows: [string, string | number][] = [["format", x.format], ["dimensions", x.width ? `${x.width} × ${x.height}` : "unknown"], ["size", formatBytes(f.size)], ["EXIF data", x.hasExif ? "present" : "none"], ["GPS location", x.hasGps ? "present" : "none"], ["camera", [x.make, x.model].filter(Boolean).join(" ") || "—"], ["taken", x.taken ?? "—"], ["software", x.software ?? "—"]];
     const text = rows.map(([k, v]) => `${k.padEnd(13)}${v}`).join("\n");
     if (!optB(o, "strip")) return { text, meta: { gps: x.hasGps ? "yes" : "no" } };

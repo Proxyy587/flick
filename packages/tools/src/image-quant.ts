@@ -6,8 +6,8 @@ export interface Quantized { palette: Uint8Array /* RGBA * n */; indices: Uint8A
 /** Reduces RGBA pixels to at most `maxColors` (2..256) colours. Fully transparent pixels share one entry. */
 export function quantize(rgba: Uint8ClampedArray | Uint8Array, width: number, height: number, maxColors = 256, dither = true): Quantized {
   const n = width * height, maxC = Math.max(2, Math.min(256, maxColors));
-  // histogram on 5-5-5-3 bits
-  const key = (r: number, g: number, b: number, a: number) => ((r >> 3) << 11) | ((g >> 3) << 6) | ((b >> 3) << 1) | (a >> 7);
+  // histogram on 5-5-5 bits of colour and 4 of alpha, so soft shadows and fades keep their steps
+  const key = (r: number, g: number, b: number, a: number) => ((r >> 3) << 14) | ((g >> 3) << 9) | ((b >> 3) << 4) | (a >> 4);
   const hist = new Map<number, { r: number; g: number; b: number; a: number; n: number }>();
   for (let i = 0; i < n; i++) {
     const o = i * 4, a = rgba[o + 3]!, k = a < 8 ? -1 : key(rgba[o]!, rgba[o + 1]!, rgba[o + 2]!, a >> 4 << 4 | 0);
@@ -19,9 +19,10 @@ export function quantize(rgba: Uint8ClampedArray | Uint8Array, width: number, he
   const pts: P[] = [...hist.values()].map((e) => ({ r: e.r / e.n, g: e.g / e.n, b: e.b / e.n, a: e.a / e.n, n: e.n }));
   const budget = maxC - (hasClear ? 1 : 0);
   let boxes: P[][] = [pts.length ? pts : [{ r: 0, g: 0, b: 0, a: 255, n: 1 }]];
+  const scores = new Map<P[], [number, number]>();
   while (boxes.length < budget) {
     let bi = -1, bs = 0, bc = 0;
-    boxes.forEach((b, i) => { if (b.length < 2) return; for (const ch of ["r", "g", "b", "a"] as const) { let lo = 255, hi = 0, w = 0; for (const p of b) { lo = Math.min(lo, p[ch]); hi = Math.max(hi, p[ch]); w += p.n; } const score = (hi - lo) * Math.sqrt(w) * (ch === "g" ? 1.2 : ch === "a" ? 1.1 : ch === "r" ? 1 : 0.8); if (score > bs) { bs = score; bi = i; bc = ["r", "g", "b", "a"].indexOf(ch); } } });
+    boxes.forEach((b, i) => { if (b.length < 2) return; let own = scores.get(b); if (!own) { own = [0, 0]; for (const ch of ["r", "g", "b", "a"] as const) { let lo = 255, hi = 0, w = 0; for (const p of b) { lo = Math.min(lo, p[ch]); hi = Math.max(hi, p[ch]); w += p.n; } const score = (hi - lo) * Math.sqrt(w) * (ch === "g" ? 1.2 : ch === "a" ? 1.1 : ch === "r" ? 1 : 0.8); if (score > own[0]) own = [score, ["r", "g", "b", "a"].indexOf(ch)]; } scores.set(b, own); } if (own[0] > bs) { bs = own[0]; bi = i; bc = own[1]; } });
     if (bi < 0) break;
     const ch = (["r", "g", "b", "a"] as const)[bc]!, b = boxes[bi]!.sort((x, y) => x[ch] - y[ch]), total = b.reduce((s, p) => s + p.n, 0);
     let acc = 0, cut = 1; for (let i = 0; i < b.length - 1; i++) { acc += b[i]!.n; cut = i + 1; if (acc >= total / 2) break; }
@@ -33,7 +34,7 @@ export function quantize(rgba: Uint8ClampedArray | Uint8Array, width: number, he
   const palette = new Uint8Array(entries.length * 4); entries.forEach((e, i) => palette.set(e, i * 4));
   const nearest = new Map<number, number>(), pal = entries.map((e) => e as [number, number, number, number]);
   const find = (r: number, g: number, b: number, a: number) => {
-    const k = key(Math.max(0, Math.min(255, r)), Math.max(0, Math.min(255, g)), Math.max(0, Math.min(255, b)), a);
+    const k = key(Math.max(0, Math.min(255, r)), Math.max(0, Math.min(255, g)), Math.max(0, Math.min(255, b)), a) * 16 + (a & 15); // exact opacity: a shared bucket would flatten fades
     let v = nearest.get(k); if (v !== undefined) return v;
     let best = 0, bd = Infinity;
     for (let i = hasClear ? 1 : 0; i < pal.length; i++) { const p = pal[i]!, dr = p[0] - r, dg = p[1] - g, db = p[2] - b, da = p[3] - a, d = dr * dr * 0.5 + dg * dg + db * db * 0.4 + da * da * 0.6; if (d < bd) { bd = d; best = i; } }

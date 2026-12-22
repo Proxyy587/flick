@@ -2,13 +2,15 @@ import { PDFDocument, degrees } from "pdf-lib";
 import { ToolError, throwIfAborted, type FileInput, type ToolInput } from "@flick/core";
 import { defineTool, formatBytes, optN, optS } from "./util";
 import { openPdf } from "./pdfjs";
+import { stripMetadata } from "./more/pdf-a-core";
+import { dropUnreachable } from "./pdf-edit/cleanup";
 
 export const MAX_PDF_BYTES = 200 * 1024 * 1024;
 
 /** "1-3, 5, 8-" -> zero-based indices, validated against page count. */
 export function parseRanges(spec: string, total: number): number[] {
   const out: number[] = [];
-  for (const raw of spec.split(",").map((s) => s.trim()).filter(Boolean)) {
+  for (const raw of spec.replace(/[\u2012-\u2015\u2212]/g, "-").split(",").map((s) => s.trim()).filter(Boolean)) {
     const m = raw.match(/^(\d*)\s*-\s*(\d*)$/) ?? raw.match(/^(\d+)$/);
     if (!m) throw new ToolError(`"${raw}" is not a page or range. Use something like 1-3, 5, 8-.`);
     const a = m[2] === undefined ? Number(m[1]) : m[1] === "" ? 1 : Number(m[1]);
@@ -20,13 +22,20 @@ export function parseRanges(spec: string, total: number): number[] {
   return out;
 }
 
-async function load(f: FileInput): Promise<PDFDocument> {
-  if (f.size > MAX_PDF_BYTES) throw new ToolError(`${f.name} is larger than 200 MB, which is more than this tool handles safely.`);
-  try { return await PDFDocument.load(f.bytes, { ignoreEncryption: false, updateMetadata: false }); }
-  catch (e) {
-    if (/encrypted/i.test((e as Error).message)) throw new ToolError(`${f.name} is password-protected. Remove the password first.`);
-    throw new ToolError(`${f.name} could not be read as a PDF. It may be damaged.`);
+/** Opens a PDF for editing and turns every way it can fail into a plain message. Shared by all the pdf-lib based tools. */
+export async function loadDoc(f: FileInput, o: { allowEmpty?: boolean } = {}): Promise<PDFDocument> {
+  if (Math.max(f.size, f.bytes.length) > MAX_PDF_BYTES) throw new ToolError(`${f.name} is larger than 200 MB, which is more than this tool handles safely.`);
+  const damaged = `${f.name} could not be read as a PDF. It may be damaged or not a PDF at all; Repair PDF can often recover a damaged one.`;
+  let doc: PDFDocument, pages: number;
+  try {
+    doc = await PDFDocument.load(f.bytes, { ignoreEncryption: false, updateMetadata: false });
+    pages = doc.getPages().length;
+  } catch (e) {
+    if (/is encrypted/i.test((e as Error).message)) throw new ToolError(`${f.name} is password-protected or restricted. Run it through Unlock PDF first, then try again.`);
+    throw new ToolError(damaged);
   }
+  if (!pages && !o.allowEmpty) throw new ToolError(`${f.name} has no pages, so there is nothing to work on.`);
+  return doc;
 }
 const files = (i: ToolInput, min = 1, max = 1): FileInput[] => {
   const f = i.files ?? [];
@@ -36,7 +45,7 @@ const files = (i: ToolInput, min = 1, max = 1): FileInput[] => {
 };
 const outName = (n: string, suffix: string) => n.replace(/\.pdf$/i, "") + suffix + ".pdf";
 const PDF = { mime: ["application/pdf"] };
-const save = (d: PDFDocument) => d.save();
+const save = (d: PDFDocument) => { dropUnreachable(d); return d.save(); };
 
 export const pdfMerge = defineTool({
   id: "pdf-merge", name: "Merge PDF", category: "pdf",
@@ -48,7 +57,7 @@ export const pdfMerge = defineTool({
     let pages = 0;
     for (const [i, f] of fs.entries()) {
       throwIfAborted(ctx);
-      const src = await load(f);
+      const src = await loadDoc(f);
       for (const p of await out.copyPages(src, src.getPageIndices())) { out.addPage(p); pages++; }
       ctx.onProgress((i + 1) / fs.length, `Added ${f.name}`);
     }
@@ -63,7 +72,7 @@ export const pdfSplit = defineTool({
   accepts: { ...PDF, min: 1, max: 1 }, processing: "local",
   options: [{ kind: "number", key: "every", label: "Pages per file", default: 1, min: 1 }],
   async run(input, o, ctx) {
-    const f = files(input)[0]!, src = await load(f), n = src.getPageCount();
+    const f = files(input)[0]!, src = await loadDoc(f), n = src.getPageCount();
     const every = Math.max(1, Math.floor(optN(o, "every")));
     const outFiles = [];
     for (let s = 0; s < n; s += every) {
@@ -84,7 +93,7 @@ export const pdfExtract = defineTool({
   accepts: { ...PDF, min: 1, max: 1 }, processing: "local",
   options: [{ kind: "text", key: "pages", label: "Pages", default: "1", placeholder: "1-3, 5, 8-" }],
   async run(input, o) {
-    const f = files(input)[0]!, src = await load(f);
+    const f = files(input)[0]!, src = await loadDoc(f);
     const idx = parseRanges(optS(o, "pages"), src.getPageCount());
     const d = await PDFDocument.create();
     for (const p of await d.copyPages(src, idx)) d.addPage(p);
@@ -102,7 +111,7 @@ export const pdfRotate = defineTool({
     { kind: "text", key: "pages", label: "Pages (blank = all)", default: "", placeholder: "1-3, 5" },
   ],
   async run(input, o) {
-    const f = files(input)[0]!, d = await load(f), n = d.getPageCount();
+    const f = files(input)[0]!, d = await loadDoc(f), n = d.getPageCount();
     const idx = optS(o, "pages").trim() ? parseRanges(optS(o, "pages"), n) : d.getPageIndices();
     for (const i of new Set(idx)) { const p = d.getPage(i); p.setRotation(degrees((p.getRotation().angle + Number(optS(o, "angle"))) % 360)); }
     return { files: [{ name: outName(f.name, "-rotated"), mime: "application/pdf", bytes: await save(d) }], meta: { "pages rotated": new Set(idx).size } };
@@ -113,9 +122,9 @@ export const pdfReorder = defineTool({
   id: "pdf-reorder-pages", name: "Reorder PDF Pages", category: "pdf",
   description: "Set a new page order, e.g. 3,1,2 or reverse with 5-1. Pages you leave out are dropped.", keywords: ["reorder", "rearrange", "sort", "reverse", "move pages", "organize"],
   accepts: { ...PDF, min: 1, max: 1 }, processing: "local",
-  options: [{ kind: "text", key: "order", label: "New order", default: "", placeholder: "3, 1, 2   or   end-1 as 5-1" }],
+  options: [{ kind: "text", key: "order", label: "New page order", default: "", placeholder: "3, 1, 2   (5-1 reverses five pages)" }],
   async run(input, o) {
-    const f = files(input)[0]!, src = await load(f);
+    const f = files(input)[0]!, src = await loadDoc(f);
     const idx = parseRanges(optS(o, "order"), src.getPageCount());
     const d = await PDFDocument.create();
     for (const p of await d.copyPages(src, idx)) d.addPage(p);
@@ -129,16 +138,18 @@ export const pdfMetadata = defineTool({
   accepts: { ...PDF, min: 1, max: 1 }, processing: "local",
   options: [{ kind: "boolean", key: "strip", label: "Remove metadata and download a clean copy", default: false }],
   async run(input, o) {
-    const f = files(input)[0]!, d = await load(f);
-    const first = d.getPage(0).getSize();
+    const f = files(input)[0]!, d = await loadDoc(f);
+    const first = d.getPage(0), box = first.getMediaBox(), turned = Math.abs(first.getRotation().angle % 180) === 90;
+    // a malformed entry (a badly written date, say) must not stop the rest from being shown
+    const read = (get: () => string | undefined) => { try { return get() || "—"; } catch { return "(unreadable)"; } };
     const info: Record<string, string | number> = {
-      pages: d.getPageCount(), "page size (pt)": `${Math.round(first.width)} × ${Math.round(first.height)}`, size: formatBytes(f.size),
-      title: d.getTitle() ?? "—", author: d.getAuthor() ?? "—", subject: d.getSubject() ?? "—", creator: d.getCreator() ?? "—", producer: d.getProducer() ?? "—",
-      created: d.getCreationDate()?.toISOString() ?? "—", modified: d.getModificationDate()?.toISOString() ?? "—",
+      pages: d.getPageCount(), "page size (pt)": `${Math.round(turned ? box.height : box.width)} × ${Math.round(turned ? box.width : box.height)}`, size: formatBytes(f.size),
+      title: read(() => d.getTitle()), author: read(() => d.getAuthor()), subject: read(() => d.getSubject()), creator: read(() => d.getCreator()), producer: read(() => d.getProducer()),
+      created: read(() => d.getCreationDate()?.toISOString()), modified: read(() => d.getModificationDate()?.toISOString()),
     };
     const text = Object.entries(info).map(([k, v]) => `${k.padEnd(15)}${v}`).join("\n");
     if (!o.strip) return { text, meta: { pages: d.getPageCount() } };
-    d.setTitle(""); d.setAuthor(""); d.setSubject(""); d.setKeywords([]); d.setCreator(""); d.setProducer("");
+    stripMetadata(d);
     return { text: text + "\n\nA clean copy is ready to download.", files: [{ name: outName(f.name, "-clean"), mime: "application/pdf", bytes: await save(d) }] };
   },
 });
@@ -181,7 +192,7 @@ export const pdfToImages = defineTool({
     const f = files(input)[0]!;
     if (f.size > MAX_PDF_BYTES) throw new ToolError(`${f.name} is larger than 200 MB.`);
     const doc = await openPdf(f.bytes, f.name, true);
-    const idx = optS(o, "pages").trim() ? parseRanges(optS(o, "pages"), doc.numPages) : Array.from({ length: doc.numPages }, (_, i) => i);
+    const idx = optS(o, "pages").trim() ? [...new Set(parseRanges(optS(o, "pages"), doc.numPages))] : Array.from({ length: doc.numPages }, (_, i) => i);
     if (idx.length > 200) throw new ToolError("That is more than 200 pages. Pick a range.");
     const mime = optS(o, "format") === "image/jpeg" ? "image/jpeg" : "image/png", base = f.name.replace(/\.pdf$/i, "");
     const out = [];

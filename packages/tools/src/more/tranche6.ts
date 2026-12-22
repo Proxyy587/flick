@@ -13,8 +13,8 @@ const T = (key: string, label: string, def = "", placeholder?: string): OptionFi
 const TA = (key: string, label: string, def = "", placeholder?: string): OptionField => ({ kind: "textarea", key, label, default: def, placeholder });
 const BOOL = (key: string, label: string, def: boolean): OptionField => ({ kind: "boolean", key, label, default: def });
 const guard = async <R,>(fn: () => Promise<R> | R): Promise<R> => { try { return await fn(); } catch (e) { if (e instanceof ToolError || (e as Error).name === "AbortError") throw e; throw new ToolError((e as Error).message); } };
-const today = () => new Date().toISOString().slice(0, 10);
-const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
+const today = () => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`; };
+const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(`${s}T00:00:00Z`).toISOString().startsWith(s); // rejects 31 February
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const TEXTISH = { text: true, mime: ["text/plain", "image/svg+xml"], min: 0, max: 1 };
 const need = (v: string, what: string) => { if (!v.trim()) throw new ToolError(`Add ${what}.`); };
@@ -145,13 +145,13 @@ export const offerLetter = defineTool({
   description: "A clean one-page offer letter PDF with role, joining date, pay in words, probation and notice, and an acceptance box.",
   keywords: ["offer letter", "job offer letter", "appointment letter", "offer letter format", "employment offer", "hr letter template"],
   accepts: {}, processing: "local", needsBrowser: true,
-  options: [T("candidate", "Candidate's name", "", "Asha Verma"), T("position", "Position", "", "Senior Designer"), T("startDate", "Joining date (year-month-day)", "", "2027-01-04"), N("ctc", "Annual pay (CTC)", 1200000, 1, 1e10, 10000), T("company", "Company name", "", "Acme Pvt Ltd"), TA("address", "Company address", ""),
-    T("department", "Team or department", ""), T("reportsTo", "Reports to", ""), T("location", "Place of work", ""), N("probation", "Probation (months, 0 for none)", 3, 0, 24, 1), N("notice", "Notice period (days)", 60, 0, 365, 1), N("valid", "Offer valid for (days)", 7, 1, 90, 1), T("date", "Letter date", today()), T("signer", "Signed by", ""), T("signerTitle", "Their title", "HR Manager"), SEL("currency", "Currency", "INR", [["INR", "₹ INR"], ["USD", "$ USD"], ["EUR", "€ EUR"], ["GBP", "£ GBP"]])],
+  options: [T("candidate", "Candidate's name", "", "Asha Verma"), T("position", "Position", "", "Senior Designer"), T("startDate", "Joining date (year-month-day)", "", "2027-01-04"), N("ctc", "Annual pay (CTC)", 1200000, 1, 1e10, 10000), T("company", "Company name", "", "Acme Pvt Ltd"), T("signer", "Signed by", ""), TA("address", "Company address", ""),
+    T("signerTitle", "Their title", "HR Manager"), T("department", "Team or department", ""), T("reportsTo", "Reports to", ""), T("location", "Place of work", ""), N("probation", "Probation (months, 0 for none)", 3, 0, 24, 1), N("notice", "Notice period (days)", 60, 0, 365, 1), N("valid", "Offer valid for (days)", 7, 1, 90, 1), T("date", "Letter date (blank = today)", ""), SEL("currency", "Currency", "INR", [["INR", "₹ INR"], ["USD", "$ USD"], ["EUR", "€ EUR"], ["GBP", "£ GBP"]])],
   example: { options: { candidate: "Asha Verma", position: "Senior Designer", startDate: "2027-01-04", ctc: 1200000, company: "Acme Pvt Ltd", address: "5 Business Park, Mumbai 400051", signer: "R. Kumar", signerTitle: "HR Manager", date: "2026-12-21", currency: "INR", probation: 3, notice: 60, valid: 7 } },
   async run(_i, o): Promise<ToolOutput> {
     return guard(async () => {
       for (const [k, w] of [["candidate", "the candidate's name"], ["position", "the position"], ["company", "the company name"], ["signer", "who signs the letter"]] as const) need(optS(o, k), w);
-      const start = dateOpt(o, "startDate", "The joining date"), date = dateOpt(o, "date", "The letter date");
+      const start = dateOpt(o, "startDate", "The joining date"), date = dateOpt(o, "date", "The letter date", true) || today();
       if (!(optN(o, "ctc") > 0)) throw new ToolError("Annual pay must be above zero.");
       const b = offerBody({ company: optS(o, "company").trim(), address: optS(o, "address"), candidate: optS(o, "candidate").trim(), position: optS(o, "position").trim(), department: optS(o, "department").trim(), startDate: start, ctc: optN(o, "ctc"), probationMonths: optN(o, "probation"), noticeDays: optN(o, "notice"), reportsTo: optS(o, "reportsTo").trim(), location: optS(o, "location").trim(), date, signer: optS(o, "signer"), signerTitle: optS(o, "signerTitle"), currency: optS(o, "currency") || "INR", validDays: optN(o, "valid") });
       const fonts = await getFonts(), pages = layoutLetter({ company: optS(o, "company"), address: optS(o, "address"), date, to: optS(o, "candidate"), subject: b.subject, paras: b.paras, signer: optS(o, "signer"), signerTitle: optS(o, "signerTitle"), accept: true }, fonts.measure);
@@ -165,15 +165,15 @@ export const experienceLetter = defineTool({
   description: "An experience certificate PDF with the exact length of service worked out from the dates.",
   keywords: ["experience letter", "experience certificate", "service certificate", "relieving letter", "employment certificate", "work experience letter"],
   accepts: {}, processing: "local", needsBrowser: true,
-  options: [T("employee", "Employee's name", "", "Asha Verma"), T("designation", "Designation", "", "Senior Designer"), T("from", "Joined on (year-month-day)", "", "2022-03-01"), T("to", "Last working day (year-month-day)", "", "2026-11-30"), T("company", "Company name", "", "Acme Pvt Ltd"), TA("address", "Company address", ""), T("department", "Department", ""), SEL("pronoun", "Refer to the employee as", "they", [["they", "They"], ["he", "He"], ["she", "She"]]), TA("conduct", "Your own line about work and conduct (blank = standard line)", ""), T("date", "Letter date", today()), T("signer", "Signed by", ""), T("signerTitle", "Their title", "HR Manager")],
+  options: [T("employee", "Employee's name", "", "Asha Verma"), T("designation", "Designation", "", "Senior Designer"), T("from", "Joined on (year-month-day)", "", "2022-03-01"), T("to", "Last working day (year-month-day)", "", "2026-11-30"), T("company", "Company name", "", "Acme Pvt Ltd"), T("signer", "Signed by", ""), TA("address", "Company address", ""), T("department", "Department", ""), SEL("pronoun", "Refer to the employee as", "they", [["they", "They"], ["he", "He"], ["she", "She"]]), TA("conduct", "Your own line about work and conduct (blank = standard line)", ""), T("date", "Letter date (blank = today)", ""), T("signerTitle", "Their title", "HR Manager")],
   example: { options: { employee: "Asha Verma", designation: "Senior Designer", from: "2022-03-01", to: "2026-11-30", company: "Acme Pvt Ltd", address: "5 Business Park, Mumbai 400051", pronoun: "she", date: "2026-12-21", signer: "R. Kumar", signerTitle: "HR Manager", conduct: "" } },
   async run(_i, o): Promise<ToolOutput> {
     return guard(async () => {
       for (const [k, w] of [["employee", "the employee's name"], ["designation", "the designation"], ["company", "the company name"], ["signer", "who signs the letter"]] as const) need(optS(o, k), w);
-      const from = dateOpt(o, "from", "The joining date"), to = dateOpt(o, "to", "The last working day"), date = dateOpt(o, "date", "The letter date");
+      const from = dateOpt(o, "from", "The joining date"), to = dateOpt(o, "to", "The last working day"), date = dateOpt(o, "date", "The letter date", true) || today();
       const b = experienceBody({ company: optS(o, "company").trim(), address: optS(o, "address"), employee: optS(o, "employee").trim(), designation: optS(o, "designation").trim(), department: optS(o, "department").trim(), from, to, conduct: optS(o, "conduct"), signer: optS(o, "signer"), signerTitle: optS(o, "signerTitle"), date, pronoun: optS(o, "pronoun") as "they" });
       const fonts = await getFonts(), pages = layoutLetter({ company: optS(o, "company"), address: optS(o, "address"), date, to: "", subject: b.subject, paras: b.paras, signer: optS(o, "signer"), signerTitle: optS(o, "signerTitle"), accept: false }, fonts.measure), r = await pdf(pages, b.subject);
-      return { text: [b.paras[1]!, "", "Print it on your letterhead and have it signed. It is a template: check it with your HR or legal team if the wording matters.", ...missingNote(r.missing)].join("\n"), files: [{ name: `experience-letter-${slug(optS(o, "employee"))}.pdf`, mime: "application/pdf", bytes: r.bytes }], meta: { pages: pages.length } };
+      return { text: [b.paras[1]!, "", "Print it on your letterhead and have it signed. It is a template: check it with your HR or legal team if the wording matters.", ...missingNote(r.missing)].join("\n"), files: [{ name: `experience-letter-${slug(optS(o, "employee")) || "employee"}.pdf`, mime: "application/pdf", bytes: r.bytes }], meta: { pages: pages.length } };
     });
   },
 });
@@ -189,7 +189,7 @@ export const businessCard = defineTool({
   async run(_i, o): Promise<ToolOutput> {
     return guard(async () => {
       const fonts = await getFonts(), sheet = optS(o, "layout") !== "single", pages = layoutCards({ name: optS(o, "name"), title: optS(o, "title"), company: optS(o, "company"), phone: optS(o, "phone"), email: optS(o, "email"), website: optS(o, "website"), address: optS(o, "address"), accent: optS(o, "accent") || "#2f54ff", qr: optB(o, "qr"), sheet }, fonts.measure), r = await pdf(pages, `Business card ${optS(o, "name")}`);
-      return { text: [sheet ? "Ten cards on one A4 page, 89 × 51 mm each. Print at 100% (Actual size), on thick paper, and cut along the crop marks." : "One 89 × 51 mm card. Send it to a print shop, who will add the bleed they need.", ...(optB(o, "qr") ? ["The QR code holds your name, company, phone, email and website. Test it with a phone before you print."] : []), ...missingNote(r.missing)].join("\n"), files: [{ name: `business-card-${slug(optS(o, "name"))}.pdf`, mime: "application/pdf", bytes: r.bytes }], meta: { layout: sheet ? "10-up sheet" : "single card" } };
+      return { text: [sheet ? "Ten cards on one A4 page, 89 × 51 mm each. Print at 100% (Actual size), on thick paper, and cut along the crop marks." : "One 89 × 51 mm card. Send it to a print shop, who will add the bleed they need.", ...(optB(o, "qr") ? ["The QR code holds your name, company, phone, email and website. Test it with a phone before you print."] : []), ...missingNote(r.missing)].join("\n"), files: [{ name: `business-card-${slug(optS(o, "name")) || "card"}.pdf`, mime: "application/pdf", bytes: r.bytes }], meta: { layout: sheet ? "10-up sheet" : "single card" } };
     });
   },
 });

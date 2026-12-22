@@ -38,20 +38,25 @@ export function parseDocText(text: string): Parsed {
 }
 
 export function parseNum(s: string): number | null {
-  const t = s.replace(/[^0-9.\-]/g, "");
+  // "12,50" and "1.234,56" use a decimal comma; reading the comma as a thousands mark would be 100 times too big.
+  const decimalComma = /\d,\d{1,2}(?!\d)/.test(s) && !/,\d*\./.test(s);
+  const t = (decimalComma ? s.replace(/\./g, "").replace(",", ".") : s).replace(/[^0-9.\-]/g, "");
   if (!t || t === "-" || t === ".") return null;
   const n = Number(t);
   return Number.isFinite(n) ? n : null;
 }
-export const toCents = (n: number) => Math.round(n * 100);
+const roundHalfUp = (n: number) => Math.sign(n) * Math.round(Number(Math.abs(n).toPrecision(14)));
+export const toCents = (n: number) => roundHalfUp(n * 100);
 
 export function parseItems(rows: string[][], mode: RowMode): DocItem[] {
   const items: DocItem[] = [];
   rows.forEach((cols, idx) => {
+    // A header row has words in every number column. A first item with one typo must not vanish silently.
+    const isHeader = idx === 0 && cols.length > 1 && cols.slice(1).every((c) => parseNum(c) === null);
     const num = (s: string | undefined, what: string) => {
       const n = s === undefined ? null : parseNum(s);
       if (n === null) {
-        if (idx === 0) return undefined; // header row
+        if (isHeader) return undefined;
         throw new ToolError(`Item ${idx + 1}: "${s ?? ""}" is not a number for ${what}.`);
       }
       return n;
@@ -70,7 +75,7 @@ export function parseItems(rows: string[][], mode: RowMode): DocItem[] {
       const p = num(cols[2], "amount"); if (p === undefined) return; price = p;
     }
     if (!desc) throw new ToolError(`Item ${idx + 1} has no description.`);
-    items.push({ desc, qty, priceCents: toCents(price), lineCents: Math.round(qty * toCents(price)), extra });
+    items.push({ desc, qty, priceCents: toCents(price), lineCents: roundHalfUp(qty * toCents(price)), extra });
   });
   return items;
 }
@@ -83,6 +88,7 @@ export function computeTotals(items: DocItem[], discountSpec: string, taxRate: n
   if (d) {
     const n = parseNum(d);
     if (n === null || n < 0) throw new ToolError(`Discount "${d}" is not a number. Use 10% or 5.00.`);
+    if (d.includes("%") && n > 100) throw new ToolError("A discount cannot be more than 100%.");
     discount = d.includes("%") ? Math.round((subtotal * n) / 100) : Math.min(subtotal, toCents(n));
   }
   if (!(taxRate >= 0)) throw new ToolError("Tax rate cannot be negative.");
@@ -133,7 +139,9 @@ export async function buildDocument(spec: DocSpec, text: string, o: { currency: 
   const items = parseItems(rows, spec.mode);
   if (!items.length) throw new ToolError('Add at least one item line like "Design work | 2 | 150.00".');
   const sym = o.currency;
-  const totals = computeTotals(items, fields.discount ?? o.discount, spec.totals === "full" ? (fields.tax !== undefined ? parseNum(fields.tax) ?? 0 : o.taxRate) : 0);
+  const typedTax = fields.tax ? parseNum(fields.tax) : null;
+  if (spec.totals === "full" && fields.tax && typedTax === null) throw new ToolError(`Tax "${fields.tax}" is not a number. Write the rate, like tax: 18.`);
+  const totals = computeTotals(items, fields.discount ?? o.discount, spec.totals === "full" ? (typedTax ?? o.taxRate) : 0);
   if (spec.totals !== "full") { totals.discount = 0; totals.tax = 0; totals.total = totals.subtotal; }
 
   const pdf = await PDFDocument.create();
@@ -157,7 +165,7 @@ export async function buildDocument(spec: DocSpec, text: string, o: { currency: 
   const date = fields.date || today;
   meta.push(["Date", date]);
   for (const [label, key] of spec.meta) {
-    if (key === "validuntil" && !fields[key] && spec.validDays) meta.push([label, addDays(date, o.validDays)]);
+    if (key === "validuntil" && !fields[key] && spec.validDays) meta.push([label, addDays(date, Number.isFinite(o.validDays) && o.validDays > 0 ? Math.min(3650, Math.round(o.validDays)) : spec.validDays)]);
     else if (fields[key]) meta.push([label, fields[key]]);
   }
   let my = y - 12;
@@ -237,6 +245,8 @@ export async function buildDocument(spec: DocSpec, text: string, o: { currency: 
 
 const slugOf = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
+const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+
 export function docTool(spec: DocSpec) {
   const hasTax = spec.totals === "full";
   return defineTool({
@@ -255,7 +265,7 @@ export function docTool(spec: DocSpec) {
       const text = getText(input).trim() ? getText(input) : optS(o, "details");
       const built = await buildDocument(spec, text, {
         currency: optS(o, "currency"), taxRate: hasTax ? optN(o, "taxRate") : 0, discount: hasTax ? optS(o, "discount") : "", validDays: spec.validDays ? optN(o, "validDays") : 30,
-      }, new Date().toISOString().slice(0, 10));
+      }, localToday());
       const num = parseDocText(text).fields.number;
       return {
         files: [{ name: `${slugOf(spec.title)}${num ? "-" + slugOf(num) : ""}.pdf`, mime: "application/pdf", bytes: built.bytes }],

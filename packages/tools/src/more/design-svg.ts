@@ -51,10 +51,28 @@ const ANIM = new Set(["animate", "set", "animatetransform", "animatemotion"]);
 
 function cleanCss(css: string, removed: string[]): string {
   let out = css.replace(/@import[^;]*;?/gi, () => { removed.push("CSS @import"); return ""; });
-  out = out.replace(/url\(\s*(['"]?)(?!#|data:image\/(?:png|jpe?g|gif|webp);base64,)[^)]*\)/gi, () => { removed.push("external CSS url()"); return "none"; });
+  // Local references stay, however they are quoted: url(#a), url("#a"), url(&quot;#a&quot;).
+  out = out.replace(/url\((?!\s*(?:['"]|&quot;|&apos;|&#3[49];)?\s*(?:#|data:image\/(?:png|jpe?g|gif|webp);base64,))[^)]*\)/gi, () => { removed.push("external CSS url()"); return "none"; });
   out = out.replace(/expression\s*\(|javascript:|-moz-binding|behavior\s*:/gi, () => { removed.push("script-like CSS"); return "blocked"; });
   return out;
 }
+
+/** What an XML parser and then a CSS parser would actually read, so escaped "url(" or "@import" is still seen. */
+function decodeCss(v: string): string {
+  const cp = (n: number) => String.fromCodePoint(Math.min(n || 0xfffd, 0x10ffff));
+  return v
+    .replace(/&#x([0-9a-f]+);/gi, (_, h: string) => cp(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d: string) => cp(Number(d)))
+    .replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&colon;/gi, ":").replace(/&lpar;/gi, "(")
+    .replace(/\\([0-9a-f]{1,6})\s?/gi, (_, h: string) => cp(parseInt(h, 16))).replace(/\\(.)/g, "$1");
+}
+function safeCss(css: string, removed: string[]): string {
+  const out = cleanCss(css, removed), probe: string[] = [];
+  cleanCss(decodeCss(out), probe);
+  if (!probe.length) return out;
+  removed.push("disguised CSS");
+  return "";
+}
+const localName = (n: string) => n.toLowerCase().slice(n.lastIndexOf(":") + 1);
 
 export interface SanitizeResult { svg: string; removed: string[]; ok: boolean }
 
@@ -74,8 +92,8 @@ export function sanitizeSvg(src: string): SanitizeResult {
     if (k.t === "pi") { removed.push("processing instruction"); continue; }
     if (k.t === "doctype") { removed.push("DOCTYPE/entity declaration"); continue; }
     if (k.t === "open" || k.t === "self") {
-      const ln = k.name.toLowerCase().replace(/^svg:/, "");
-      const badAnim = ANIM.has(ln) && k.attrs.some(([n, v]) => n.toLowerCase() === "attributename" && /^(xlink:)?href$|^on/i.test(v.trim()));
+      const ln = localName(k.name);
+      const badAnim = ANIM.has(ln) && k.attrs.some(([n, v]) => n.toLowerCase() === "attributename" && /(^|:)href$|^on/.test(normalizeForCheck(v)));
       if (DANGEROUS.has(ln) || badAnim) {
         removed.push(`<${k.name}> element`);
         if (k.t === "open") { skip = k.name.toLowerCase(); depth = 1; }
@@ -85,18 +103,23 @@ export function sanitizeSvg(src: string): SanitizeResult {
       for (const [n, v] of k.attrs) {
         const ln2 = n.toLowerCase(), nv = normalizeForCheck(v);
         if (ln2.startsWith("on")) { removed.push(`${n} handler`); continue; }
-        if (ln2 === "href" || ln2 === "xlink:href") {
+        if (ln2 === "xml:base") { removed.push("xml:base"); continue; }
+        if (localName(n) === "href") {
           if (!(v.trim().startsWith("#") || SAFE_DATA.test(nv))) { removed.push(`external ${n}`); continue; }
         } else if (/javascript:|vbscript:|data:text\/html/.test(nv)) { removed.push(`script URL in ${n}`); continue; }
-        if (ln2 === "style") attrs.push([n, cleanCss(v, removed)]);
-        else attrs.push([n, v]);
+        if (ln2 === "style") attrs.push([n, safeCss(v, removed)]);
+        else {
+          const external: string[] = [];
+          if (/url\(/i.test(decodeCss(v))) cleanCss(decodeCss(v), external);
+          if (external.length) removed.push(`external url() in ${n}`); else attrs.push([n, v]);
+        }
       }
       if (ln === "style" && k.t === "open") inStyle++;
       out.push({ ...k, attrs });
       continue;
     }
-    if (k.t === "close") { if (k.name.toLowerCase() === "style") inStyle = Math.max(0, inStyle - 1); out.push(k); continue; }
-    if ((k.t === "text" || k.t === "cdata") && inStyle) { out.push({ t: k.t, raw: cleanCss(k.raw, removed) }); continue; }
+    if (k.t === "close") { if (localName(k.name) === "style") inStyle = Math.max(0, inStyle - 1); out.push(k); continue; }
+    if ((k.t === "text" || k.t === "cdata") && inStyle) { out.push({ t: k.t, raw: safeCss(k.raw, removed) }); continue; }
     out.push(k);
   }
   const uniq = [...new Set(removed)];
@@ -115,7 +138,7 @@ export function inspectSvg(src: string): SvgFacts {
   for (const k of toks) {
     if (k.t !== "open" && k.t !== "self") continue;
     const n = k.name.replace(/^svg:/, "");
-    counts[n] = (counts[n] ?? 0) + 1; total++;
+    counts[n] = (Object.hasOwn(counts, n) ? counts[n]! : 0) + 1; total++;
     if (!root && n.toLowerCase() === "svg") root = k.attrs;
     for (const [an, av] of k.attrs) {
       if (an === "id") ids++;
@@ -134,14 +157,33 @@ export function inspectSvg(src: string): SvgFacts {
   };
 }
 
+/**
+ * Round the numbers in path data or a points list and drop needless spaces. Reads it token by token because arc flags are
+ * written glued to the next number ("0 011 1" is flag 0, flag 1, x 1) and rounded numbers must not merge ("10.004.5").
+ */
 export function roundPathNumbers(s: string, p: number): string {
-  return s
-    .replace(/-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/gi, (m) => {
-      let t = String(Number(Number(m).toFixed(p)));
-      if (t.startsWith("0.")) t = t.slice(1); else if (t.startsWith("-0.")) t = "-" + t.slice(2);
-      return t;
-    })
-    .replace(/\s+/g, " ").replace(/\s*([A-Za-z])\s*/g, "$1").replace(/(\d)\s+-/g, "$1-").trim();
+  const num = /[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/iy;
+  let out = "", prev = "", comma = false, cmd = "", args = 0;
+  for (let i = 0; i < s.length;) {
+    const c = s[i]!;
+    if (c === "," || /\s/.test(c)) { comma ||= c === ","; i++; continue; }
+    let t: string | undefined;
+    if ((cmd === "a" || cmd === "A") && (args % 7 === 3 || args % 7 === 4) && (c === "0" || c === "1")) { t = c; i++; }
+    else {
+      num.lastIndex = i;
+      const m = num.exec(s)?.[0];
+      if (m) {
+        i += m.length;
+        t = String(Number(Number(m).toFixed(p)));
+        if (t.startsWith("0.")) t = t.slice(1); else if (t.startsWith("-0.")) t = "-" + t.slice(2);
+      }
+    }
+    if (t === undefined) { out += c; cmd = c; args = 0; prev = ""; comma = false; i++; continue; }
+    const glued = t.startsWith("-") || (t.startsWith(".") && prev.includes(".") && !/e/i.test(prev));
+    out += (prev ? (comma ? "," : glued ? "" : " ") : "") + t;
+    prev = t; comma = false; args++;
+  }
+  return out;
 }
 
 const EDITOR_NS = /^xmlns:(inkscape|sodipodi|dc|cc|rdf|ai|i|x|xlink-unused|sketch|serif|illustrator|adobe)$/i;
@@ -151,8 +193,8 @@ export function optimizeSvg(src: string, opts: { precision: number; keepTitle: b
   const used = new Set<string>();
   const scan = (v: string) => { for (const m of v.matchAll(/url\(\s*['"]?#([^)'"\s]+)/g)) used.add(m[1]!); };
   for (const k of toks) {
-    if (k.t === "open" || k.t === "self") for (const [n, v] of k.attrs) { if ((n === "href" || n === "xlink:href") && v.startsWith("#")) used.add(v.slice(1)); else scan(v); if (/^(begin|end)$/.test(n)) for (const m of v.matchAll(/([\w-]+)\./g)) used.add(m[1]!); }
-    else if (k.t === "text" || k.t === "cdata") scan(k.raw);
+    if (k.t === "open" || k.t === "self") for (const [n, v] of k.attrs) { if ((n === "href" || n === "xlink:href") && v.startsWith("#")) used.add(v.slice(1)); else scan(v); if (/^aria-(labelledby|describedby)$/.test(n)) for (const id of v.split(/\s+/)) used.add(id); if (/^(begin|end)$/.test(n)) for (const m of v.matchAll(/([\w-]+)\./g)) used.add(m[1]!); }
+    else if (k.t === "text" || k.t === "cdata") { scan(k.raw); for (const m of k.raw.matchAll(/#([A-Za-z_][\w-]*)/g)) used.add(m[1]!); } // ids styled from CSS
   }
   const out: Tok[] = [];
   const stack: string[] = [];
@@ -166,7 +208,7 @@ export function optimizeSvg(src: string, opts: { precision: number; keepTitle: b
     }
     if (k.t === "comment" || k.t === "pi" || k.t === "doctype") continue;
     if (k.t === "open" || k.t === "self") {
-      const drop = /^(metadata|sodipodi:namedview|inkscape:[\w-]+|rdf:rdf)$/i.test(k.name) || (!opts.keepTitle && /^(title|desc)$/i.test(k.name));
+      const drop = /^(metadata|sodipodi:[\w-]+|inkscape:[\w-]+|rdf:rdf)$/i.test(k.name) || (!opts.keepTitle && /^(title|desc)$/i.test(k.name));
       if (drop) { if (k.t === "open") { skip = k.name; depth = 1; } continue; }
       const attrs: [string, string][] = [];
       for (const [n, v0] of k.attrs) {

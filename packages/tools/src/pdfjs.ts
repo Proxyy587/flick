@@ -43,7 +43,7 @@ export async function openPdf(bytes: Uint8Array, name: string, canvas = false) {
     return await pdfjs.getDocument({ data: bytes.slice(), useSystemFonts: false, ...fonts, ...(canvas ? { CanvasFactory: OffscreenCanvasFactory as never, FilterFactory: NoopFilterFactory as never } : {}) }).promise;
   } catch (e) {
     const m = (e as Error).name;
-    if (m === "PasswordException") throw new ToolError(`${name} is password-protected. Remove the password first.`);
-    throw new ToolError(`${name} could not be read as a PDF. It may be damaged.`);
+    if (m === "PasswordException") throw new ToolError(`${name} is password-protected. Run it through Unlock PDF first, then try again.`);
+    throw new ToolError(`${name} could not be read as a PDF. It may be damaged or not a PDF at all; Repair PDF can often recover a damaged one.`);
   }
 }

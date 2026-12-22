@@ -1,12 +1,12 @@
 import { ToolError, throwIfAborted, type FileInput, type OptionField, type Options, type OutputFile, type ToolDefinition } from "@flick/core";
 import { zipOutputs } from "../files";
 import { BACKDROPS } from "../image";
-import { calcResize, centerCropRect, extractPalette } from "../image-math";
+import { calcResize, centerCropRect, extractPalette, readImageFacts } from "../image-math";
 import { defineTool, formatBytes, optB, optN, optS } from "../util";
 import { EXT, FORMAT_OPTION, IMG, decode, draw, eachImage, need, outMime, pixelsOf, result, save, sizeNote, stem } from "./images-a-canvas";
 import { describeDimensions, readDimensions, stripMetadata } from "./images-a-meta";
 import {
-  CB_TYPES, EFFECTS, LOOKS, adjust, applyLook, blurRegion, boxBlur, colorize, combineLayout, diffPixels, duotone, edges, emboss, fitContain, gamma, gridCells, grain,
+  CB_TYPES, EFFECTS, LOOKS, MAX_SIDE, adjust, applyLook, blurRegion, boxBlur, colorize, combineLayout, diffPixels, duotone, edges, emboss, fitContain, gamma, gridCells, grain,
   halftone, hexesFromText, hueShift, invert, mixWith, parseColor, parseRegions, pixelate, posterize, redact, rgbHex, sepia, sharpen, simulateColorBlind, simulateHex,
   sketch, solarize, splitGrid, studioLayout, threshold, vignette, watermarkSpots, grayscale, type CbType, type Look, type Rgba,
 } from "./images-a-pixels";
@@ -47,10 +47,14 @@ function pixelTool(s: PixelSpec): ToolDefinition {
 const fmtOpt = (def: string): OptionField => ({ ...(FORMAT_OPTION as Extract<OptionField, { kind: "select" }>), default: def });
 const numOpt = (key: string, label: string, def: number, min: number, max: number, step?: number): OptionField => ({ kind: "number", key, label, default: def, min, max, step });
 
-/** WebP where the browser can write it, otherwise JPEG on white. */
+/** WebP where the browser can write it, otherwise PNG when something is transparent, else JPEG. */
 async function webpOrJpeg(bmp: ImageBitmap, w: number, h: number, q: number): Promise<{ mime: string; bytes: Uint8Array }> {
   try { return { mime: "image/webp", bytes: await save(draw(bmp, w, h), "image/webp", q) }; }
-  catch { return { mime: "image/jpeg", bytes: await save(draw(bmp, w, h, "#ffffff"), "image/jpeg", q) }; }
+  catch {
+    const c = draw(bmp, w, h), px = c.getContext("2d")!.getImageData(0, 0, w, h).data;
+    for (let i = 3; i < px.length; i += 4) if (px[i]! < 250) return { mime: "image/png", bytes: await save(c, "image/png") };
+    return { mime: "image/jpeg", bytes: await save(draw(bmp, w, h, "#ffffff"), "image/jpeg", q) };
+  }
 }
 
 // ---- photo editor ----------------------------------------------------------
@@ -139,13 +143,13 @@ export const removeImageMetadata = defineTool({
     for (const [i, f] of fs.entries()) {
       throwIfAborted(ctx);
       try {
-        const facts = f.bytes[0] === 0xff ? (await import("../image-math")).readImageFacts(f.bytes) : undefined, s = stripMetadata(f.bytes);
+        const facts = readImageFacts(f.bytes), s = stripMetadata(f.bytes);
         const dot = f.name.lastIndexOf("."), ext = dot > 0 ? f.name.slice(dot) : `.${s.format === "JPEG" ? "jpg" : s.format.toLowerCase()}`;
         files.push({ name: `${stem(safe(f.name))}-clean${ext}`, mime: f.type || "application/octet-stream", bytes: s.bytes });
         const what = [...new Set(s.removed)];
         if (what.length) removedAny++;
-        lines.push(`${f.name}: ${what.length ? `removed ${what.join(", ")} (${formatBytes(f.bytes.length - s.bytes.length)} smaller)` : "nothing to remove, already clean"}${facts?.hasGps ? ". It had a GPS location." : ""}`);
-        if (facts?.orientation && facts.orientation > 1) lines.push(`  Note: this photo is stored rotated and uses an orientation tag, so it may show sideways in some apps now. Rotate it first if that matters.`);
+        lines.push(`${f.name}: ${what.length ? `removed ${what.join(", ")} (${formatBytes(f.bytes.length - s.bytes.length)} smaller)` : "nothing to remove, already clean"}${facts.hasGps ? ". It had a GPS location." : ""}`);
+        if (facts.orientation && facts.orientation > 1) lines.push(`  Note: this photo is stored rotated and uses an orientation tag, so it may show sideways in some apps now. Rotate it first if that matters.`);
       } catch (e) { lines.push(`${f.name}: skipped. ${(e as Error).message}`); }
       ctx.onProgress((i + 1) / fs.length, f.name);
     }
@@ -157,7 +161,7 @@ export const removeImageMetadata = defineTool({
 // ---- web / batch tools -----------------------------------------------------
 export const imageOptimizer = defineTool({
   id: "image-optimizer", name: "Image Optimizer", category: "images",
-  description: "One click to smaller WebP images for the web, with a sensible width cap.", keywords: ["optimize", "webp", "web", "compress", "performance", "smaller", "pagespeed"],
+  description: "Smaller images for the web in one click (WebP where your browser can save it), with a width cap.", keywords: ["optimize", "webp", "web", "compress", "performance", "smaller", "pagespeed"],
   accepts: IMG, processing: "local", needsBrowser: true,
   options: [numOpt("quality", "Quality (1–100)", 80, 1, 100), numOpt("maxWidth", "Largest width (px, 0 = keep)", 2560, 0, 20000)],
   async run(input, o, ctx) {
@@ -165,8 +169,9 @@ export const imageOptimizer = defineTool({
     const r = await eachImage(input, ctx, async (f, bmp) => {
       const mw = optN(o, "maxWidth"), [w, h] = mw > 0 && bmp.width > mw ? calcResize(bmp.width, bmp.height, { mode: "fit", width: mw }) : [bmp.width, bmp.height];
       const out = await webpOrJpeg(bmp, w, h, num(o, "quality", 1, 100) / 100);
-      before += f.size; after += out.bytes.length;
-      return { name: `${stem(safe(f.name))}-optimized.${EXT[out.mime]}`, mime: out.mime, bytes: out.bytes };
+      const keep = w === bmp.width && out.bytes.length >= f.size && ["image/jpeg", "image/png", "image/webp"].includes(f.type), mime = keep ? f.type : out.mime; // never hand back a bigger file
+      before += f.size; after += keep ? f.size : out.bytes.length;
+      return { name: `${stem(safe(f.name))}-optimized.${EXT[mime]}`, mime, bytes: keep ? f.bytes : out.bytes };
     });
     return result(r, sizeNote(before, after));
   },
@@ -179,11 +184,11 @@ export const batchResize = defineTool({
   options: [
     { kind: "select", key: "mode", label: "Resize by", default: "fit", options: [{ value: "fit", label: "Fit inside width × height" }, { value: "percent", label: "Percent" }, { value: "exact", label: "Exact size (may stretch)" }] },
     numOpt("width", "Width (px)", 1280, 0, 20000), numOpt("height", "Height (px, 0 = automatic)", 0, 0, 20000), numOpt("percent", "Percent", 50, 1, 400),
-    { kind: "boolean", key: "noUpscale", label: "Never enlarge", default: true }, FORMAT_OPTION,
+    { kind: "boolean", key: "noUpscale", label: "Never enlarge (when fitting)", default: true }, FORMAT_OPTION,
   ],
   async run(input, o, ctx) {
     const r = await eachImage(input, ctx, async (f, bmp) => {
-      const [w, h] = calcResize(bmp.width, bmp.height, { mode: optS(o, "mode") as "fit", width: optN(o, "width"), height: optN(o, "height"), percent: optN(o, "percent"), noUpscale: optB(o, "noUpscale") });
+      const [w, h] = calcResize(bmp.width, bmp.height, { mode: optS(o, "mode") as "fit", width: optN(o, "width"), height: optN(o, "height"), percent: optN(o, "percent"), noUpscale: optS(o, "mode") === "fit" && optB(o, "noUpscale") });
       const mime = outMime(o, f);
       return { name: `${stem(safe(f.name))}-${w}x${h}.${EXT[mime]}`, mime, bytes: await save(draw(bmp, w, h), mime, 0.92) };
     });
@@ -212,7 +217,7 @@ export const batchCompressor = defineTool({
   accepts: IMG, processing: "local", needsBrowser: true,
   options: [
     numOpt("quality", "Quality (1–100)", 75, 1, 100),
-    { kind: "select", key: "format", label: "Output format", default: "webp", options: [{ value: "webp", label: "WebP (JPEG where WebP can't be saved)" }, { value: "jpeg", label: "JPEG" }] },
+    { kind: "select", key: "format", label: "Output format", default: "webp", options: [{ value: "webp", label: "WebP (JPEG or PNG where WebP can't be saved)" }, { value: "jpeg", label: "JPEG" }] },
     numOpt("maxWidth", "Largest width (px, 0 = keep)", 0, 0, 20000),
   ],
   async run(input, o, ctx) {
@@ -300,7 +305,7 @@ export const imageCombiner = defineTool({
     numOpt("gap", "Gap between images (px)", 0, 0, 500), numOpt("padding", "Border around (px)", 0, 0, 500), { kind: "text", key: "background", label: "Background colour", default: "#ffffff" }, fmtOpt("image/png"),
   ],
   async run(input, o, ctx) {
-    const fs = need(input, 2), L = combineLayout(fs.map(sizeOf), optS(o, "direction") as "horizontal", optN(o, "gap"), optN(o, "padding"));
+    const fs = need(input, 2), L = combineLayout(fs.map((f) => { try { return sizeOf(f); } catch (e) { throw new ToolError(`${f.name}: ${(e as Error).message}`); } }), optS(o, "direction") as "horizontal", num(o, "gap", 0, 500), num(o, "padding", 0, 500));
     const c = new OffscreenCanvas(L.W, L.H), g = c.getContext("2d")!;
     g.fillStyle = rgbHex(...parseColor(optS(o, "background") || "#fff")); g.fillRect(0, 0, L.W, L.H); g.imageSmoothingQuality = "high";
     for (const [i, f] of fs.entries()) {
@@ -325,8 +330,9 @@ export const contactSheet = defineTool({
   async run(input, o, ctx) {
     const fs = need(input), size = Math.round(num(o, "size", 60, 800)), cap = optB(o, "captions") ? 30 : 0;
     const L = gridCells(fs.length, Math.round(num(o, "cols", 1, 12)), size, size, Math.round(num(o, "gap", 0, 100)), cap);
-    if (L.W * L.H > 100_000_000) throw new ToolError("That sheet would be too large. Use fewer columns or smaller thumbnails.");
+    if (L.W * L.H > 100_000_000 || Math.max(L.W, L.H) > MAX_SIDE) throw new ToolError("That sheet would be too large. Use fewer columns or smaller thumbnails.");
     const bg = rgbHex(...parseColor(optS(o, "background") || "#fff")), [r, gg, b] = parseColor(bg), dark = (r * 299 + gg * 587 + b * 114) / 1000 < 140;
+    if (typeof OffscreenCanvas === "undefined") throw new ToolError("This browser can't process images here. Try a recent Chrome, Edge, Firefox or Safari.");
     const c = new OffscreenCanvas(L.W, L.H), g = c.getContext("2d")!;
     g.fillStyle = bg; g.fillRect(0, 0, L.W, L.H); g.imageSmoothingQuality = "high";
     g.font = "13px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
@@ -340,11 +346,13 @@ export const contactSheet = defineTool({
       } catch (e) { if ((e as Error).name === "AbortError") throw e; bad++; g.fillStyle = dark ? "#444" : "#e3e3e3"; g.fillRect(cell.x, cell.y, cell.w, cell.h); }
       if (cap) {
         let label = f.name;
-        while (label.length > 1 && g.measureText(label).width > size) label = label.slice(0, -2) + "…";
+        const chars = Array.from(f.name); // whole characters, so emoji are never cut in half
+        while (chars.length > 1 && g.measureText(label).width > size) { chars.pop(); label = chars.join("") + "…"; }
         g.fillStyle = dark ? "#e8e8e8" : "#333"; g.fillText(label, cell.x + size / 2, cell.y + size + cap / 2);
       }
       ctx.onProgress((i + 1) / fs.length, f.name);
     }
+    if (bad === fs.length) throw new ToolError("None of these files could be read as images.");
     return { files: [{ name: "contact-sheet.png", mime: "image/png", bytes: await save(c, "image/png") }], text: bad ? `${bad} image${bad > 1 ? "s" : ""} could not be read and show as grey boxes.` : undefined, meta: { images: fs.length, width: L.W, height: L.H } };
   },
 });
@@ -365,7 +373,7 @@ export function paletteToCss(hexes: string[], prefix: string, fmt: "css" | "scss
 }
 export const imageColorExtractor = defineTool({
   id: "image-color-extractor", name: "Color Extractor", category: "images", alsoIn: ["design"],
-  description: "List the dominant colours of one or more images as HEX codes.", keywords: ["dominant colors", "extract colors", "hex", "swatches", "eyedropper", "image colors"],
+  description: "List the dominant colours of one or more images as HEX codes.", keywords: ["dominant colors", "extract colors", "hex", "swatches", "image colors"],
   accepts: { ...IMG, max: 10 }, processing: "local", needsBrowser: true,
   options: [numOpt("count", "Colours per image", 5, 2, 16), { kind: "boolean", key: "share", label: "Show how much of the image each covers", default: false }],
   async run(input, o) {
@@ -451,7 +459,9 @@ export const imageWatermark = defineTool({
       const c = draw(bmp, bmp.width, bmp.height), g = c.getContext("2d")!, px = Math.max(10, Math.round((bmp.width * num(o, "size", 1, 30)) / 100));
       g.font = `700 ${px}px sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = col; g.globalAlpha = num(o, "opacity", 5, 100) / 100;
       g.shadowColor = "rgba(0,0,0,0.5)"; g.shadowBlur = px / 8;
-      for (const s of watermarkSpots(bmp.width, bmp.height, px, layout)) { g.save(); g.translate(s.x, s.y); g.rotate(angle); g.fillText(text, 0, 0); g.restore(); }
+      const room = bmp.width - px * 1.2;
+      if (layout === "corner") { g.textAlign = "right"; g.fillText(text, bmp.width - px * 0.6, bmp.height - px * 1.2, room); }
+      else for (const s of watermarkSpots(bmp.width, bmp.height, px, layout, g.measureText(text).width)) { g.save(); g.translate(s.x, s.y); g.rotate(angle); g.fillText(text, 0, 0, layout === "center" ? room : undefined); g.restore(); }
       const mime = outMime(o, f);
       return { name: `${stem(safe(f.name))}-watermarked.${EXT[mime]}`, mime, bytes: await save(c, mime) };
     });
@@ -493,7 +503,7 @@ export const posterizeImage = pixelTool({ id: "posterize-image", name: "Posteriz
 export const bwThreshold = pixelTool({ id: "image-threshold-bw", name: "Black & White Threshold", suffix: "bw", description: "Make every pixel pure black or white at a cutoff you choose.", keywords: ["threshold", "black and white", "binarize", "monochrome", "scan", "1-bit", "cutoff"], options: [numOpt("cutoff", "Cutoff (0–255, higher = more black)", 128, 0, 255)], apply: (d, _w, _h, o) => threshold(d, num(o, "cutoff", 0, 255)) });
 export const embossEffect = pixelTool({ id: "emboss-effect", name: "Emboss Effect", suffix: "emboss", description: "Turn an image into a raised grey relief.", keywords: ["emboss", "relief", "3d", "raised", "stone", "engrave"], apply: (d, w, h) => emboss(d, w, h) });
 export const edgeDetection = pixelTool({ id: "edge-detection", name: "Edge Detection", suffix: "edges", description: "Trace outlines with a Sobel filter, bright lines on black.", keywords: ["edge detection", "sobel", "outline", "contour", "lines", "trace"], options: [numOpt("gain", "Sensitivity (0.1–10)", 1.5, 0.1, 10, 0.1)], apply: (d, w, h, o) => edges(d, w, h, num(o, "gain", 0.1, 10)) });
-export const pencilSketch = pixelTool({ id: "photo-to-pencil-sketch", name: "Photo to Pencil Sketch", suffix: "sketch", description: "Make a photo look like a graphite pencil drawing.", keywords: ["pencil", "sketch", "drawing", "pencil sketch", "cartoon", "line art"], options: [numOpt("softness", "Line softness (1–30)", 6, 1, 30)], apply: (d, w, h, o) => sketch(d, w, h, num(o, "softness", 1, 30)) });
+export const pencilSketch = pixelTool({ id: "photo-to-pencil-sketch", name: "Photo to Pencil Sketch", suffix: "sketch", description: "Make a photo look like a graphite pencil drawing.", keywords: ["pencil", "sketch", "drawing", "pencil sketch", "line art"], options: [numOpt("softness", "Line softness (1–30)", 6, 1, 30)], apply: (d, w, h, o) => sketch(d, w, h, num(o, "softness", 1, 30)) });
 export const halftoneGenerator = pixelTool({
   id: "halftone-generator", name: "Halftone Generator", suffix: "halftone", description: "Comic-book dot screen from any image, in black ink or colour.", keywords: ["halftone", "dots", "comic", "pop art", "newspaper", "screen print"],
   options: [numOpt("size", "Dot grid size (px)", 8, 3, 60), { kind: "boolean", key: "color", label: "Coloured dots", default: false }],
@@ -508,7 +518,7 @@ export const colorizeImage = pixelTool({
 export const vignetteImage = pixelTool({ id: "image-vignette", name: "Vignette", suffix: "vignette", description: "Darken the edges of a photo to pull the eye to the centre.", keywords: ["vignette", "dark edges", "corners", "focus", "photo effect"], options: [numOpt("strength", "Strength (%)", 50, 0, 100)], apply: (d, w, h, o) => vignette(d, w, h, num(o, "strength", 0, 100) / 100) });
 export const filmGrain = pixelTool({ id: "film-grain", name: "Film Grain", suffix: "grain", description: "Add analog film noise to an image.", keywords: ["grain", "film", "noise", "analog", "texture", "vintage"], options: [numOpt("amount", "Amount (1–100)", 30, 1, 100), numOpt("seed", "Pattern number", 1, 1, 9999)], apply: (d, _w, _h, o) => grain(d, num(o, "amount", 1, 100), Math.round(optN(o, "seed")) || 1) });
 export const blurImage = pixelTool({ id: "blur-image", name: "Blur Image", suffix: "blur", description: "Blur the whole image by a radius you pick.", keywords: ["blur", "gaussian", "soften", "smooth", "defocus", "background"], options: [numOpt("radius", "Radius (px)", 6, 1, 200)], apply: (d, w, h, o) => boxBlur(d, w, h, num(o, "radius", 1, 200)) });
-export const sharpenImage = pixelTool({ id: "sharpen-image", name: "Sharpen Image", suffix: "sharp", description: "Crisp up fine detail in a soft image.", keywords: ["sharpen", "crisp", "detail", "unblur", "clarity", "focus"], options: [numOpt("amount", "Amount (0.1–5)", 1, 0.1, 5, 0.1)], apply: (d, w, h, o) => sharpen(d, w, h, num(o, "amount", 0.1, 5)) });
+export const sharpenImage = pixelTool({ id: "sharpen-image", name: "Sharpen Image", suffix: "sharp", description: "Crisp up fine detail in a soft image.", keywords: ["sharpen", "crisp", "detail", "clarity", "focus"], options: [numOpt("amount", "Amount (0.1–5)", 1, 0.1, 5, 0.1)], apply: (d, w, h, o) => sharpen(d, w, h, num(o, "amount", 0.1, 5)) });
 export const gammaCorrection = pixelTool({ id: "gamma-correction", name: "Gamma Correction", suffix: "gamma", description: "Brighten or darken the midtones without clipping highlights.", keywords: ["gamma", "midtones", "brighten", "darken", "levels", "exposure"], options: [numOpt("gamma", "Gamma (above 1 brightens, below 1 darkens)", 1.4, 0.1, 5, 0.1)], apply: (d, _w, _h, o) => gamma(d, num(o, "gamma", 0.1, 5)) });
 export const hueShiftImage = pixelTool({ id: "hue-shift", name: "Hue Shift", suffix: "hue", description: "Rotate every colour around the colour wheel.", keywords: ["hue", "rotate colors", "color shift", "recolor", "color wheel", "psychedelic"], options: [numOpt("degrees", "Rotate by (degrees, -180 to 180)", 90, -180, 180)], apply: (d, _w, _h, o) => hueShift(d, num(o, "degrees", -180, 180)) });
 export const solarizeImage = pixelTool({ id: "solarize-image", name: "Solarize", suffix: "solarized", description: "Invert only the brighter tones for a darkroom-accident look.", keywords: ["solarize", "partial invert", "darkroom", "sabattier", "surreal"], options: [numOpt("cutoff", "Cutoff (0–255)", 128, 0, 255)], apply: (d, _w, _h, o) => solarize(d, num(o, "cutoff", 0, 255)) });

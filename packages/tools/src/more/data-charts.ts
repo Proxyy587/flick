@@ -1,7 +1,8 @@
 import { ToolError } from "@flick/core";
-import { fmt, histogramBins } from "./data-lib";
+import { fmt, histogramBins, maxOf, minOf } from "./data-lib";
 
-export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+// Control characters are not allowed in XML and would make the SVG unreadable.
+export const esc = (s: string) => s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const PALETTE = ["#2563eb", "#f97316", "#16a34a", "#9333ea", "#dc2626", "#0891b2", "#ca8a04", "#db2777", "#4b5563", "#65a30d"];
 const W = 720, H = 420, L = 64, R = 24, T = 48, B = 80;
 const PW = W - L - R, PH = H - T - B;
@@ -39,7 +40,7 @@ const axisTitle = (x?: string, y?: string) =>
 
 export function barChartSvg(labels: string[], values: number[], title: string, xTitle = "", yTitle = ""): string {
   if (!values.length) throw new ToolError("There is nothing to chart.");
-  const { lo, hi, ticks } = niceTicks(Math.min(0, ...values), Math.max(0, ...values));
+  const { lo, hi, ticks } = niceTicks(minOf(values, 0), maxOf(values, 0));
   const { y, svg } = yGrid(lo, hi, ticks), band = PW / values.length, bw = Math.max(1, band * 0.7);
   const xs = values.map((_, i) => L + (i + 0.5) * band);
   const bars = values.map((v, i) => {
@@ -51,7 +52,7 @@ export function barChartSvg(labels: string[], values: number[], title: string, x
 
 export function lineChartSvg(labels: string[], values: number[], title: string, xTitle = "", yTitle = ""): string {
   if (!values.length) throw new ToolError("There is nothing to chart.");
-  const { lo, hi, ticks } = niceTicks(Math.min(...values), Math.max(...values));
+  const { lo, hi, ticks } = niceTicks(minOf(values), maxOf(values));
   const { y, svg } = yGrid(lo, hi, ticks), band = PW / values.length;
   const xs = values.map((_, i) => L + (i + 0.5) * band);
   const pts = values.map((v, i) => `${xs[i]!.toFixed(1)},${y(v).toFixed(1)}`);
@@ -62,7 +63,7 @@ export function lineChartSvg(labels: string[], values: number[], title: string, 
 
 export function scatterChartSvg(xv: number[], yv: number[], title: string, xTitle = "", yTitle = ""): string {
   if (!xv.length) throw new ToolError("There is nothing to chart.");
-  const xt = niceTicks(Math.min(...xv), Math.max(...xv)), yt = niceTicks(Math.min(...yv), Math.max(...yv));
+  const xt = niceTicks(minOf(xv), maxOf(xv)), yt = niceTicks(minOf(yv), maxOf(yv));
   const { y, svg } = yGrid(yt.lo, yt.hi, yt.ticks), x = (v: number) => L + ((v - xt.lo) / (xt.hi - xt.lo)) * PW;
   const xAx = xt.ticks.map((t) => `<line x1="${x(t).toFixed(1)}" x2="${x(t).toFixed(1)}" y1="${T}" y2="${T + PH}" stroke="#f3f4f6"/><text x="${x(t).toFixed(1)}" y="${T + PH + 18}" text-anchor="middle" fill="#374151">${esc(fmt(t))}</text>`).join("\n");
   const dots = xv.map((v, i) => `<circle cx="${x(v).toFixed(1)}" cy="${y(yv[i]!).toFixed(1)}" r="4" fill="${PALETTE[0]}" fill-opacity="0.7"><title>${esc(fmt(v))}, ${esc(fmt(yv[i]!))}</title></circle>`).join("\n");
@@ -72,7 +73,7 @@ export function scatterChartSvg(xv: number[], yv: number[], title: string, xTitl
 export function histogramSvg(values: number[], bins: number, title: string, xTitle = "", yTitle = "Count"): string {
   if (!values.length) throw new ToolError("There is nothing to chart.");
   const h = histogramBins(values, Math.max(1, Math.round(bins))), n = h.counts.length;
-  const { lo, hi, ticks } = niceTicks(0, Math.max(...h.counts));
+  const { lo, hi, ticks } = niceTicks(0, maxOf(h.counts));
   const { y, svg } = yGrid(lo, hi, ticks), bw = PW / n, w = n === 1 ? 0 : (h.hi - h.lo) / n;
   const edge = (i: number) => fmt(+(h.lo + i * w).toPrecision(6));
   const bars = h.counts.map((c, i) => `<rect x="${(L + i * bw + 0.5).toFixed(1)}" y="${y(c).toFixed(1)}" width="${Math.max(1, bw - 1).toFixed(1)}" height="${Math.max(0, y(0) - y(c)).toFixed(1)}" fill="${PALETTE[0]}"><title>${esc(edge(i))} to ${esc(edge(i + 1))}: ${c}</title></rect>`).join("\n");

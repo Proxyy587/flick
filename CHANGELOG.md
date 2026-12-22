@@ -13,7 +13,20 @@
 - Releases publish only after every platform is uploaded, so installed apps never see a half-built `latest.json`.
 
 ## [Unreleased]
-#### Changed (UI)
+#### Wheel: drag and keys
+- Dropping a dragged file on a move now runs that move. 13 moves (Extract, Reorder, Format, Sort and others) were missing from the desktop app's list and only reopened the wheel.
+- Fixed: submenu choices vanishing as you moved to them, wrong pointer position with two displays of different density, Finder file-reference URLs losing the file's name, and drops on the empty wheel doing nothing. Releasing away from the wheel now cancels.
+- New: pick the key to hold while dragging (Shift, Fn, Option, Control, Command), and tap a key pair (Fn+Shift on macOS) to open the wheel. Settings > Wheel.
+
+### Tool review
+- Privacy: removed pages could stay inside PDF output; PDF and image metadata removal left some data behind; .env masking could leak secrets.
+- Many correctness, large-input and error-message fixes across image, PDF, developer, security, text, data, utility, business, design and media tools; long integers are no longer rounded.
+- Tool pages: stale results are marked, cancel and paste are more reliable, text results can be downloaded, passwords are masked.
+- SEO: fixed inaccurate auto-written copy on 86 pages, self-links and missing headings.
+- GST rates updated (5, 18, 40%; 12 and 28% kept for older bills) and the HRA 50% city list.
+- `exif-remover` now drops anything appended after the picture, including Motion Photo video and HDR gain maps.
+
+### Changed (UI)
 - All tools: the cylinder accordion and the separate "New" section are gone. The moving strip under the heading now mixes new and most-used tools, and every pill opens its tool. "New" and "Most used" are filter chips next to the categories.
 - Tool pages: headings in the About / How to use / Questions / Related block had lost their top spacing; restored.
 - All tools: "Most used" now sits above "New" and is a rotating, cylindrical accordion. The row facing you is open; drag, use the arrows or keys, or click a row to turn it. Falls back to a plain list without JavaScript.

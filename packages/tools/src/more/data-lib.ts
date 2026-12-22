@@ -13,7 +13,15 @@ export function inputText(input: ToolInput, what = "some data"): string {
   return t;
 }
 
-export const fmt = (n: number) => (Number.isFinite(n) ? String(Math.round(n * 1e6) / 1e6) : String(n));
+/** Six decimals, without rounding tiny values to 0 or overflowing huge ones. */
+export const fmt = (n: number) => {
+  if (!Number.isFinite(n) || Math.abs(n) >= 1e15) return String(n);
+  if (n !== 0 && Math.abs(n) < 1e-4) return String(Number(n.toPrecision(6)));
+  return String(Math.round(n * 1e6) / 1e6);
+};
+// Loops, not Math.max(...list): spreading a few hundred thousand values overflows the stack.
+export const maxOf = (a: Iterable<number>, start = -Infinity) => { for (const x of a) if (x > start) start = x; return start; };
+export const minOf = (a: Iterable<number>, start = Infinity) => { for (const x of a) if (x < start) start = x; return start; };
 const NUM_RE = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
 export const isNum = (s: string) => NUM_RE.test(s.trim());
 
@@ -41,7 +49,7 @@ export function readCsv(text: string, delimiter = "auto", hasHeader = true): Tab
 
 /** Make every row as wide as the widest, naming any unnamed columns "column N". */
 export function normalise(t: Table): Table {
-  const w = Math.max(t.header.length, ...t.rows.map((r) => r.length), 0);
+  const w = maxOf(t.rows.map((r) => r.length), t.header.length);
   const header = Array.from({ length: w }, (_, i) => t.header[i] || `column ${i + 1}`);
   return { header, rows: t.rows.map((r) => Array.from({ length: w }, (_, i) => r[i] ?? "")), delim: t.delim };
 }
@@ -78,12 +86,22 @@ export function dedupeRows(rows: string[][], ignoreCase = false): { rows: string
 export function sortRows(rows: string[][], col: number, desc = false): string[][] {
   const vals = rows.map((r) => r[col] ?? "").filter((v) => v.trim() !== "");
   const numeric = vals.length > 0 && vals.every(isNum);
-  const cmp = (a: string, b: string) => (numeric ? Number(a) - Number(b) : a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }));
+  const cmp = (a: string, b: string) => (numeric ? compareNumbers(a, b) : a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }));
   return rows.map((r, i) => [r, i] as const).sort(([a, ai], [b, bi]) => {
     const x = a[col] ?? "", y = b[col] ?? "";
     if (x.trim() === "" || y.trim() === "") return x.trim() === y.trim() ? ai - bi : x.trim() === "" ? 1 : -1; // blanks last
     return (desc ? -1 : 1) * cmp(x, y) || ai - bi;
   }).map(([r]) => r);
+}
+
+/** Compare two numeric strings; long whole numbers (IDs) are compared exactly. */
+export function compareNumbers(a: string, b: string): number {
+  const x = a.trim(), y = b.trim(), whole = /^[-+]?\d+$/;
+  if ((x.length > 15 || y.length > 15) && whole.test(x) && whole.test(y)) {
+    const p = BigInt(x), q = BigInt(y);
+    return p < q ? -1 : p > q ? 1 : 0;
+  }
+  return Number(x) - Number(y);
 }
 
 /** One condition per line, e.g. `age > 30`, `"first name" contains ann`, `email notempty`. All must match. */
@@ -116,15 +134,12 @@ function parseCondition(line: string, header: string[]): (row: string[]) => bool
     return (r) => {
       const c = (r[ci] ?? "").trim();
       const num = isNum(c) && isNum(val);
-      const a: number | string = num ? Number(c) : c.toLowerCase(), b: number | string = num ? Number(val) : val.toLowerCase();
-      switch (op) {
-        case "=": case "==": return a === b;
-        case "!=": return a !== b;
-        case ">": return a > b;
-        case "<": return a < b;
-        case ">=": return a >= b;
-        default: return a <= b;
-      }
+      const d = num ? compareNumbers(c, val) : c.toLowerCase() === val.toLowerCase() ? 0 : c.toLowerCase() < val.toLowerCase() ? -1 : 1;
+      if (op === "=" || op === "==") return d === 0;
+      if (op === "!=") return d !== 0;
+      // "age > 30" must not match an empty cell or a word just because it sorts after "30".
+      if (!c || (isNum(val) && !num)) return false;
+      return op === ">" ? d > 0 : op === "<" ? d < 0 : op === ">=" ? d >= 0 : d <= 0;
     };
   }
   m = /^(contains|notcontains|startswith|endswith)\s+(.*)$/i.exec(rest);
@@ -147,7 +162,7 @@ export function splitColumn(t: Table, col: number, sep: string, maxParts = 0, ke
     if (maxParts > 1 && all.length > maxParts) return [...all.slice(0, maxParts - 1), all.slice(maxParts - 1).join(sep)];
     return all;
   });
-  const n = Math.max(1, ...parts.map((p) => p.length));
+  const n = maxOf(parts.map((p) => p.length), 1);
   const names = Array.from({ length: n }, (_, i) => `${t.header[col]} ${i + 1}`);
   const header = [...t.header.slice(0, col), ...(keep ? [t.header[col]!] : []), ...names, ...t.header.slice(col + 1)];
   const rows = t.rows.map((r, ri) => [...r.slice(0, col), ...(keep ? [r[col] ?? ""] : []), ...Array.from({ length: n }, (_, i) => parts[ri]![i] ?? "").map((x) => x.trim()), ...r.slice(col + 1)]);
@@ -157,7 +172,7 @@ export function splitColumn(t: Table, col: number, sep: string, maxParts = 0, ke
 export function mergeColumns(t: Table, cols: number[], sep: string, name: string, keep = false): Table {
   if (cols.length < 2) throw new ToolError("Pick at least two columns to join.");
   const first = Math.min(...cols), set = new Set(cols);
-  const join = (r: string[]) => cols.map((c) => r[c] ?? "").join(sep);
+  const join = (r: string[]) => cols.map((c) => r[c] ?? "").filter((v) => v !== "").join(sep);
   const build = (r: string[], merged: string) => {
     const out: string[] = [];
     r.forEach((v, i) => {
@@ -212,7 +227,7 @@ export function parseNumbers(text: string): number[] {
   const toks = text.split(/[\s,;]+/).filter(Boolean);
   if (!toks.length) throw new ToolError("Add some numbers first, separated by spaces, commas or new lines.");
   return toks.map((t) => {
-    if (!isNum(t)) throw new ToolError(`"${t}" is not a number. Use only numbers separated by spaces, commas or new lines.`);
+    if (!isNum(t) || !Number.isFinite(Number(t))) throw new ToolError(`"${t}" is not a number. Use only numbers separated by spaces, commas or new lines.`);
     return Number(t);
   });
 }
@@ -232,7 +247,7 @@ export function describeNumbers(nums: number[]): Stats {
   const ss = sorted.reduce((a, b) => a + (b - mean) ** 2, 0);
   const counts = new Map<number, number>();
   for (const x of sorted) counts.set(x, (counts.get(x) ?? 0) + 1);
-  const modeCount = Math.max(...counts.values());
+  const modeCount = maxOf(counts.values());
   const q1 = percentile(sorted, 25), q3 = percentile(sorted, 75), iqr = q3 - q1;
   const lowFence = q1 - 1.5 * iqr, highFence = q3 + 1.5 * iqr;
   return {
@@ -244,7 +259,7 @@ export function describeNumbers(nums: number[]): Stats {
   };
 }
 export function histogramBins(nums: number[], bins: number): { lo: number; hi: number; counts: number[] } {
-  const lo = Math.min(...nums), hi = Math.max(...nums);
+  const lo = minOf(nums), hi = maxOf(nums);
   if (lo === hi) return { lo, hi, counts: [nums.length] };
   const counts = new Array<number>(bins).fill(0), w = (hi - lo) / bins;
   for (const x of nums) counts[Math.min(bins - 1, Math.floor((x - lo) / w))]!++;
@@ -335,6 +350,23 @@ export function parseJson(s: string): unknown {
     throw new ToolError(`That is not valid JSON. ${at ? jsonErrorMessage(s, at) : (e as Error).message}`);
   }
 }
+// ---------- long numbers ----------
+// JSON.parse rounds numbers past 2^53. Tools that write JSON back out swap such numbers for
+// marked strings first, then put the original digits back.
+const BIG = "\u0001n:";
+const TOKEN = /"[^"\\]*(?:\\.[^"\\]*)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
+const unsafe = (t: string) =>
+  /^-?\d+$/.test(t) ? !Number.isSafeInteger(Number(t)) : !Number.isFinite(Number(t)) || t.split(/[eE]/)[0]!.replace(/^-?[0.]*|\./g, "").length > 17;
+export function parseJsonExact(s: string): unknown {
+  const v = parseJson(s);
+  if (!/\d{16}|\d[eE]\+?\d{3}|\.\d{15}/.test(s)) return v;
+  return JSON.parse(s.replace(TOKEN, (t) => (t[0] !== '"' && unsafe(t) ? JSON.stringify(BIG + t) : t)));
+}
+export const bigDigits = (v: unknown): string | null => (typeof v === "string" && v.startsWith(BIG) ? v.slice(BIG.length) : null);
+export const toJson = (v: unknown, indent?: string | number): string =>
+  JSON.stringify(v, null, indent).replace(/"\\u0001n:([-+0-9.eE]+)"/g, "$1");
+
+export const has = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 export const jsonKind = (v: unknown) => (v === null ? "null" : Array.isArray(v) ? "array" : typeof v);
 export const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v);
 
@@ -348,18 +380,23 @@ export function sortKeysDeep(v: unknown, deep: boolean, desc: boolean): unknown 
 }
 
 export function flattenJson(v: unknown, delim = ".", bracket = false): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
+  const out: Record<string, unknown> = Object.create(null); // "__proto__" is a normal key here
+  const put = (k: string, x: unknown) => {
+    if (k in out) throw new ToolError(`Two different values would both get the key "${k}". Try joining keys with a different character.`);
+    out[k] = x;
+  };
   const walk = (x: unknown, path: string) => {
     if (Array.isArray(x) && x.length) x.forEach((y, i) => walk(y, bracket ? `${path}[${i}]` : path ? `${path}${delim}${i}` : String(i)));
     else if (isObj(x) && Object.keys(x).length) for (const [k, y] of Object.entries(x)) walk(y, path ? `${path}${delim}${k}` : k);
-    else out[path] = x;
+    else put(path, x);
   };
   if (!Array.isArray(v) && !isObj(v)) throw new ToolError("Flatten needs a JSON object or array at the top level.");
-  walk(v, "");
+  if (Object.keys(v as object).length) walk(v, "");
   return out;
 }
 export function unflattenJson(flat: Record<string, unknown>, delim = "."): unknown {
-  const root: Record<string, unknown> = {};
+  // Containers have no prototype, so keys like "__proto__" or "constructor" are just keys.
+  const root: Record<string, unknown> = Object.create(null);
   const toSegs = (key: string): string[] => {
     const segs: string[] = [];
     for (const part of delim ? key.split(delim) : [key]) {
@@ -374,12 +411,11 @@ export function unflattenJson(flat: Record<string, unknown>, delim = "."): unkno
     let cur: any = root;
     segs.forEach((s, i) => {
       if (i === segs.length - 1) {
-        if (cur[s] !== undefined && typeof cur[s] === "object" && cur[s] !== null && typeof value !== "object") throw new ToolError(`The key "${key}" clashes with other keys that go deeper.`);
+        if (cur[s] !== undefined) throw new ToolError(`The key "${key}" clashes with other keys that go deeper or name the same place.`);
         cur[s] = value;
       } else {
-        const next = /^\d+$/.test(segs[i + 1]!) ? [] : {};
-        if (cur[s] === undefined) cur[s] = next;
-        else if (typeof cur[s] !== "object" || cur[s] === null) throw new ToolError(`The key "${key}" clashes with "${segs.slice(0, i + 1).join(delim)}", which already holds a value.`);
+        if (cur[s] === undefined) cur[s] = Object.create(null);
+        else if (typeof cur[s] !== "object" || cur[s] === null || Array.isArray(cur[s])) throw new ToolError(`The key "${key}" clashes with "${segs.slice(0, i + 1).join(delim)}", which already holds a value.`);
         cur = cur[s];
       }
     });
@@ -403,7 +439,9 @@ export function jsonRows(v: unknown): Record<string, unknown>[] {
   return arr as Record<string, unknown>[];
 }
 export const jsonColumns = (rows: Record<string, unknown>[]) => [...new Set(rows.flatMap((r) => Object.keys(r)))];
-export const cellString = (v: unknown) => (v == null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v));
+export const cellString = (v: unknown) => (v == null ? "" : typeof v === "object" ? toJson(v) : bigDigits(v) ?? String(v));
+/** A row's own value for a column; never something inherited such as "constructor". */
+export const field = (r: Record<string, unknown>, k: string) => (has(r, k) ? r[k] : undefined);
 
 export interface DiffEntry { kind: "added" | "removed" | "changed"; path: string; a?: unknown; b?: unknown }
 export function diffJson(a: unknown, b: unknown, path = "$"): DiffEntry[] {
@@ -411,8 +449,8 @@ export function diffJson(a: unknown, b: unknown, path = "$"): DiffEntry[] {
     const out: DiffEntry[] = [];
     for (const k of [...new Set([...Object.keys(a), ...Object.keys(b)])].sort()) {
       const p = `${path}.${k}`;
-      if (!(k in b)) out.push({ kind: "removed", path: p, a: a[k] });
-      else if (!(k in a)) out.push({ kind: "added", path: p, b: b[k] });
+      if (!has(b, k)) out.push({ kind: "removed", path: p, a: a[k] });
+      else if (!has(a, k)) out.push({ kind: "added", path: p, b: b[k] });
       else out.push(...diffJson(a[k], b[k], p));
     }
     return out;
@@ -436,6 +474,8 @@ export function viewJson(v: unknown, maxDepth = 0, maxStr = 60): string[] {
     const pre = k ? `${k}` : "$";
     if (Array.isArray(x)) return `${pre} [array, ${x.length} item${x.length === 1 ? "" : "s"}]`;
     if (isObj(x)) { const n = Object.keys(x).length; return `${pre} {object, ${n} key${n === 1 ? "" : "s"}}`; }
+    const big = bigDigits(x);
+    if (big !== null) return `${pre}: ${big}`;
     return `${pre}: ${typeof x === "string" ? JSON.stringify(short(x)) : JSON.stringify(x)}`;
   };
   const lines = [label("", v)];
@@ -538,6 +578,8 @@ export function tsFromShape(root: Shape, rootName = "Root"): string {
 // ---------- SQL ----------
 export type Dialect = "postgres" | "mysql" | "sqlite" | "ansi";
 export type SqlType = "integer" | "number" | "boolean" | "text";
+const INT64 = 9223372036854775807n;
+const fitsInt64 = (s: string) => { const n = BigInt(s); return n <= INT64 && n >= -INT64 - 1n; };
 export interface SqlCol { name: string; type: SqlType }
 const SQL_TYPES: Record<Dialect, Record<SqlType, string>> = {
   postgres: { integer: "BIGINT", number: "DOUBLE PRECISION", boolean: "BOOLEAN", text: "TEXT" },
@@ -549,7 +591,8 @@ export const quoteIdent = (d: Dialect, n: string) => (d === "mysql" ? "`" + n.re
 export function sqlColumnType(values: (string | null)[]): SqlType {
   const v = values.filter((x): x is string => x !== null && x.trim() !== "").map((x) => x.trim());
   if (!v.length) return "text";
-  if (v.every((x) => /^-?(0|[1-9]\d{0,14})$/.test(x))) return "integer";
+  // Whole numbers too big for BIGINT stay text: a float column would change their digits.
+  if (v.every((x) => /^-?(0|[1-9]\d*)$/.test(x))) return v.every(fitsInt64) ? "integer" : "text";
   if (v.every((x) => isNum(x) && !/^[-+]?0\d/.test(x) && Number.isFinite(Number(x)))) return "number";
   if (v.every((x) => /^(true|false)$/i.test(x))) return "boolean";
   return "text";

@@ -100,7 +100,8 @@ export const linesToCommaList = text("lines-to-comma-list", "Lines to Comma Sepa
   (t, o) => {
     const out = optS(o, "dir") === "split" ? listToLines(t, optS(o, "delim") || ",", optB(o, "trim")) : linesToList(t, optS(o, "delim") ?? ", ", optS(o, "quote") as Quote, optB(o, "trim"), optB(o, "dedupe"), optS(o, "wrap") as "none");
     if (!out) throw new ToolError("Nothing to convert.");
-    return { text: out, meta: { items: out.split(optS(o, "dir") === "split" ? "\n" : optS(o, "delim") || ",").length } };
+    const items = optS(o, "dir") === "split" ? out.split("\n") : t.split(/\r?\n/).map((l) => (optB(o, "trim") ? l.trim() : l)).filter(Boolean);
+    return { text: out, meta: { items: optS(o, "dir") !== "split" && optB(o, "dedupe") ? new Set(items).size : items.length } };
   }, "text", ["developer"]);
 
 export const dailyTools: ToolDefinition[] = [aadhaarValidator, ibanValidator, isbnValidator, indianNumberFormat, wordFrequencyCounter, palindromeChecker, dayOfWeekFinder, csvToMarkdownTable, addPrefixSuffix, linesToCommaList];

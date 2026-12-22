@@ -1,5 +1,6 @@
 import { ToolError, type ToolDefinition } from "@flick/core";
 import { base64ToBytes, defineTool, needText, optB, optN, optS } from "../util";
+import { unsafeNumber } from "../developer";
 import { devBCurlTools } from "./dev-b-curl";
 import { devBMarkupTools } from "./dev-b-markup";
 import { devBNetTools } from "./dev-b-net";
@@ -70,6 +71,8 @@ export const jwtSigner = defineTool({
     let payload: unknown;
     try { payload = JSON.parse(src); } catch (e) { throw new ToolError(`The payload is not valid JSON: ${(e as Error).message}`); }
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new ToolError('The payload must be a JSON object, like {"sub":"123"}.');
+    const big = unsafeNumber(src);
+    if (big) throw new ToolError(`${big.slice(0, 30)} is too large to keep exactly, so the token would carry a different number. Put it in quotes.`);
     const p = { ...(payload as Record<string, unknown>) };
     const now = Math.floor(Date.now() / 1000);
     if (optB(o, "iat") && p.iat === undefined) p.iat = now;
@@ -77,7 +80,9 @@ export const jwtSigner = defineTool({
     const kid = optS(o, "kid").trim();
     const alg = optS(o, "alg") as JwtAlg;
     const text = await signJwt(p, alg, optS(o, "key").trim(), kid ? { kid } : {});
-    return { text, meta: { algorithm: alg, length: `${text.length} chars` } };
+    const bytes = utf8(optS(o, "key").trim()).length, need = Number(alg.slice(2)) / 8;
+    const weak: Record<string, string> = alg.startsWith("HS") && bytes < need ? { warning: `Short secret (${bytes} bytes). ${alg} expects at least ${need} random bytes; short secrets can be guessed.` } : {};
+    return { text, meta: { algorithm: alg, length: `${text.length} chars`, ...weak } };
   },
 });
 

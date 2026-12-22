@@ -20,6 +20,7 @@ const num = (o: Options, k: string, label: string): number => {
 };
 const pos = (o: Options, k: string, label: string) => { const v = num(o, k, label); if (!(v > 0)) throw new ToolError(`${label} must be above zero.`); return v; };
 const nonneg = (o: Options, k: string, label: string) => { const v = num(o, k, label); if (v < 0) throw new ToolError(`${label} cannot be negative.`); return v; };
+const whole = (o: Options, k: string, label: string) => { const v = Math.round(num(o, k, label)); if (v < 1) throw new ToolError(`${label} must be at least 1.`); return v; };
 const kv = (rows: [string, string][]): string => { const w = Math.max(...rows.map((r) => r[0].length)); return rows.map(([a, b]) => `${a.padEnd(w)}  ${b}`).join("\n"); };
 
 type Run = (o: Options, input: ToolInput) => string | ToolOutput;
@@ -186,10 +187,10 @@ export function proportion(a: string, b: string, c: string, d: string): string {
   const blanks = raw.filter((s) => s === "" || s.toLowerCase() === "x").length;
   if (blanks !== 1) throw new ToolError("Leave exactly one of the four boxes empty (or write x) so I can solve it.");
   const [A, B, C, D] = raw.map((s) => (s === "" || s.toLowerCase() === "x" ? NaN : Number(s)));
-  if ([A, B, C, D].some((v) => v !== undefined && !Number.isNaN(v) && !Number.isFinite(v))) throw new ToolError("Use plain numbers.");
+  if ([A, B, C, D].some((v, i) => raw[i] !== "" && raw[i]!.toLowerCase() !== "x" && !Number.isFinite(v))) throw new ToolError("Use plain numbers.");
   const need = (v: number | undefined) => { if (!v) throw new ToolError("That number cannot be zero when solving for the missing one."); return v; };
   let x: number;
-  if (Number.isNaN(A!)) x = (need(B) * need(C)) / need(D) * 1; // a/b = c/d  => a = b*c/d
+  if (Number.isNaN(A!)) x = (need(B) * C!) / need(D); // a/b = c/d  => a = b*c/d
   else if (Number.isNaN(B!)) x = (A! * D!) / need(C);
   else if (Number.isNaN(C!)) x = (A! * D!) / need(B);
   else x = (need(B) * C!) / need(A);
@@ -200,6 +201,7 @@ export function proportion(a: string, b: string, c: string, d: string): string {
 /* ---------- finance ---------- */
 export function compound(p: number, ratePct: number, years: number, perYear: number, contrib: number, atStart: boolean) {
   const r = ratePct / 100 / perYear, n = Math.round(years * perYear);
+  if (n < 1) throw new ToolError("That is shorter than one interest period. Use more years, or add interest more often.");
   let bal = p, deposits = p;
   const rows: { year: number; deposits: number; interest: number; balance: number }[] = [];
   for (let k = 1; k <= n; k++) {
@@ -278,7 +280,7 @@ export function stats(v: number[]) {
   const n = v.length, sum = v.reduce((a, b) => a + b, 0), mean = sum / n, s = [...v].sort((a, b) => a - b);
   const median = n % 2 ? s[(n - 1) / 2]! : (s[n / 2 - 1]! + s[n / 2]!) / 2;
   const counts = new Map<number, number>(); for (const x of v) counts.set(x, (counts.get(x) ?? 0) + 1);
-  const top = Math.max(...counts.values());
+  let top = 0; for (const c of counts.values()) if (c > top) top = c;
   const modes = top > 1 ? [...counts].filter(([, c]) => c === top).map(([x]) => x).sort((a, b) => a - b) : [];
   const ss = v.reduce((a, x) => a + (x - mean) ** 2, 0);
   return { n, sum, mean, median, modes, min: s[0]!, max: s[n - 1]!, popSd: Math.sqrt(ss / n), sampleSd: n > 1 ? Math.sqrt(ss / (n - 1)) : null };
@@ -350,7 +352,9 @@ const mortgage = mk("mortgage-calculator", "Mortgage Calculator", "Monthly mortg
   (o) => {
     const price = pos(o, "price", "Home price"), down = nonneg(o, "down", "Down payment"), years = pos(o, "years", "Loan length");
     if (down >= price) throw new ToolError("The down payment must be less than the home price.");
-    const loanAmt = price - down, a = amortise(loanAmt, nonneg(o, "rate", "Interest rate"), Math.round(years * 12));
+    const loanAmt = price - down, months = Math.round(years * 12);
+    if (months < 1 || months > 1200) throw new ToolError("Choose a length between 1 month and 100 years.");
+    const a = amortise(loanAmt, nonneg(o, "rate", "Interest rate"), months);
     const tax = nonneg(o, "tax", "Property tax") / 12, ins = nonneg(o, "insurance", "Insurance") / 12, hoa = nonneg(o, "hoa", "Fees");
     let text = kv([["Loan amount", money(loanAmt)], ["Down payment", `${money(down)} (${fixed(down / price * 100, 1)}%)`], ["Principal and interest", money(a.payment)], ["Property tax", money(tax)], ["Insurance", money(ins)], ["Association fees", money(hoa)], ["Total per month", money(a.payment + tax + ins + hoa)], ["Total interest over the loan", money(a.totalInterest)]]);
     const s = optS(o, "sched");
@@ -370,7 +374,7 @@ const discount = mk("discount-calculator", "Discount Calculator", "Sale price an
 const tip = mk("tip-calculator", "Tip Calculator", "Tip, total and each person's share. Rounded to the cent.", ["tip", "gratuity", "restaurant", "bill", "split"],
   [N("bill", "Bill amount", 80, 0), N("pct", "Tip (%)", 15, 0, 100, 0.5), N("people", "People sharing", 1, 1, 100, 1), BOOL("roundUp", "Round each share up to a whole number", false)],
   (o) => {
-    const bill = nonneg(o, "bill", "Bill"), pct = nonneg(o, "pct", "Tip"), people = Math.round(pos(o, "people", "People"));
+    const bill = nonneg(o, "bill", "Bill"), pct = nonneg(o, "pct", "Tip"), people = whole(o, "people", "People");
     let total = r2(bill + r2(bill * pct / 100)), per = total / people;
     if (optB(o, "roundUp")) { per = Math.ceil(r2(per)); total = per * people; }
     const t = total - bill;
@@ -379,7 +383,7 @@ const tip = mk("tip-calculator", "Tip Calculator", "Tip, total and each person's
 const splitBill = mk("split-bill-calculator", "Split Bill Calculator", "Share a bill with tax and tip so the shares add up to the cent.", ["split bill", "share", "dinner", "friends", "tax", "tip"],
   [N("subtotal", "Bill before tax and tip", 100, 0), N("tax", "Tax (%)", 0, 0, 100, 0.01), N("tip", "Tip (%)", 18, 0, 100, 0.5), BOOL("tipBeforeTax", "Work out the tip before tax", true), N("people", "People", 3, 1, 100, 1)],
   (o) => {
-    const sub = nonneg(o, "subtotal", "Bill"), people = Math.round(pos(o, "people", "People"));
+    const sub = nonneg(o, "subtotal", "Bill"), people = whole(o, "people", "People");
     const taxAmt = r2(sub * nonneg(o, "tax", "Tax") / 100), tipBase = optB(o, "tipBeforeTax") ? sub : sub + taxAmt;
     const tipAmt = r2(tipBase * nonneg(o, "tip", "Tip") / 100);
     const totalC = Math.round((sub + taxAmt + tipAmt) * 100);
@@ -401,7 +405,9 @@ const sip = mk("sip-calculator", "SIP Calculator", "Value of a monthly investmen
 const inflation = mk("inflation-calculator", "Inflation Calculator", "Future price, or what money will be worth, at a steady yearly inflation rate.", ["inflation", "purchasing power", "cost of living", "future value"],
   [N("amount", "Amount today", 100, 0), N("rate", "Inflation per year (%)", 3, -50, 100, 0.1), N("years", "Years", 10, 0, 100), SEL("mode", "Show", "cost", [["cost", "What it will cost then"], ["power", "What it will be worth in today's money"]])],
   (o) => {
-    const a = nonneg(o, "amount", "Amount"), f = Math.pow(1 + num(o, "rate", "Inflation") / 100, nonneg(o, "years", "Years"));
+    const a = nonneg(o, "amount", "Amount");
+    if (num(o, "rate", "Inflation") <= -100) throw new ToolError("Inflation cannot be -100% or lower.");
+    const f = Math.pow(1 + num(o, "rate", "Inflation") / 100, nonneg(o, "years", "Years"));
     return optS(o, "mode") === "power" ? `${money(a)} in ${fmt(num(o, "years", ""))} years buys what ${money(a / f)} buys today.` : `What costs ${money(a)} today would cost about ${money(a * f)} in ${fmt(num(o, "years", ""))} years.`;
   });
 const savingsGoal = mk("savings-goal-calculator", "Savings Goal Calculator", "Monthly deposit needed to reach a goal, deposits made at month end.", ["savings goal", "save", "monthly deposit", "target", "goal"],
@@ -426,7 +432,7 @@ const unitPrice = mk("unit-price-comparison", "Unit Price Comparison", "Which pa
   (_o, input) => {
     const { ranked, label } = compareUnitPrices(needText(input, "your items"));
     const worst = ranked[ranked.length - 1]!.per;
-    return `Best value: ${ranked[0]!.name}\n\n` + table(["Item", "Price", "Size", label, "vs best"], ranked.map((r, i) => [r.name, money(r.price), r.qtyS, fmt(r.per, 4), i === 0 ? "best" : `+${fixed((r.per / ranked[0]!.per - 1) * 100, 1)}%`])) + (worst === ranked[0]!.per ? "\n\nAll items cost the same per unit." : "");
+    return `Best value: ${ranked[0]!.name}\n\n` + table(["Item", "Price", "Size", label, "vs best"], ranked.map((r, i) => [r.name, money(r.price), r.qtyS, fmt(r.per, 4), i === 0 ? "best" : ranked[0]!.per === 0 ? (r.per === 0 ? "+0.0%" : "costs more") : `+${fixed((r.per / ranked[0]!.per - 1) * 100, 1)}%`])) + (worst === ranked[0]!.per ? "\n\nAll items cost the same per unit." : "");
   }, { accepts: { text: true } });
 const vat = mk("vat-gst-sales-tax-calculator", "VAT / GST / Sales Tax", "Add tax to a price or take it out of one. Tax is rounded to the cent.", ["vat", "gst", "sales tax", "tax", "net", "gross"],
   [N("amount", "Amount", 100, 0), N("rate", "Tax rate (%)", 20, 0, 100, 0.01), SEL("mode", "What is the amount?", "add", [["add", "Price without tax (add tax)"], ["remove", "Price with tax (take tax out)"]])],
@@ -511,7 +517,9 @@ const expRoot = mk("exponent-root-calculator", "Exponent & Root Calculator", "Ra
     if (optS(o, "mode") === "root") {
       if (b === 0) throw new ToolError("A zero-th root does not exist.");
       if (a < 0 && !(Number.isInteger(b) && Math.abs(b % 2) === 1)) throw new ToolError("That root of a negative number is not a real number.");
+      if (a === 0 && b < 0) throw new ToolError("A negative root of zero is undefined.");
       const r = a < 0 ? -Math.pow(-a, 1 / b) : Math.pow(a, 1 / b);
+      if (!Number.isFinite(r)) throw new ToolError("That result is too large to show.");
       return `The ${fmt(b)}-th root of ${fmt(a)} = ${fmt(r)}`;
     }
     if (a === 0 && b < 0) throw new ToolError("Zero to a negative power is undefined.");
@@ -520,7 +528,9 @@ const expRoot = mk("exponent-root-calculator", "Exponent & Root Calculator", "Ra
       const exact = BigInt(sa) ** BigInt(b);
       return `${sa} ^ ${b} = ${exact}`;
     }
-    return `${fmt(a)} ^ ${fmt(b)} = ${fmt(Math.pow(a, b))}`;
+    const p = Math.pow(a, b);
+    if (!Number.isFinite(p)) throw new ToolError("That result is too large to show.");
+    return `${fmt(a)} ^ ${fmt(b)} = ${fmt(p)}`;
   });
 const logTool = mk("logarithm-calculator", "Logarithm Calculator", "Logarithm of a number in any base, plus ln, log10 and log2.", ["logarithm", "log", "ln", "natural log", "log base"],
   [N("x", "Number", 8, undefined, undefined, undefined), TXT("base", "Base (a number, or e)", "2")],
@@ -634,7 +644,8 @@ const fuelCost = mk("fuel-cost-calculator", "Fuel Cost Calculator", "Fuel needed
 const electricity = mk("electricity-cost-calculator", "Electricity Cost Calculator", "Running cost of an appliance per day, month and year from its watts and your tariff.", ["electricity", "power cost", "kwh", "appliance", "energy bill", "watts"],
   [N("watts", "Power use (watts)", 100, 0), N("hours", "Hours used per day", 10, 0, 24, 0.1), N("rate", "Price per kWh", 0.15, 0, undefined, 0.001), N("count", "Number of devices", 1, 1, 1000, 1)],
   (o) => {
-    const kwh = pos(o, "watts", "Power") * nonneg(o, "hours", "Hours") * Math.round(pos(o, "count", "Devices")) / 1000, rate = nonneg(o, "rate", "Price");
+    if (num(o, "hours", "Hours") > 24) throw new ToolError("A day only has 24 hours.");
+    const kwh = pos(o, "watts", "Power") * nonneg(o, "hours", "Hours") * whole(o, "count", "Devices") / 1000, rate = nonneg(o, "rate", "Price");
     return table(["Period", "Energy (kWh)", "Cost"], [["Day", fmt(kwh, 8), money(kwh * rate)], ["30 days", fmt(kwh * 30, 8), money(kwh * 30 * rate)], ["365 days", fmt(kwh * 365, 8), money(kwh * 365 * rate)]]);
   });
 const pace = mk("running-pace-calculator", "Running Pace Calculator", "Pace per km and mile, speed and race time predictions (Riegel formula).", ["running", "pace", "marathon", "5k", "race predictor", "speed"],

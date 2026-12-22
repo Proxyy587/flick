@@ -156,8 +156,10 @@ const cellText = (xml: string) => [...xml.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/
 export interface Sheet { name: string; rows: string[][] }
 const BUILTIN_DATE = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 45, 46, 47]);
 export function serialToIso(serial: number): string {
-  const ms = Math.round((serial - 25569) * DAY), d = new Date(ms);
+  const ms = Math.round((serial - 25569) * 86400) * 1000, d = new Date(ms);
+  if (Number.isNaN(d.getTime())) return String(serial);
   const t = d.toISOString();
+  if (serial >= 0 && serial < 1) return t.slice(11, 19); // a time of day with no date
   return Number.isInteger(serial) ? t.slice(0, 10) : t.slice(0, 19).replace("T", " ");
 }
 /** Reads every worksheet of an .xlsx as text. Dates are written as ISO; formulas give their last saved value. */
@@ -174,6 +176,8 @@ export function readXlsx(bytes: Uint8Array): Sheet[] {
   for (const m of styles.matchAll(/<numFmt\b[^>]*>/g)) custom.set(+attr(m[0], "numFmtId"), attr(m[0], "formatCode"));
   const xfs = (styles.match(/<cellXfs\b[\s\S]*?<\/cellXfs>/)?.[0].match(/<xf\b[^>]*>/g) ?? []).map((x) => +attr(x, "numFmtId"));
   const isDateXf = xfs.map((id) => BUILTIN_DATE.has(id) || (custom.has(id) && /[ymdhs]/i.test(custom.get(id)!.replace(/"[^"]*"|\[[^\]]*\]|\\./g, ""))));
+  // Some Mac workbooks count days from 1904, not 1900.
+  const shift1904 = /<workbookPr\b[^>]*\bdate1904="(1|true)"/.test(wb) ? 1462 : 0;
   const out: Sheet[] = [];
   for (const m of wb.matchAll(/<sheet\b[^>]*>/g)) {
     const name = attr(m[0], "name"), target = rels.get(attr(m[0], "r:id")) ?? "", path = target.startsWith("/") ? target.slice(1) : "xl/" + target;
@@ -187,11 +191,13 @@ export function readXlsx(bytes: Uint8Array): Sheet[] {
         const v = unxml(body.match(/<v>([\s\S]*?)<\/v>/)?.[1] ?? "");
         let val = "";
         if (t === "s") val = shared[+v] ?? ""; else if (t === "inlineStr") val = cellText(body); else if (t === "b") val = v === "1" ? "TRUE" : "FALSE"; else if (t === "str" || t === "e") val = v;
-        else if (v !== "" && isDateXf[s] && Number.isFinite(+v)) val = serialToIso(+v);
+        else if (v !== "" && isDateXf[s] && Number.isFinite(+v)) val = serialToIso(+v >= 1 ? +v + shift1904 : +v);
         else val = v;
+        if (!(idx >= 0 && idx < 16384)) throw new Error("This workbook has a cell outside Excel's limits, so the file looks damaged.");
         row[idx] = val; next = idx + 1;
       }
       const at = Number.isFinite(rn) && rn >= 0 ? rn : rows.length;
+      if (at >= 1_048_576) throw new Error("This workbook has a row outside Excel's limits, so the file looks damaged.");
       while (rows.length < at) rows.push([]);
       rows[at] = Array.from(row, (x) => x ?? "");
     }
@@ -215,7 +221,7 @@ export function writeXlsx(rows: string[][], sheetName = "Sheet1", boldHeader = t
   const cols = Math.max(1, ...rows.map((r) => r.length));
   const widths = Array.from({ length: cols }, (_, i) => Math.min(60, Math.max(8, ...rows.slice(0, 200).map((r) => (r[i] ?? "").length + 2))));
   const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0">${boldHeader ? '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>' : ""}</sheetView></sheetViews><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${sheetRows}</sheetData></worksheet>`;
-  const name = xesc(sheetName.replace(/[\\/?*[\]:]/g, " ").slice(0, 31) || "Sheet1");
+  const name = xesc(sheetName.replace(/[\\/?*[\]:]/g, " ").slice(0, 31).replace(/^'+|'+$/g, "") || "Sheet1").replace(/"/g, "&quot;");
   return zipSync({
     "[Content_Types].xml": strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`),
     "_rels/.rels": strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`),

@@ -7,7 +7,10 @@ export function safeDecode(s: string, plusAsSpace = false): string {
 }
 export function parseQuery(q: string): [string, string][] {
   if (!q.includes("?") && /^\s*(?:[a-z][a-z0-9+.-]*:\/\/|\/)/i.test(q)) return [];
-  const s = q.trim().replace(/^[^?]*\?/, "").replace(/#.*$/, "").replace(/^\?/, "");
+  let t = q.trim();
+  // Drop what is before "?" only when it is an address, not part of a bare query such as q=why?&n=1.
+  if (/^(?:[a-z][a-z0-9+.-]*:\/\/|\/)/i.test(t) || !/^[^?]*[=&]/.test(t)) t = t.replace(/^[^?]*\?/, "");
+  const s = t.replace(/#.*$/, "").replace(/^\?/, "");
   if (!s) return [];
   return s.split("&").filter(Boolean).map((p) => {
     const i = p.indexOf("=");
@@ -16,8 +19,10 @@ export function parseQuery(q: string): [string, string][] {
 }
 export function toUrl(s: string): URL {
   const t = s.trim();
-  try { return new URL(t); } catch { /* try adding a scheme */ }
-  if (!/^[a-z][a-z0-9+.-]*:/i.test(t) || /^[^/]+:\d+(\/|$)/.test(t)) {
+  // "localhost:3000" and "example.com:8080" parse as a made-up scheme, so treat host:port as a web address.
+  const hostPort = /^[^/?#:]+:\d+(?:[/?#]|$)/.test(t);
+  if (!hostPort) try { return new URL(t); } catch { /* try adding a scheme */ }
+  if (hostPort || !/^[a-z][a-z0-9+.-]*:/i.test(t)) {
     try { const u = new URL("https://" + t.replace(/^\/\//, "")); if (u.hostname.includes(".") || u.hostname === "localhost") return u; } catch { /* fall through */ }
   }
   throw new ToolError(`"${t.length > 60 ? t.slice(0, 60) + "..." : t}" does not look like a web address. Try https://example.com/page`);
@@ -128,7 +133,7 @@ export function buildQuery(src: string, plus: boolean): string {
     if (!line || line.startsWith("#")) return;
     const m = /^([^=:]+?)\s*[=:]\s*(.*)$/.exec(line);
     if (!m) throw new ToolError(`Line ${i + 1} needs a name and a value, like city=Paris.`);
-    const enc = (s: string) => { const e = encodeURIComponent(s).replace(/[!'()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase()); return plus ? e.replace(/%20/g, "+") : e; };
+    const enc = (s: string) => { if (/\p{Surrogate}/u.test(s)) throw new ToolError(`Line ${i + 1} has a broken character that cannot be encoded.`); const e = encodeURIComponent(s).replace(/[!'()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase()); return plus ? e.replace(/%20/g, "+") : e; };
     pairs.push(`${enc(m[1]!.trim())}=${enc(m[2]!)}`);
   });
   if (!pairs.length) throw new ToolError("Add at least one line like name=value.");
@@ -162,7 +167,7 @@ export const queryStringParser = defineTool({
     const ps = parseQuery(src);
     if (!ps.length) throw new ToolError("No query parameters found. They look like ?name=value&other=1");
     if (optS(o, "format") === "json") {
-      const obj: Record<string, string | string[]> = {};
+      const obj = Object.create(null) as Record<string, string | string[]>;
       for (const [k, v] of ps) { const c = obj[k]; obj[k] = c === undefined ? v : Array.isArray(c) ? [...c, v] : [c, v]; }
       return { text: JSON.stringify(obj, null, 2), meta: { params: ps.length } };
     }
