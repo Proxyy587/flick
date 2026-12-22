@@ -13,7 +13,12 @@
 - Releases publish only after every platform is uploaded, so installed apps never see a half-built `latest.json`.
 
 ## [Unreleased]
-#### Wheel: drag and keys
+#### 0.2.0: the wheel
+- Put any tool on the wheel: Settings > Wheel > "Add any tool", or "Add to wheel" on a tool's page (desktop app). Up to nine moves per file type.
+- Several files of one type get that type's wheel (three photos = image wheel); one-file tools now run once per file.
+- All tools: five collections for common jobs.
+
+### Wheel: drag and keys
 - Dropping a dragged file on a move now runs that move. 13 moves (Extract, Reorder, Format, Sort and others) were missing from the desktop app's list and only reopened the wheel.
 - Fixed: submenu choices vanishing as you moved to them, wrong pointer position with two displays of different density, Finder file-reference URLs losing the file's name, and drops on the empty wheel doing nothing. Releasing away from the wheel now cancels.
 - New: pick the key to hold while dragging (Shift, Fn, Option, Control, Command), and tap a key pair (Fn+Shift on macOS) to open the wheel. Settings > Wheel.

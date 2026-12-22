@@ -1,7 +1,8 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { ACCENTS, DEFAULT_WHEEL_LOOK, WHEEL_ACCENTS, WHEEL_MATERIALS, WHEEL_STYLES, accentStore, applyTheme, themeStore, wheelLookStore, wheelSize, wheelPrefsStore, type WheelStyle } from "@/lib/store";
-import { arrange, kindIcon, wheelFor, type Kind } from "@/lib/actions";
+import { arrange, withAdded, kindIcon, wheelFor, type Kind } from "@/lib/actions";
+import { findMoves, MAX_MOVES, TOOL_MOVE } from "@/lib/wheel-moves";
 import { WHEEL_ICONS } from "@/lib/wheel-icons";
 import { Wheel } from "./wheel";
 import { PixelIcon } from "./pixel";
@@ -138,7 +139,12 @@ function StyleThumb({ id }: { id: WheelStyle }) {
 export function WheelCard() {
   const look = wheelLookStore.use(), prefs = wheelPrefsStore.use(), setLook = (p: Partial<typeof look>) => wheelLookStore.set({ ...look, ...p });
   const [kind, setKind] = useState<Kind>("image"), [active, setActive] = useState(-1);
-  const full = wheelFor(kind, 1), shown = arrange(full, prefs);
+  const full = withAdded(wheelFor(kind, 1), prefs), shown = arrange(wheelFor(kind, 1), prefs);
+  const [find, setFind] = useState(""), added = prefs.added?.[kind] ?? [];
+  const onWheel = new Set([...added, ...full.actions.flatMap((a) => [a, ...(a.menu ?? [])]).map((a) => a.tool ?? "")]);
+  const matches = findMoves(find, kind, onWheel), isFull = shown.actions.length >= MAX_MOVES;
+  const addTool = (id: string) => { wheelPrefsStore.set({ ...prefs, added: { ...prefs.added, [kind]: [...added, id] } }); setFind(""); };
+  const removeTool = (moveId: string) => wheelPrefsStore.set({ ...prefs, hidden: prefs.hidden.filter((h) => h !== key(moveId)), added: { ...prefs.added, [kind]: added.filter((x) => TOOL_MOVE + x !== moveId) } });
   const key = (id: string) => `${kind}.${id}`;
   const ids = [...shown.actions.map((a) => a.id), ...full.actions.filter((a) => !shown.actions.includes(a)).map((a) => a.id)];
   const [dragId, setDragId] = useState<string | null>(null);
@@ -161,6 +167,7 @@ export function WheelCard() {
         <span className="grip" aria-hidden><i /><i /><i /><i /><i /><i /></span>
         <span className="move-ico">{WHEEL_ICONS[a.icon] ? <svg viewBox="0 0 24 24" width="18" height="18"><path d={WHEEL_ICONS[a.icon]} /></svg> : <PixelIcon name={a.icon} size={16} />}</span>
         <span className="move-name">{a.label}</span>
+        {id.startsWith(TOOL_MOVE) && <button type="button" className="icon-btn move-remove" aria-label={`Remove ${a.label} from the wheel`} title="Remove from the wheel" onClick={() => removeTool(id)}><PixelIcon name="x" size={14} /></button>}
         <Switch on={on} label={`Show ${a.label}`} set={() => toggle(id)} />
       </div>
     );
@@ -194,8 +201,15 @@ export function WheelCard() {
         <div className="row-flex between gap-3 wrap"><div><div style={{ fontWeight: 500 }}>Moves</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Drag to reorder. Switch off what you never use.</div></div>
           <div className="seg" role="group" aria-label="File type">{KINDS.map((k) => <button key={k.id} aria-pressed={kind === k.id} onClick={() => { setKind(k.id); setActive(-1); }}>{k.label}</button>)}</div></div>
         <div className="move-list">{order.map(row)}</div>
+        <div className="move-add">
+          <input className="input" type="search" value={find} onChange={(e) => setFind(e.target.value)} disabled={isFull} aria-label={`Add any tool to the ${KINDS.find((k) => k.id === kind)!.label} wheel`} placeholder={isFull ? `The wheel is full (${MAX_MOVES}). Switch one off to add another.` : "Add any tool: type watermark, blur, merge…"} autoComplete="off" />
+          {find.trim() && <div className="move-found" role="listbox" aria-label="Matching tools">
+            {matches.map((t) => <button key={t.id} type="button" role="option" aria-selected={false} onClick={() => addTool(t.id)}><b>{t.name}</b><span>{t.description}</span></button>)}
+            {!matches.length && <p className="faint">No tool for {KINDS.find((k) => k.id === kind)!.label.toLowerCase()} matches that.</p>}
+          </div>}
+        </div>
         {hiddenIds.length > 0 && <><div className="faint move-sub">Hidden</div><div className="move-list">{hiddenIds.map(row)}</div></>}
-        <div><button className="btn btn-ghost" onClick={() => wheelPrefsStore.set({ hidden: prefs.hidden.filter((h) => !h.startsWith(`${kind}.`)), order: { ...prefs.order, [kind]: [] } })}>Reset {KINDS.find((k) => k.id === kind)!.label.toLowerCase()}</button></div>
+        <div><button className="btn btn-ghost" onClick={() => wheelPrefsStore.set({ hidden: prefs.hidden.filter((h) => !h.startsWith(`${kind}.`)), order: { ...prefs.order, [kind]: [] }, added: { ...prefs.added, [kind]: [] } })}>Reset {KINDS.find((k) => k.id === kind)!.label.toLowerCase()}</button></div>
       </div>
     </section>
   );

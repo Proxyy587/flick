@@ -9,6 +9,7 @@ import { motionAllowed } from "./pixel";
 import { getTool } from "@/lib/catalog";
 import { downloadOutput, downloadZip } from "@/lib/files";
 import { isCancel, runTool, type Run } from "@/lib/runner";
+import { runEach } from "@/lib/run-each";
 import { RAN_EVENT } from "@/lib/support";
 import { formatBytes } from "@/lib/format";
 import { platform, desktop } from "@/lib/platform";
@@ -34,13 +35,19 @@ function useToolRun(toolId: string) {
     run.current?.cancel(); const mine = ++seq.current; setRunning(true); setErr(null); setProg(0);
     const t = getTool(toolId), textual = (f: FileInput) => !/^(image|audio|video)\//.test(f.type) && f.type !== "application/pdf" && f.type !== "application/zip";
     // Tools that work on text get the file's contents as text; the rest get the files.
-    const input = t?.accepts.text && files.length === 1 && textual(files[0]!) ? { text: new TextDecoder().decode(files[0]!.bytes.slice(0, 5_000_000)) } : { files };
-    const r = runTool(toolId, input, options, (p) => mine === seq.current && setProg(p)); run.current = r;
-    try { const o = await r.promise; if (mine === seq.current) { setOut(o); setRunning(false); window.dispatchEvent(new Event(RAN_EVENT)); } return o; }
+    const one = (list: FileInput[], done: number, of: number) => {
+      const input = t?.accepts.text && list.length === 1 && textual(list[0]!) ? { text: new TextDecoder().decode(list[0]!.bytes.slice(0, 5_000_000)) } : { files: list };
+      const r = runTool(toolId, input, options, (p) => mine === seq.current && setProg((done + p) / of)); run.current = r;
+      return r.promise;
+    };
+    const work = () => files.length > (t?.accepts.max ?? 1)
+      ? runEach(files, EXT[toolId] ?? ".txt", (f, i) => (mine === seq.current ? one([f], i, files.length) : Promise.reject(Object.assign(new Error("Cancelled"), { name: "AbortError" }))))
+      : one(files, 0, 1);
+    try { const o = await work(); if (mine === seq.current) { setOut(o); setRunning(false); window.dispatchEvent(new Event(RAN_EVENT)); } return o; }
     catch (e) { if (isCancel(e)) return null; if (mine === seq.current) { setErr((e as Error).message); setOut(null); setRunning(false); } return null; }
   }, [toolId]);
   useEffect(() => () => run.current?.cancel(), []);
-  return { out, err, running, prog, start, cancel: () => { run.current?.cancel(); setRunning(false); }, reset: () => { setOut(null); setErr(null); } };
+  return { out, err, running, prog, start, cancel: () => { seq.current++; run.current?.cancel(); setRunning(false); }, reset: () => { setOut(null); setErr(null); } };
 }
 
 /* ---------- previews of files and results ---------- */

@@ -61,7 +61,8 @@ export const wheelSize = (l: Partial<WheelLook>) => Math.max(240, Math.min(360, 
 /** Black or white text, whichever reads on this colour. */
 export const onColor = (hex: string) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim()); if (!m) return "#fff"; const n = parseInt(m[1]!, 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return 0.2126 * r + 0.7152 * g + 0.0722 * b > 150 ? "#14151a" : "#ffffff"; };
 /** Which moves each kind of file shows on the wheel, and in what order. `hidden` holds "kind.actionId"; `order` holds action ids per kind. */
-export interface WheelPrefs { hidden: string[]; order: Record<string, string[]> }
+/** `added` holds, per kind, ids of tools the user put on the wheel themselves. */
+export interface WheelPrefs { hidden: string[]; order: Record<string, string[]>; added?: Record<string, string[]> }
 export const wheelPrefsStore = createStore<WheelPrefs>("gb:wheel-prefs:v1", { hidden: [], order: {} });
 export const motionStore = createStore<"system" | "reduced" | "full">("gb:motion:v1", "system");
 

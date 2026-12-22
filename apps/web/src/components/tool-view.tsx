@@ -11,7 +11,10 @@ import { getTool, isLive, toolIcon, toolsIn, CATEGORY_META } from "@/lib/catalog
 import { downloadOutput, downloadZip, readFiles, takePending } from "@/lib/files";
 import { isCancel, runTool, type Run } from "@/lib/runner";
 import { RAN_EVENT } from "@/lib/support";
-import { favoritesStore, pushRecent, toggleFavorite } from "@/lib/store";
+import { favoritesStore, pushRecent, toggleFavorite, wheelPrefsStore } from "@/lib/store";
+import { arrange, wheelFor } from "@/lib/actions";
+import { homeKind, MAX_MOVES } from "@/lib/wheel-moves";
+import { desktop } from "@/lib/platform";
 import { platform } from "@/lib/platform";
 import { formatBytes } from "@/lib/format";
 
@@ -172,7 +175,10 @@ export function ToolView({ id, preset, heading, blurb }: { id: string; preset?: 
             {mimes && <span className="badge">{mimes}</span>}
           </div>
         </div>
-        <button className="icon-btn" aria-pressed={isFav} aria-label={isFav ? "Remove from favorites" : "Add to favorites"} onClick={() => { toggleFavorite(tool.id); toast(isFav ? "Removed from favorites" : "Added to favorites"); }}><PixelIcon name="star" size={24} /></button>
+        <div className="tool-head-actions">
+          <WheelToggle tool={tool} />
+          <button className="icon-btn" aria-pressed={isFav} aria-label={isFav ? "Remove from favorites" : "Add to favorites"} onClick={() => { toggleFavorite(tool.id); toast(isFav ? "Removed from favorites" : "Added to favorites"); }}><PixelIcon name="star" size={24} /></button>
+        </div>
       </header>
 
       <div className="tool-split" data-has-result={!!out && !err}>
@@ -302,6 +308,18 @@ export function Result({ out, onUse, canUse, toolId, inputs, announce = true }: 
     </section>
   );
 }
+/** Desktop only: put this tool on the wheel (or take it off) without going to Settings. */
+function WheelToggle({ tool }: { tool: ToolDefinition }) {
+  const { toast } = useApp(), prefs = wheelPrefsStore.use(), [host, setHost] = useState(false);
+  useEffect(() => setHost(!!desktop()), []);
+  const kind = homeKind(tool); if (!host || !kind) return null;
+  const added = prefs.added?.[kind] ?? [], on = added.includes(tool.id), name = kind === "other" ? "any-file" : kind.length < 4 || kind === "json" ? kind.toUpperCase() : kind;
+  if (!on && [...wheelFor(kind, 1).actions, ...wheelFor(kind, 2).actions].some((a) => [a, ...(a.menu ?? [])].some((x) => x.tool === tool.id))) return null;   // already a built-in move
+  const full = !on && arrange(wheelFor(kind, 1), prefs).actions.length >= MAX_MOVES;
+  const flip = () => { wheelPrefsStore.set({ ...prefs, added: { ...prefs.added, [kind]: on ? added.filter((x) => x !== tool.id) : [...added, tool.id] } }); toast(on ? `Removed from the ${name} wheel` : `Added to the ${name} wheel`); };
+  return <button type="button" className="btn btn-secondary btn-sm" aria-pressed={on} disabled={full} title={full ? "That wheel is full. Switch a move off in Settings first." : `The wheel that opens on ${name} files`} onClick={flip}>{on ? "On the wheel" : "Add to wheel"}</button>;
+}
+
 /** A password or secret: hidden as you type, with a button to check it. */
 function SecretInput({ id, value, placeholder, set }: { id: string; value: string; placeholder?: string; set: (v: string) => void }) {
   const [show, setShow] = useState(false);

@@ -64,3 +64,16 @@ test("a PDF gets PDF moves", async ({ page }) => {
   await begin(page, "/tmp/report.pdf");
   await expect(page.locator('.wheel-petal[aria-label="Split"]')).toBeAttached();
 });
+
+test("several photos keep the image wheel", async ({ page }) => {
+  await open(page);
+  await emit(page, "dock-begin", ["/tmp/a.jpg", "/tmp/b.png"]);
+  await expect(page.getByRole("menuitem", { name: "Compress" })).toBeVisible();
+});
+test("a tool you added is a move you can drop on", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("gb:wheel-prefs:v1", JSON.stringify({ hidden: [], order: { image: ["tool:exif-remover"] }, added: { image: ["exif-remover"] } })));
+  await open(page);
+  await begin(page, "/tmp/photo.png");
+  await dropAt(page, await at(page, 0, 0.37));
+  await expect.poll(async () => (await sent(page)).at(-1)?.action).toBe("tool:exif-remover");
+});

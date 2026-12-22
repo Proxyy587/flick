@@ -6,7 +6,7 @@ import { wheelFor, type Kind } from "./actions";
 const at = (deg: number, r: number) => [r * Math.sin((deg * Math.PI) / 180), -r * Math.cos((deg * Math.PI) / 180)] as const;
 
 describe("hitWheel", () => {
-  for (const size of [240, 320, 360]) for (const n of [2, 3, 5, 7]) it(`finds every slice (${n} moves, ${size}px)`, () => {
+  for (const size of [240, 320, 360]) for (const n of [2, 3, 5, 7, 9]) it(`finds every slice (${n} moves, ${size}px)`, () => {
     for (let a = 0; a < 360; a += 3) {
       const [x, y] = at(a, size * 0.38), h = hitWheel(x, y, size, n, [], -1);
       expect(h.i).toBe(Math.floor(((a + 180 / n) % 360) / (360 / n)));

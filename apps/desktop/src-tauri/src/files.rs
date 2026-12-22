@@ -17,6 +17,11 @@ pub const MAX_BYTES: u64 = 512 * 1024 * 1024;
 pub const ACTIONS: &[&str] = &["wheel", "compress", "to-jpg", "to-png", "to-webp", "crop", "resize", "background", "metadata", "rotate", "split", "extract", "reorder", "to-txt", "merge",
     "zip", "inspect", "hash", "rename", "format", "minify", "csv", "yaml", "validate", "json", "count", "sort", "dedupe", "b64"];
 
+/// A built-in move, or `tool:<id>`: a tool the user added to their wheel. The id is only ever looked up, never run as a path or command.
+pub fn is_action(a: &str) -> bool {
+    ACTIONS.contains(&a) || a.strip_prefix("tool:").map_or(false, |id| !id.is_empty() && id.len() <= 80 && id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-'))
+}
+
 pub fn pct_decode(s: &str) -> String { decode(s, true) }
 /// Paths inside `file://` URLs: a `+` is a plus, not a space.
 fn pct_decode_path(s: &str) -> String { decode(s, false) }
@@ -37,7 +42,7 @@ pub fn parse_url(u: &str) -> Option<(Option<String>, PathBuf)> {
     let q = u.strip_prefix("gizmobit://")?.split_once('?')?.1;
     let (mut action, mut path) = (None, None);
     for kv in q.split('&') { if let Some((k, v)) = kv.split_once('=') { match k { "action" => action = Some(pct_decode(v)), "path" => path = Some(PathBuf::from(pct_decode(v))), _ => {} } } }
-    Some((action.filter(|a| ACTIONS.contains(&a.as_str())), path?))
+    Some((action.filter(|a| is_action(a)), path?))
 }
 
 /// Moves that run the moment they arrive and write a result. A deep link can be opened by any web page, so these never run from one:
@@ -45,14 +50,14 @@ pub fn parse_url(u: &str) -> Option<(Option<String>, PathBuf)> {
 pub const INSTANT_ACTIONS: &[&str] = &["to-jpg", "to-png", "to-webp", "rotate", "split", "to-txt", "merge", "zip", "inspect", "hash", "format", "minify", "csv", "yaml", "validate", "json", "count", "sort", "dedupe", "b64"];
 /// Deep-link flavour of `parse_url`: drops actions that would run without a click.
 pub fn parse_url_untrusted(u: &str) -> Option<(Option<String>, PathBuf)> {
-    parse_url(u).map(|(a, p)| (a.filter(|x| !INSTANT_ACTIONS.contains(&x.as_str())), p))
+    parse_url(u).map(|(a, p)| (a.filter(|x| !INSTANT_ACTIONS.contains(&x.as_str()) && !x.starts_with("tool:")), p))
 }
 
 /// Command-line / second-instance arguments: `--action compress /a.png /b.png`, deep-link URLs, or bare paths.
 pub fn parse_args(args: &[String]) -> (Vec<PathBuf>, Option<String>) {
     let (mut paths, mut action) = (vec![], None); let mut it = args.iter().skip(1);
     while let Some(a) = it.next() {
-        if a == "--action" { if let Some(v) = it.next() { if ACTIONS.contains(&v.as_str()) { action = Some(v.clone()); } } }
+        if a == "--action" { if let Some(v) = it.next() { if is_action(v) { action = Some(v.clone()); } } }
         else if a.starts_with("gizmobit://") || a.starts_with("file://") { if let Some((act, p)) = parse_url(a) { paths.push(p); if act.is_some() { action = act; } } }
         else if !a.starts_with("--") { paths.push(PathBuf::from(a)); }
     }
@@ -82,7 +87,7 @@ pub fn take_pending(app: AppHandle) -> Vec<Delivery> { std::mem::take(&mut *app.
 
 #[tauri::command]
 pub fn open_files(app: AppHandle, paths: Vec<String>, action: Option<String>) {
-    deliver(&app, paths.into_iter().map(PathBuf::from).collect(), action.filter(|a| ACTIONS.contains(&a.as_str())));
+    deliver(&app, paths.into_iter().map(PathBuf::from).collect(), action.filter(|a| is_action(a)));
 }
 
 #[tauri::command]
@@ -129,6 +134,10 @@ mod tests {
         assert_eq!(parse_url_untrusted("gizmobit://act?action=to-jpg&path=%2Ftmp%2Fa.png").unwrap().0, None);
         assert_eq!(parse_url_untrusted("gizmobit://act?action=compress&path=%2Ftmp%2Fa.png").unwrap().0.as_deref(), Some("compress"));
         assert_eq!(parse_url("gizmobit://act?action=to-jpg&path=%2Ftmp%2Fa.png").unwrap().0.as_deref(), Some("to-jpg"));   // trusted callers keep it
+    }
+    #[test] fn added_tools_are_moves_but_never_from_a_deep_link() {
+        assert!(is_action("tool:image-watermark")); assert!(!is_action("tool:")); assert!(!is_action("tool:../x"));
+        assert_eq!(parse_url_untrusted("gizmobit://act?action=tool%3Aimage-watermark&path=%2Ftmp%2Fa.png").unwrap().0, None);
     }
     #[test] fn plus_in_file_urls_is_a_plus() { assert_eq!(parse_url("file:///tmp/a+b.png").unwrap().1, PathBuf::from("/tmp/a+b.png")); }
     #[test] fn parses_argv() {

@@ -60,3 +60,6 @@ To ship: `node scripts/bump-version.mjs patch|minor|major`, commit, push to main
 
 One-time setup: add the repo secrets `TAURI_SIGNING_PRIVATE_KEY` (contents of `~/.tauri/flick-updater.key` on the machine that generated it) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (empty). The matching public key is in `tauri.conf.json`. Lose the private key and existing installs can never update again, so back it up. Local signed builds: `TAURI_SIGNING_PRIVATE_KEY="$(cat ~/.tauri/flick-updater.key)" pnpm tauri build`.
 Apps built before this feature have no updater: those users must install once by hand. Not verified: a real update from one published version to the next, on any OS.
+
+## Your own wheel moves (0.2.0)
+A user-added move has the id `tool:<toolId>`. It opens the tool's options sheet with the files loaded. The host accepts it from the dock, the command line and the app, never from a `gizmobit://` link. Saved in `gb:wheel-prefs:v1` under `added`, per file type.

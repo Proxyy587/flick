@@ -50,7 +50,7 @@ function HowItWorks({ mac }: { mac: boolean }) {
       <div className="l-how-card">
         <ol className="l-steps">
           <li><span className="chip">01</span><div><h3>select a file</h3><p>in Finder, Explorer or Files. one file or many.</p></div></li>
-          <li><span className="chip">02</span><div><h3>press the shortcut</h3><p>or right-click, or drag and hold shift. <Keys mac={mac} /></p></div></li>
+          <li><span className="chip">02</span><div><h3>press the shortcut</h3><p>or right-click, or drag and hold shift{mac ? ", or tap fn + shift" : ""}. <Keys mac={mac} /></p></div></li>
           <li><span className="chip">03</span><div><h3>pick a move</h3><p>the ring shows only what fits that file.</p></div></li>
         </ol>
         <StaticWheel />
@@ -81,7 +81,8 @@ function Managers({ mac }: { mac: boolean }) {
         <ul className="l-trig">
           <li><h3>Shortcut</h3><p>Select, press <Keys mac={mac} />, done. Works in any app with a selection.</p></li>
           <li><h3>Right-click</h3><p>Every file gets an Open in {BRAND.name} entry in its context menu.</p></li>
-          <li><h3>Drag and hold shift</h3><p>Drag a file anywhere and hold <kbd>shift</kbd>. The ring opens under your hand.</p></li>
+          <li><h3>Drag and hold shift</h3><p>Drag a file anywhere and hold <kbd>shift</kbd>. The ring opens under your hand. Pick another key if you like.</p></li>
+          <li><h3>Put any tool on it</h3><p>Add the tools you reach for, from Settings or from the tool’s own page.</p></li>
         </ul>
       </div>
     </Reveal>

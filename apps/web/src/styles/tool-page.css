@@ -129,3 +129,25 @@ html .app-ui .doc-sec > summary, html .doc-sec > summary, html .doc-review summa
 /* masked password and secret options */
 .secret-field { display: flex; gap: 8px; align-items: center; }
 .secret-field .input { flex: 1; min-width: 0; }
+
+/* "Add to wheel" on tool pages */
+.tool-head-actions { display: flex; align-items: center; gap: 8px; }
+
+/* adding any tool to the wheel (Settings > Wheel) */
+.move-add { display: grid; gap: 6px; }
+.move-add .input { width: 100%; }
+.move-found { display: grid; gap: 4px; }
+.move-found button { display: grid; gap: 2px; text-align: left; padding: 8px 12px; border: 0; border-radius: var(--r-md, 10px); background: transparent; color: inherit; cursor: pointer; }
+.move-found button:hover, .move-found button:focus-visible { background: color-mix(in srgb, currentColor 8%, transparent); }
+.move-found span { font-size: var(--t-xs); opacity: .65; }
+.move-found p { font-size: var(--t-sm); padding: 4px 12px; margin: 0; }
+.move-remove { width: 26px; height: 26px; }
+
+/* collections on All tools */
+.tx-sets { display: flex; flex-wrap: wrap; gap: 8px; }
+.tx-sets > .tx-set { flex: 1 1 200px; }
+.tx-set { display: grid; gap: 4px; align-content: start; text-align: left; padding: 14px 16px; border: 1px solid transparent; border-radius: var(--r-lg, 16px); background: color-mix(in srgb, currentColor 5%, transparent); color: inherit; cursor: pointer; }
+.tx-set:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+.tx-set[aria-pressed="true"] { border-color: currentColor; }
+.tx-set b { font-size: var(--t-sm); }
+.tx-set span { font-size: var(--t-xs); opacity: .65; }
