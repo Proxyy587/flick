@@ -15,6 +15,12 @@ const CARDS: Record<Os, { name: string; state: "tested" | "untested"; label: str
   windows: { name: "Windows", state: "untested", label: "built in CI, untested", blurb: "Download the .exe and double-click it. The installer does the rest.", points: ["same tools and the same window", "context-menu entries come with the installer", "report what breaks and it gets fixed"] },
   linux: { name: "Linux", state: "untested", label: "built in CI, untested", blurb: "Download the AppImage, make it executable, and run it. A .deb is on the releases page.", points: ["same tools and the same window", "file-manager actions are planned", "report what breaks and it gets fixed"] },
 };
+/** The one-time steps after downloading. The installers are not signed by Apple or Microsoft, so each system asks once. */
+const FIRST_OPEN: Record<Os, string[]> = {
+  macos: ["Open the .dmg and drag Flick into Applications.", "Open Flick. macOS says it could not verify it: click Done, not Move to Trash.", "Open System Settings, then Privacy & Security, scroll down and click Open Anyway.", "For the wheel to see your selected files, switch Flick on under Privacy & Security, Accessibility."],
+  windows: ["Run the downloaded .exe.", "If Windows protected your PC appears, click More info, then Run anyway.", "Finish the installer and open Flick from the Start menu."],
+  linux: ["Make the AppImage executable: chmod +x Flick*.AppImage", "Run it. A .deb and .rpm are on the releases page."],
+};
 const BUILD = [`git clone ${repo}.git`, "cd flick", "pnpm install", "pnpm --filter @flick/desktop tauri build"];
 const FAQ = [
   ["Is it free?", `Yes. ${BRAND.name} is MIT licensed, with no account and no trial timer.`],
@@ -36,6 +42,12 @@ export function DownloadPage() {
         <p className="l-sub">the same tools in a native window, plus a shortcut that opens the ring on whatever file you have selected.</p>
         <div className="l-cta"><a className="l-btn l-btn-white" href={pick(links, os)} rel="noopener"><PixelIcon name="download" size={16} />Download for {CARDS[os].name}{os === "macos" ? " (.dmg)" : os === "windows" ? " (.exe)" : ""}</a><Link className="l-btn l-btn-soft" href="/home/">use it on the web</Link></div>
         <p className="l-note">{os === "macos" ? "for Apple silicon. " : ""}no terminal, no GitHub account needed.</p>
+      </section>
+
+      <section className="l-sec dl-first" id="first-open" aria-label="Opening it the first time">
+        <h2 className="h2">opening it the first time.</h2>
+        <p className="l-p">{os === "linux" ? "two steps." : `the app is free and not yet signed with ${os === "windows" ? "Microsoft" : "Apple"}, so your computer asks you once.`}</p>
+        <ol className="dl-steps">{FIRST_OPEN[os].map((s) => <li key={s}>{s}</li>)}</ol>
       </section>
 
       <Reveal className="dl-os">

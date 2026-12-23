@@ -337,3 +337,9 @@ body > .seo-block { box-sizing: border-box; }
 /* nav "open app" pill: text and arrow always on one line */
 .l-nav nav a.l-pill-dark { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; flex: none; }
 .l-nav nav a.l-pill-dark svg { flex: none; width: 14px; height: 14px; }
+
+/* first-open steps on the download page */
+.dl-first { text-align: center; }
+.dl-steps { display: grid; gap: 10px; max-width: 560px; margin: 20px auto 0; padding: 0 0 0 20px; text-align: left; }
+.dl-steps li { line-height: 1.5; }
+.dl-first > h2, .dl-first > p { margin-left: auto; margin-right: auto; }

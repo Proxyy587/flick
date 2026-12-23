@@ -76,6 +76,11 @@ jobs:
           projectPath: apps/desktop
           tagName: v${{ needs.version.outputs.version }}
           releaseName: "Flick v${{ needs.version.outputs.version }}"
+          releaseBody: |
+            **First time opening it** (the app is not yet signed by Apple or Microsoft, so your computer asks once)
+            - **Mac:** open the .dmg (`aarch64` for Apple silicon, `x64` for Intel) and drag Flick into Applications. Open it, click **Done** (not Move to Trash), then System Settings > Privacy & Security > **Open Anyway**.
+            - **Windows:** run the .exe. If "Windows protected your PC" appears, choose **More info** > **Run anyway**.
+            - **Linux:** make the AppImage executable and run it.
           releaseDraft: true   # stays a draft until every platform is uploaded; the publish job below flips it
           prerelease: false
           includeUpdaterJson: true
