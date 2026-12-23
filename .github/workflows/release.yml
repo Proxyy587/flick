@@ -47,6 +47,26 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libgtk-3-dev libx11-dev libxi-dev libxtst-dev libxcb1-dev
       - run: pnpm install --frozen-lockfile
+      # Apple signing and notarization switch on by themselves once these repository secrets exist (docs/DESKTOP.md).
+      # Without them the app is sealed "ad hoc": it opens after "Open Anyway", but is never reported as damaged.
+      - if: matrix.os == 'macos-latest'
+        env:
+          CERT: ${{ secrets.APPLE_CERTIFICATE }}
+          CERT_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          ID: ${{ secrets.APPLE_ID }}
+          APP_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          [ -n "$CERT" ] || exit 0
+          {
+            echo "APPLE_CERTIFICATE=$CERT"
+            echo "APPLE_CERTIFICATE_PASSWORD=$CERT_PASSWORD"
+            echo "APPLE_SIGNING_IDENTITY=$IDENTITY"
+            echo "APPLE_ID=$ID"
+            echo "APPLE_PASSWORD=$APP_PASSWORD"
+            echo "APPLE_TEAM_ID=$TEAM"
+          } >> "$GITHUB_ENV"
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -56,10 +76,19 @@ jobs:
           projectPath: apps/desktop
           tagName: v${{ needs.version.outputs.version }}
           releaseName: "Flick v${{ needs.version.outputs.version }}"
+          releaseBody: |
+            **First time opening it** (the app is not yet signed by Apple or Microsoft, so your computer asks once)
+            - **Mac:** open the .dmg (`aarch64` for Apple silicon, `x64` for Intel) and drag Flick into Applications. Open it, click **Done** (not Move to Trash), then System Settings > Privacy & Security > **Open Anyway**.
+            - **Windows:** run the .exe. If "Windows protected your PC" appears, choose **More info** > **Run anyway**.
+            - **Linux:** make the AppImage executable and run it.
           releaseDraft: true   # stays a draft until every platform is uploaded; the publish job below flips it
           prerelease: false
           includeUpdaterJson: true
           args: ${{ matrix.args }}
+      # A bundle with a broken seal shows as "damaged" on users' Macs: fail the release instead of publishing it.
+      - if: matrix.os == 'macos-latest'
+        run: codesign --verify --deep --strict apps/desktop/src-tauri/target/*-apple-darwin/release/bundle/macos/Flick.app
+
   # Installed apps read releases/latest/download/latest.json. Publishing only after ALL platforms are attached means nobody
   # sees a half-built release ("no build for this platform" while the slower jobs are still running).
   publish:
