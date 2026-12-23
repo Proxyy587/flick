@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { arrange, kindOfNames, wheelFor, type Kind } from "./actions";
+import { allMoves, arrange, kindOfNames, wheelFor, type Kind } from "./actions";
 import { findMoves, fitsWheel, homeKind, MAX_MOVES, toolMove } from "./wheel-moves";
 import { getTool, tools } from "./catalog";
 import { runEach } from "./run-each";
 
-const KINDS: Kind[] = ["image", "pdf", "json", "csv", "text", "zip", "other"];
+const KINDS: Kind[] = ["image", "pdf", "video", "audio", "office", "json", "csv", "text", "zip", "other"];
 
 describe("built-in moves", () => {
   it("point at tools that exist and take that kind of file", () => {
-    for (const k of KINDS) for (const n of [1, 3]) for (const a of wheelFor(k, n).actions.flatMap((x) => x.menu ?? [x])) {
+    for (const k of KINDS) for (const n of [1, 3]) for (const a of allMoves(wheelFor(k, n).actions).filter((x) => x.mode !== "menu" && x.mode !== "system")) {
       const t = getTool(a.tool!);
       expect(t, a.tool).toBeDefined();
       for (const o of Object.keys(a.options ?? {})) expect(t!.options.map((f) => f.key), `${a.tool} ${o}`).toContain(o);

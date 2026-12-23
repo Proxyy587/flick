@@ -82,8 +82,8 @@ test("settings: wheel moves reorder by drag and drop, and the look controls chan
   await page.goto("/settings/");
   const rows = page.locator(".moves .move-list").first().locator(".move-row");
   await expect(rows.first()).toContainText("Compress");
-  await rows.filter({ hasText: "Rotate" }).dragTo(rows.first());
-  await expect(rows.first()).toContainText("Rotate");
+  await rows.filter({ hasText: "Annotate" }).dragTo(rows.first());
+  await expect(rows.first()).toContainText("Annotate");
   await page.getByRole("group", { name: "Wheel style" }).getByRole("button", { name: "Orbit" }).click();
   await expect(page.locator(".wheel-stage .wheel")).toHaveAttribute("data-style", "orbit");
   await page.getByRole("group", { name: "Tone" }).getByRole("button", { name: "Light" }).click();

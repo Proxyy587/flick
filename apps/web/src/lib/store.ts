@@ -39,25 +39,27 @@ export type Accent = "blue" | "tangerine" | "green" | "violet" | "pink" | "ink";
 export const ACCENTS: { id: Accent; name: string; swatch: string }[] = [{ id: "blue", name: "Blue", swatch: "#2f54ff" }, { id: "tangerine", name: "Tangerine", swatch: "#e8590c" }, { id: "green", name: "Green", swatch: "#1f9d63" }, { id: "violet", name: "Violet", swatch: "#7048e8" }, { id: "pink", name: "Pink", swatch: "#d6336c" }, { id: "ink", name: "Ink", swatch: "#1c1b19" }];
 export const accentStore = createStore<Accent>("gb:accent:v1", "blue");
 /** How the wheel looks. Four independent choices, so every combination works. */
-export type WheelStyle = "ring" | "orbit" | "petals" | "halo";
+export type WheelStyle = "dither" | "drawer" | "dial" | "ring" | "orbit" | "petals" | "halo";
 export type WheelMaterial = "clear" | "frosted" | "solid";
 export type WheelTone = "dark" | "light" | "auto";
 export interface WheelLook { style: WheelStyle; material: WheelMaterial; tone: WheelTone; accent: string; size: number }
 export const WHEEL_STYLES: { id: WheelStyle; name: string; blurb: string }[] = [
+  { id: "dither", name: "Dither", blurb: "Pixels follow your pointer past the rim" }, { id: "drawer", name: "Drawer", blurb: "The slice you point at slides out" }, { id: "dial", name: "Dial", blurb: "Every label shown, with a needle" },
   { id: "ring", name: "Ring", blurb: "One solid disc with hairlines" }, { id: "orbit", name: "Orbit", blurb: "Round buttons around the hub" },
   { id: "petals", name: "Petals", blurb: "Rounded tiles, like our logo" }, { id: "halo", name: "Halo", blurb: "Bare icons, a lit arc" },
 ];
 export const WHEEL_MATERIALS: { id: WheelMaterial; name: string }[] = [{ id: "clear", name: "Clear" }, { id: "frosted", name: "Frosted" }, { id: "solid", name: "Solid" }];
 export const WHEEL_ACCENTS: { id: string; name: string; hex: string }[] = [
-  { id: "blue", name: "Flick blue", hex: "#4f7cff" }, { id: "mint", name: "Mint", hex: "#4fe0b5" }, { id: "amber", name: "Amber", hex: "#ffb020" },
+  { id: "signal", name: "Signal blue", hex: "#2f54ff" }, { id: "blue", name: "Sky", hex: "#4f7cff" }, { id: "mint", name: "Mint", hex: "#4fe0b5" }, { id: "amber", name: "Amber", hex: "#ffb020" },
   { id: "rose", name: "Rose", hex: "#ff6b9d" }, { id: "ice", name: "Ice", hex: "#9ec5ff" }, { id: "white", name: "White", hex: "#ffffff" },
 ];
-export const DEFAULT_WHEEL_LOOK: WheelLook = { style: "ring", material: "frosted", tone: "dark", accent: "#4f7cff", size: 320 };
+export const DEFAULT_WHEEL_LOOK: WheelLook = { style: "dither", material: "frosted", tone: "auto", accent: "#2f54ff", size: 320 };
 export const wheelLookStore = createStore<WheelLook>("gb:wheel-look:v1", DEFAULT_WHEEL_LOOK);
-/** The "drop" look was removed (it was heavy and its highlight drifted off the slice). Anyone who saved it gets the default ring. */
+/** The "drop" look was removed (it was heavy and its highlight drifted off the slice). Anyone who saved it gets the default. */
 { const l = wheelLookStore.get(); if ((l.style as string) === "drop") wheelLookStore.set({ ...l, style: DEFAULT_WHEEL_LOOK.style }); }
 /** Wheel diameter in CSS px, always inside the range the floating window can hold. Older saved looks have no size. */
-export const wheelSize = (l: Partial<WheelLook>) => Math.max(240, Math.min(360, Math.round(l.size ?? DEFAULT_WHEEL_LOOK.size)));
+/** The dial writes its labels around the ring, so it has to leave them room. */
+export const wheelSize = (l: Partial<WheelLook>) => Math.max(240, Math.min(l.style === "dial" ? 290 : 360, Math.round(l.size ?? DEFAULT_WHEEL_LOOK.size)));
 /** Black or white text, whichever reads on this colour. */
 export const onColor = (hex: string) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim()); if (!m) return "#fff"; const n = parseInt(m[1]!, 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return 0.2126 * r + 0.7152 * g + 0.0722 * b > 150 ? "#14151a" : "#ffffff"; };
 /** Which moves each kind of file shows on the wheel, and in what order. `hidden` holds "kind.actionId"; `order` holds action ids per kind. */

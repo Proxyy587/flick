@@ -37,12 +37,34 @@ pub fn request_accessibility() {
     }
 }
 
-pub fn open_accessibility_settings() {
-    let _ = Command::new("/usr/bin/open").arg("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility").spawn();
+pub fn open_privacy(kind: &str) {
+    let pane = match kind { "screen" => "Privacy_ScreenCapture", "speech" => "Privacy_SpeechRecognition", "automation" => "Privacy_Automation", _ => "Privacy_Accessibility" };
+    let _ = Command::new("/usr/bin/open").arg(format!("x-apple.systempreferences:com.apple.preference.security?{pane}")).spawn();
 }
 
 fn frontmost_bundle() -> Option<String> {
     NSWorkspace::sharedWorkspace().frontmostApplication()?.bundleIdentifier().map(|s| s.to_string())
+}
+
+pub fn frontmost_pid() -> i64 {
+    let me = std::process::id() as i64;
+    NSWorkspace::sharedWorkspace().frontmostApplication().map(|a| a.processIdentifier() as i64).filter(|p| *p != me).unwrap_or(0)
+}
+
+const PLAIN: &str = "public.utf8-plain-text";
+pub fn clip_stamp() -> u64 { NSPasteboard::generalPasteboard().changeCount() as u64 }
+/// The copied text and every type name on the clipboard (password managers mark theirs there).
+pub fn clip_read() -> (Option<String>, Vec<String>) { read_text(&NSPasteboard::generalPasteboard()) }
+fn read_text(pb: &NSPasteboard) -> (Option<String>, Vec<String>) {
+    let types: Vec<String> = pb.types().map(|t| t.iter().map(|x| x.to_string()).collect()).unwrap_or_default();
+    (pb.stringForType(&type_str(PLAIN)).map(|s| s.to_string()), types)
+}
+/// None empties it. `private` adds the mark clipboard managers agree on, so a password is not kept by any of them.
+pub fn clip_write(t: Option<&str>, private: bool) { write_text(&NSPasteboard::generalPasteboard(), t, private) }
+fn write_text(pb: &NSPasteboard, t: Option<&str>, private: bool) {
+    pb.clearContents(); let Some(t) = t else { return };
+    pb.setString_forType(&NSString::from_str(t), &type_str(PLAIN));
+    if private { pb.setString_forType(&NSString::from_str(""), &type_str("org.nspasteboard.ConcealedType")); }
 }
 
 fn modifiers_down() -> bool {
@@ -184,6 +206,12 @@ mod tests {
         assert!(reference.contains("/.file/id="), "{reference}");
         assert_eq!(resolve_file_url(&reference).unwrap().file_name(), f.file_name());
         std::fs::remove_file(f).unwrap();
+    }
+    #[test] fn a_private_password_is_marked_and_clearing_empties() {
+        let pb = NSPasteboard::pasteboardWithName(&NSString::from_str("dev.gizmobit.test.private"));
+        write_text(&pb, Some("hunter2"), true); let (t, k) = read_text(&pb); assert_eq!(t.as_deref(), Some("hunter2")); assert!(crate::system::is_private(&k), "{k:?}");
+        write_text(&pb, Some("plain"), false); assert!(!crate::system::is_private(&read_text(&pb).1));
+        write_text(&pb, None, false); assert_eq!(read_text(&pb).0, None);
     }
     /// Uses a private named pasteboard, so the user's clipboard is never touched and no permission is needed.
     #[test] fn pasteboard_roundtrip_and_file_urls() {

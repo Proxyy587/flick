@@ -36,5 +36,6 @@ export const MODULES: Record<string, Loader> = {
   tranche7: () => import("./more/tranche7").then((m) => m.tranche7Tools),
   tranche5: () => import("./more/tranche5").then((m) => m.tranche5Tools),
   tranche4: () => import("./more/tranche4").then((m) => m.tranche4Tools),
+  "docs-more": () => import("./more/docs-more").then((m) => m.docsMoreTools),
   daily: () => import("./more/daily").then((m) => m.dailyTools),
 };

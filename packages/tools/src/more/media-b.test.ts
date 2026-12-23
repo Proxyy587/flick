@@ -172,7 +172,7 @@ describe("GIF encoder", () => {
 });
 
 describe("tool definitions and failure paths", () => {
-  const ids = ["video-metadata", "video-frame-extractor", "video-thumbnails", "video-to-gif", "trim-video", "crop-video", "compress-video", "resize-video", "remove-audio-from-video", "image-sequence-to-gif", "rotate-flip-video", "change-video-speed", "video-converter"];
+  const ids = ["video-metadata", "video-frame-extractor", "video-thumbnails", "video-to-gif", "trim-video", "crop-video", "compress-video", "resize-video", "remove-audio-from-video", "image-sequence-to-gif", "rotate-flip-video", "change-video-speed", "video-converter", "video-to-size", "video-sound-cleaner", "video-joiner"];
   it("exports every tool once with unique ids and needsBrowser", () => {
     expect(mediaBTools.map((t) => t.id)).toEqual(ids);
     for (const t of mediaBTools) {
@@ -181,7 +181,7 @@ describe("tool definitions and failure paths", () => {
     }
   });
   it("asks for a file when none is given", async () => {
-    for (const t of mediaBTools) await expect(t.run({}, Object.fromEntries(t.options.map((o) => [o.key, o.default])), noopCtx())).rejects.toThrow(/Add (a video|some images) first/);
+    for (const t of mediaBTools) await expect(t.run({}, Object.fromEntries(t.options.map((o) => [o.key, o.default])), noopCtx())).rejects.toThrow(/Add (a video|some images) first|Add at least two videos/);
   });
   it("rotate/flip refuses a no-op before touching the video", async () => {
     const t = mediaBTools.find((x) => x.id === "rotate-flip-video")!;

@@ -213,7 +213,7 @@ export function itemsToLines(items: TextItem[]): PdfLine[] {
   return lines.map((l) => ({ text: l.text.replace(/\s+/g, " ").trim(), size: l.size, y: l.y, x: l.x })).filter((l) => l.text);
 }
 
-async function readPdfLines(f: FileInput, ctx: ToolContext): Promise<{ pages: PdfLine[][]; texts: string[] }> {
+export async function readPdfLines(f: FileInput, ctx: ToolContext): Promise<{ pages: PdfLine[][]; texts: string[] }> {
   if (f.size > MAX_PDF_BYTES) throw new ToolError(`${f.name} is larger than 200 MB.`);
   const doc = await openPdf(f.bytes, f.name);
   const pages: PdfLine[][] = [], texts: string[] = [];

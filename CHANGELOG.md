@@ -13,6 +13,23 @@
 - Releases publish only after every platform is uploaded, so installed apps never see a half-built `latest.json`.
 
 ## [Unreleased]
+### SEO
+- One address per tool: `/tools/` duplicates of keyword pages redirect permanently. Ten converter pages now run the dedicated tool.
+- Sitemap dates show when each page last changed, not when the site was built.
+
+### The wheel for everything
+- **Press the shortcut with nothing selected** and a wheel for your computer opens: windows, capture, clipboard, Finder, switches, this Mac, a file, or every tool. It shows only what works on that computer.
+- Every file wheel has been regrouped: up to eight moves, small groups one level down, never more than nine slices. New wheels for video, audio and Office files. Start typing on any wheel to search its moves and all Flick tools.
+- Three new looks: Dither (the new default), Drawer and Dial. A look you chose before stays.
+- Settings > Wheel covers the new wheels, and each group can be opened to switch off single moves.
+- Mac moves: window halves, thirds, centre and fill; copy path, open in Terminal, new file, desktop icons, hidden files; screenshot, copy text on screen, pick a colour; dark or light, keep awake, presentation, clean screen, eject disks, quit all apps; storage, cleaner, uninstall, battery, Wi-Fi password and QR, speed tests, and help with an app macOS calls damaged. Anything disruptive asks first, and removals go to the Trash.
+- Clipboard history is off until you turn it on. It is kept in memory only and skips passwords.
+- On-device transcription and translation, using what macOS provides.
+- 16 new tools: Annotate Image, Share Safely, Scan to PDF, Burn In Subtitles, Read Aloud, Voice Recorder, Fit Video Under a Size, Clean Up Video Sound, Merge Videos, Clean Up Audio, Audio Compressor, Document to Text, Document Summarizer, PDF to Word, Office to PDF, ZIP with Password.
+- All tools: the five collection cards are gone, so the page goes straight to the tools.
+- Fixed: re-encoding a video could stay stuck near the end when its sound ran longer than its picture.
+- Fixed: a `gizmobit://` link can no longer start Compress on anything but a picture.
+
 #### 0.2.0: the wheel
 - Put any tool on the wheel: Settings > Wheel > "Add any tool", or "Add to wheel" on a tool's page (desktop app). Up to nine moves per file type.
 - Several files of one type get that type's wheel (three photos = image wheel); one-file tools now run once per file.

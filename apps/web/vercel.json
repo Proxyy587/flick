@@ -1,0 +1,754 @@
+{
+ "redirects": [
+  {
+   "source": "/tools/json-formatter/",
+   "destination": "/json-formatter/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/json-formatter",
+   "destination": "/json-formatter/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/json-to-csv/",
+   "destination": "/json-to-csv/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/json-to-csv",
+   "destination": "/json-to-csv/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/csv-to-json/",
+   "destination": "/csv-to-json/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/csv-to-json",
+   "destination": "/csv-to-json/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/base64/",
+   "destination": "/base64-encode/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/base64",
+   "destination": "/base64-encode/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/uuid-generator/",
+   "destination": "/uuid-generator/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/uuid-generator",
+   "destination": "/uuid-generator/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/hash-generator/",
+   "destination": "/sha256-generator/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/hash-generator",
+   "destination": "/sha256-generator/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/jwt-decoder/",
+   "destination": "/jwt-decoder/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/jwt-decoder",
+   "destination": "/jwt-decoder/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/regex-tester/",
+   "destination": "/regex-tester/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/regex-tester",
+   "destination": "/regex-tester/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/timestamp-converter/",
+   "destination": "/unix-timestamp-converter/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/timestamp-converter",
+   "destination": "/unix-timestamp-converter/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/text-diff/",
+   "destination": "/diff-checker/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/text-diff",
+   "destination": "/diff-checker/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/yaml-json/",
+   "destination": "/yaml-to-json/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/yaml-json",
+   "destination": "/yaml-to-json/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/word-counter/",
+   "destination": "/word-counter/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/word-counter",
+   "destination": "/word-counter/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/password-generator/",
+   "destination": "/password-generator/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/password-generator",
+   "destination": "/password-generator/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-merge/",
+   "destination": "/merge-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-merge",
+   "destination": "/merge-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-split/",
+   "destination": "/split-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-split",
+   "destination": "/split-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-extract-pages/",
+   "destination": "/extract-pdf-pages/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-extract-pages",
+   "destination": "/extract-pdf-pages/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-rotate/",
+   "destination": "/rotate-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-rotate",
+   "destination": "/rotate-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-reorder-pages/",
+   "destination": "/reorder-pdf-pages/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-reorder-pages",
+   "destination": "/reorder-pdf-pages/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-to-text/",
+   "destination": "/pdf-to-text/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-to-text",
+   "destination": "/pdf-to-text/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/image-compressor/",
+   "destination": "/compress-image/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/image-compressor",
+   "destination": "/compress-image/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/image-resizer/",
+   "destination": "/resize-image/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/image-resizer",
+   "destination": "/resize-image/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/image-cropper/",
+   "destination": "/crop-image/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/image-cropper",
+   "destination": "/crop-image/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/image-rotate-flip/",
+   "destination": "/rotate-image/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/image-rotate-flip",
+   "destination": "/rotate-image/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/jpg-to-png/",
+   "destination": "/jpg-to-png/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/jpg-to-png",
+   "destination": "/jpg-to-png/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/png-to-jpg/",
+   "destination": "/png-to-jpg/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/png-to-jpg",
+   "destination": "/png-to-jpg/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/jpg-to-webp/",
+   "destination": "/jpg-to-webp/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/jpg-to-webp",
+   "destination": "/jpg-to-webp/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/png-to-webp/",
+   "destination": "/png-to-webp/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/png-to-webp",
+   "destination": "/png-to-webp/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/webp-to-jpg/",
+   "destination": "/webp-to-jpg/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/webp-to-jpg",
+   "destination": "/webp-to-jpg/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/webp-to-png/",
+   "destination": "/webp-to-png/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/webp-to-png",
+   "destination": "/webp-to-png/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/images-to-pdf/",
+   "destination": "/jpg-to-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/images-to-pdf",
+   "destination": "/jpg-to-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-editor/",
+   "destination": "/pdf-editor/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-editor",
+   "destination": "/pdf-editor/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-compress/",
+   "destination": "/compress-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-compress",
+   "destination": "/compress-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-sign/",
+   "destination": "/sign-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-sign",
+   "destination": "/sign-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-add-watermark/",
+   "destination": "/watermark-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-add-watermark",
+   "destination": "/watermark-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-add-page-numbers/",
+   "destination": "/add-page-numbers-to-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-add-page-numbers",
+   "destination": "/add-page-numbers-to-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-compare/",
+   "destination": "/compare-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-compare",
+   "destination": "/compare-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-redact/",
+   "destination": "/redact-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-redact",
+   "destination": "/redact-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/word-to-pdf/",
+   "destination": "/word-to-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/word-to-pdf",
+   "destination": "/word-to-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/powerpoint-to-pdf/",
+   "destination": "/powerpoint-to-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/powerpoint-to-pdf",
+   "destination": "/powerpoint-to-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/html-to-pdf/",
+   "destination": "/html-to-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/html-to-pdf",
+   "destination": "/html-to-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-to-jpg/",
+   "destination": "/pdf-to-jpg/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-to-jpg",
+   "destination": "/pdf-to-jpg/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-to-png/",
+   "destination": "/pdf-to-png/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-to-png",
+   "destination": "/pdf-to-png/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-crop/",
+   "destination": "/crop-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-crop",
+   "destination": "/crop-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/json-validator/",
+   "destination": "/json-validator/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/json-validator",
+   "destination": "/json-validator/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/json-minifier/",
+   "destination": "/json-minifier/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/json-minifier",
+   "destination": "/json-minifier/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-unlock/",
+   "destination": "/unlock-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-unlock",
+   "destination": "/unlock-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-protect/",
+   "destination": "/protect-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-protect",
+   "destination": "/protect-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-repair/",
+   "destination": "/repair-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pdf-repair",
+   "destination": "/repair-pdf/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/latex-editor/",
+   "destination": "/latex-editor/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/latex-editor",
+   "destination": "/latex-editor/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/image-to-text/",
+   "destination": "/image-to-text/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/image-to-text",
+   "destination": "/image-to-text/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/background-remover/",
+   "destination": "/remove-background/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/background-remover",
+   "destination": "/remove-background/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/screen-recorder/",
+   "destination": "/screen-recorder/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/screen-recorder",
+   "destination": "/screen-recorder/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/resume-builder/",
+   "destination": "/resume-builder/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/resume-builder",
+   "destination": "/resume-builder/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/invoice-generator/",
+   "destination": "/invoice-generator/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/invoice-generator",
+   "destination": "/invoice-generator/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/flashcard-maker/",
+   "destination": "/flashcard-maker/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/flashcard-maker",
+   "destination": "/flashcard-maker/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/remove-line-breaks/",
+   "destination": "/remove-line-breaks/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/remove-line-breaks",
+   "destination": "/remove-line-breaks/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/reverse-text/",
+   "destination": "/reverse-text/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/reverse-text",
+   "destination": "/reverse-text/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/text-repeater/",
+   "destination": "/text-repeater/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/text-repeater",
+   "destination": "/text-repeater/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pan-validator/",
+   "destination": "/pan-card-validator/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/pan-validator",
+   "destination": "/pan-card-validator/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/gstin-validator/",
+   "destination": "/gstin-validator/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/gstin-validator",
+   "destination": "/gstin-validator/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/luhn-checker/",
+   "destination": "/credit-card-validator/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/luhn-checker",
+   "destination": "/credit-card-validator/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/gst-calculator/",
+   "destination": "/gst-calculator/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/gst-calculator",
+   "destination": "/gst-calculator/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/hra-calculator/",
+   "destination": "/hra-calculator/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/hra-calculator",
+   "destination": "/hra-calculator/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/compress-image-to-kb/",
+   "destination": "/compress-image-to-kb/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/compress-image-to-kb",
+   "destination": "/compress-image-to-kb/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/passport-photo-maker/",
+   "destination": "/passport-size-photo-maker/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/passport-photo-maker",
+   "destination": "/passport-size-photo-maker/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/aadhaar-validator/",
+   "destination": "/aadhaar-number-validator/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/aadhaar-validator",
+   "destination": "/aadhaar-number-validator/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/iban-validator/",
+   "destination": "/iban-validator/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/iban-validator",
+   "destination": "/iban-validator/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/isbn-validator/",
+   "destination": "/isbn-validator/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/isbn-validator",
+   "destination": "/isbn-validator/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/indian-number-format/",
+   "destination": "/indian-number-format/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/indian-number-format",
+   "destination": "/indian-number-format/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/word-frequency-counter/",
+   "destination": "/word-frequency-counter/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/word-frequency-counter",
+   "destination": "/word-frequency-counter/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/palindrome-checker/",
+   "destination": "/palindrome-checker/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/palindrome-checker",
+   "destination": "/palindrome-checker/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/day-of-week-finder/",
+   "destination": "/day-of-the-week-finder/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/day-of-week-finder",
+   "destination": "/day-of-the-week-finder/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/csv-to-markdown-table/",
+   "destination": "/csv-to-markdown-table/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/csv-to-markdown-table",
+   "destination": "/csv-to-markdown-table/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/add-prefix-suffix-to-lines/",
+   "destination": "/add-text-to-end-of-each-line/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/add-prefix-suffix-to-lines",
+   "destination": "/add-text-to-end-of-each-line/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/lines-to-comma-list/",
+   "destination": "/comma-separated-list-converter/",
+   "statusCode": 301
+  },
+  {
+   "source": "/tools/lines-to-comma-list",
+   "destination": "/comma-separated-list-converter/",
+   "statusCode": 301
+  }
+ ]
+}

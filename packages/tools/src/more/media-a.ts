@@ -5,9 +5,10 @@ import {
   applyGainFades, changeSpeed, convertChannels, generateBinaural, generateDtmf, generateMetronome, generateNoise, generateSweep, generateTone,
   joinAudio, normalizePeak, pitchShift, removeSilence, reverseAudio, timeStretch, trimAudio, type ChannelMode, type FadeCurve, type NoiseColor, type Wave,
 } from "./media-a-dsp";
+import { aacConfig, denoise, muxM4a, muxOgg } from "./media-c-lib";
 import {
-  computePeaks, countClipped, decodeAudio, dominantFrequency, duration, encodePng, fmtDb, frameSpectrum, frames, hann, isWav, mixToMono, parseId3v2,
-  parseRiffInfo, peakOf, readWav, rmsOf, sniffAudioFormat, writeWav, type Audio, type WavBits,
+  changeSampleRate, computePeaks, countClipped, decodeAudio, dominantFrequency, duration, encodePng, fmtDb, frameSpectrum, frames, hann, isWav, mixToMono, parseId3v2,
+  parseRiffInfo, peakOf, readWav, rmsOf, sniffAudioFormat, toChannelCount, writeWav, type Audio, type WavBits,
 } from "./media-a-wav";
 
 const AUDIO_IN = { mime: ["audio/", "video/", "application/ogg"], min: 1, max: 20 };
@@ -32,12 +33,16 @@ function needFiles(input: ToolInput, what = "an audio file"): FileInput[] {
   return input.files;
 }
 
+const STRENGTH: Record<string, number> = { light: 0.45, medium: 0.75, strong: 1 };
+/** Lets the page draw between slices of heavy work: the audio tools run on the page itself, because Workers have no audio decoder. */
+const breathe = () => new Promise<void>((r) => setTimeout(r, 0));
+
 /* ---------- one-in, one-out effect tools ---------- */
 
 interface EffectSpec {
   id: string; name: string; description: string; keywords: string[]; suffix: string; options: OptionField[];
   accepts?: ToolDefinition["accepts"]; alsoIn?: ToolDefinition["alsoIn"]; empty?: string;
-  apply: (a: Audio, o: Options) => Audio | { audio: Audio; note?: string };
+  apply: (a: Audio, o: Options, tick: (done: number) => Promise<void>) => Audio | { audio: Audio; note?: string } | Promise<Audio | { audio: Audio; note?: string }>;
 }
 function effectTool(s: EffectSpec): ToolDefinition {
   return defineTool({
@@ -50,7 +55,7 @@ function effectTool(s: EffectSpec): ToolDefinition {
         throwIfAborted(ctx);
         try {
           const a = await decodeAudio(f.bytes, f.name);
-          const r = s.apply(a, o), out = "audio" in r ? r.audio : r;
+          const r = await s.apply(a, o, async (p) => { ctx.onProgress((i + p) / fs.length, f.name); await breathe(); throwIfAborted(ctx); }), out = "audio" in r ? r.audio : r;
           if ("audio" in r && r.note) notes.push(`${f.name}: ${r.note}`);
           if (!frames(out)) throw new ToolError("Nothing is left of the audio after this change.");
           clipped += countClipped(out); last = out;
@@ -354,6 +359,59 @@ export const audioJoiner = defineTool({
   },
 });
 
+/* ---------- cleaning and shrinking ---------- */
+
+export const audioCleaner = effectTool({
+  id: "audio-cleaner", name: "Audio Cleaner", suffix: "clean",
+  description: "Turn down steady hiss, hum and fan noise in a recording, then even out its volume.", keywords: ["noise reduction", "remove background noise", "denoise", "clean audio", "hiss", "hum", "improve sound", "voice cleaner"],
+  options: [
+    { kind: "select", key: "strength", label: "How much to clean", default: "medium", options: [{ value: "light", label: "Light: barely touches the voice" }, { value: "medium", label: "Medium" }, { value: "strong", label: "Strong: may sound a little hollow" }] },
+    { kind: "boolean", key: "rumble", label: "Cut low rumble (wind, desk bumps)", default: true }, { kind: "boolean", key: "level", label: "Bring the volume up to a normal level", default: true },
+  ],
+  async apply(a, o, tick) { const c = await denoise(a, { strength: STRENGTH[optS(o, "strength")] ?? 0.75, rumble: optB(o, "rumble") }, tick); return optB(o, "level") && peakOf(c) > 0 ? normalizePeak(c, -1).audio : c; },
+});
+
+/** Compressed sound from the browser's own encoder: AAC in an .m4a where it has one (macOS, Windows), Opus in an .ogg elsewhere. */
+async function encodeSmall(a: Audio, bitrate: number, tick: (done: number) => Promise<void>): Promise<{ bytes: Uint8Array; ext: string; mime: string }> {
+  if (typeof AudioEncoder === "undefined") throw new ToolError("This browser cannot make compressed audio. Try a recent Chrome, Edge, Firefox or Safari.");
+  const channels = Math.min(2, a.channels.length), ok = async (c: AudioEncoderConfig) => { try { return (await AudioEncoder.isConfigSupported(c)).supported === true; } catch { return false; } };
+  const rate = a.sampleRate >= 44100 ? (a.sampleRate === 44100 ? 44100 : 48000) : 32000, aac = { codec: "mp4a.40.2", sampleRate: rate, numberOfChannels: channels, bitrate }, opus = { codec: "opus", sampleRate: 48000, numberOfChannels: channels, bitrate };
+  const cfg = (await ok(aac)) ? aac : (await ok(opus)) ? opus : null; if (!cfg) throw new ToolError("This browser has no encoder for this sound.");
+  const src = changeSampleRate(toChannelCount(a, channels), cfg.sampleRate), total = frames(src), packets: { data: Uint8Array; samples: number }[] = []; let failed: Error | null = null, head: Uint8Array | null = null;
+  const enc = new AudioEncoder({ error: (e) => { failed = e as Error; }, output: (c, m) => { const d = new Uint8Array(c.byteLength); c.copyTo(d); packets.push({ data: d, samples: Math.round(((c.duration ?? 0) * cfg.sampleRate) / 1e6) || (cfg === aac ? 1024 : 960) }); const x = m?.decoderConfig?.description; if (x && !head) head = new Uint8Array(ArrayBuffer.isView(x) ? x.buffer.slice(x.byteOffset, x.byteOffset + x.byteLength) as ArrayBuffer : (x as ArrayBuffer)); } });
+  try {
+    enc.configure(cfg);
+    const STEP = 48000; for (let at = 0; at < total; at += STEP) {
+      const n = Math.min(STEP, total - at), data = new Float32Array(n * channels); src.channels.slice(0, channels).forEach((c, i) => data.set(c.subarray(at, at + n), i * n));
+      const d = new AudioData({ format: "f32-planar", sampleRate: cfg.sampleRate, numberOfFrames: n, numberOfChannels: channels, timestamp: Math.round((at / cfg.sampleRate) * 1e6), data }); enc.encode(d); d.close();
+      await tick(at / total); while (enc.encodeQueueSize > 20 && !failed) await breathe(); if (failed) break;
+    }
+    if (!failed) await enc.flush();
+  } finally { if (enc.state !== "closed") enc.close(); }
+  if (failed || !packets.length) throw new ToolError("The browser's encoder could not finish this sound. Try another bitrate.");
+  const h = head as Uint8Array | null;
+  if (cfg === aac) { const got = packets.reduce((n, p) => n + p.samples, 0); return { ext: "m4a", mime: "audio/mp4", bytes: muxM4a(packets.map((p) => ({ ...p, samples: 1024 })), { sampleRate: rate, channels, bitrate, config: h && h.length <= 8 ? h : aacConfig(rate, channels), skip: Math.max(0, Math.min(2112, got - total)) }) }; }
+  const skip = h && h.length >= 12 && h[0] === 0x4f ? h[10]! | (h[11]! << 8) : 312; return { ext: "ogg", mime: "audio/ogg", bytes: muxOgg(packets, { channels, sampleRate: a.sampleRate, skip }) };
+}
+export const audioCompressor = defineTool({
+  id: "audio-compressor", name: "Audio Compressor", category: "media", alsoIn: ["files"],
+  description: "Make a WAV or any recording much smaller, as M4A or Ogg, whichever the browser can write.", keywords: ["compress audio", "wav to m4a", "reduce audio size", "smaller audio", "audio to aac", "compress mp3", "shrink recording"],
+  accepts: AUDIO_IN, processing: "local", needsBrowser: true,
+  options: [{ kind: "select", key: "bitrate", label: "Quality", default: "96", options: [{ value: "160", label: "High: music" }, { value: "96", label: "Balanced" }, { value: "48", label: "Small: speech" }, { value: "32", label: "Smallest" }] }, { kind: "boolean", key: "mono", label: "One channel (half the data, fine for speech)", default: false }],
+  async run(input, o, ctx) {
+    const fs = needFiles(input), files: OutputFile[] = [], errors: string[] = [], used = new Set<string>(); let before = 0, after = 0, grew = false;
+    for (const [i, f] of fs.entries()) {
+      throwIfAborted(ctx);
+      try {
+        const a = await decodeAudio(f.bytes, f.name), r = await encodeSmall(optB(o, "mono") ? convertChannels(a, "mono") : a, (optN(o, "bitrate") || 96) * 1000, async (p) => { ctx.onProgress((i + p) / fs.length, f.name); await breathe(); throwIfAborted(ctx); });
+        files.push({ name: uniqueName(`${stem(f.name)}-small.${r.ext}`, used), mime: r.mime, bytes: r.bytes }); before += f.size; after += r.bytes.length; grew ||= r.bytes.length >= f.size;
+      } catch (e) { if ((e as Error).name === "AbortError") throw e; errors.push(`${f.name}: ${(e as Error).message}`); }
+    }
+    if (!files.length) throw new ToolError(errors.join("\n") || "Nothing was produced.");
+    return { files, text: [...(grew ? ["One or more files were already smaller than this setting. Pick a lower quality, or keep the original."] : []), ...(errors.length ? ["Some files were skipped:", ...errors] : [])].join("\n") || undefined, meta: { before: formatBytes(before), after: formatBytes(after), saved: `${Math.max(0, Math.round((1 - after / Math.max(1, before)) * 100))}%` } };
+  },
+});
+
 /* ---------- generators ---------- */
 
 function genResult(name: string, a: Audio, o: Options, text?: string) {
@@ -463,6 +521,6 @@ export const metronomeGenerator = defineTool({
 
 export const mediaATools: ToolDefinition[] = [
   audioInspector, waveformViewer, audioTrimmer, audioSpectrogram, extractAudio, audioVolume, audioFade, audioSpeed, audioTempo, audioPitch,
-  audioReverse, audioNormalize, audioSilence, audioChannels, audioToWav, audioJoiner, toneGenerator, noiseGenerator, sweepGenerator,
+  audioCleaner, audioCompressor, audioReverse, audioNormalize, audioSilence, audioChannels, audioToWav, audioJoiner, toneGenerator, noiseGenerator, sweepGenerator,
   binauralGenerator, dtmfGenerator, metronomeGenerator,
 ];

@@ -14,6 +14,9 @@ export function fitsWheel(t: ToolDefinition, kind: Kind, count = 1): boolean {
   switch (kind) {
     case "image": return any || mime.some((m) => m.startsWith("image/") && !m.includes("svg"));
     case "pdf": return any || has("application/pdf");
+    case "video": return any || has("video/");
+    case "audio": return any || has("audio/");
+    case "office": return any || mime.some((m) => m.includes("officedocument"));
     case "zip": return any || has("application/zip");
     case "json": return any || has("application/json") || (!!t.accepts.text && /(^|-)json(-|$)/.test(t.id));
     case "csv": return any || has("text/csv") || (!!t.accepts.text && /(^|-)csv(-|$)/.test(t.id));
@@ -39,4 +42,4 @@ export function findMoves(query: string, kind: Kind, skip: Set<string>, limit = 
 
 /** The wheel a tool is added to from its own page: the most specific kind it takes. */
 export const homeKind = (t: ToolDefinition): Kind | undefined =>
-  t.accepts.mime?.includes("*/*") ? (STUDIO_IDS.has(t.id) ? undefined : "other") : (["image", "pdf", "json", "csv", "zip", "text"] as Kind[]).find((k) => fitsWheel(t, k, t.accepts.min ?? 1));
+  t.accepts.mime?.includes("*/*") ? (STUDIO_IDS.has(t.id) ? undefined : "other") : (["image", "pdf", "video", "audio", "office", "json", "csv", "zip", "text"] as Kind[]).find((k) => fitsWheel(t, k, t.accepts.min ?? 1));

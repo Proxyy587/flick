@@ -13,10 +13,23 @@
         "create": false,
         "titleBarStyle": "Overlay",
         "hiddenTitle": true,
-        "trafficLightPosition": { "x": 20, "y": 22 },
+        "trafficLightPosition": {
+          "x": 20,
+          "y": 22
+        },
         "transparent": true,
-        "windowEffects": { "effects": ["sidebar"], "state": "followsWindowActiveState" }
+        "windowEffects": {
+          "effects": [
+            "sidebar"
+          ],
+          "state": "followsWindowActiveState"
+        }
       }
+    ]
+  },
+  "bundle": {
+    "externalBin": [
+      "bin/flick-native"
     ]
   }
 }

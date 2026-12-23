@@ -93,7 +93,7 @@ export const LANDINGS_B: LandingCopy[] = [
     related: ["json-minifier", "json-validator", "json-to-csv", "yaml-to-json"],
   },
   {
-    slug: "json-minifier", tool: "json-formatter", preset: { mode: "minify" },
+    slug: "json-minifier", tool: "json-minifier", primary: true,
     keyword: "json minifier", more: ["minify json", "compress json", "remove whitespace from json"],
     title: "JSON Minifier: Compress JSON to One Line", desc: "Minify JSON by removing whitespace so it fits on one line. Free, and your JSON stays on your device.",
     h1: "JSON minifier",
@@ -103,7 +103,7 @@ export const LANDINGS_B: LandingCopy[] = [
     related: ["json-formatter", "json-validator", "base64-encode", "csv-to-json"],
   },
   {
-    slug: "json-validator", tool: "json-formatter", preset: { mode: "validate" },
+    slug: "json-validator", tool: "json-validator", primary: true,
     keyword: "json validator", more: ["validate json", "check json syntax", "json lint"],
     title: "JSON Validator: Check JSON Syntax Online", desc: "Check whether your JSON is valid and see the parser's error message if not. Free, and your JSON never leaves your device.",
     h1: "JSON validator",

@@ -142,12 +142,3 @@ html .app-ui .doc-sec > summary, html .doc-sec > summary, html .doc-review summa
 .move-found span { font-size: var(--t-xs); opacity: .65; }
 .move-found p { font-size: var(--t-sm); padding: 4px 12px; margin: 0; }
 .move-remove { width: 26px; height: 26px; }
-
-/* collections on All tools */
-.tx-sets { display: flex; flex-wrap: wrap; gap: 8px; }
-.tx-sets > .tx-set { flex: 1 1 200px; }
-.tx-set { display: grid; gap: 4px; align-content: start; text-align: left; padding: 14px 16px; border: 1px solid transparent; border-radius: var(--r-lg, 16px); background: color-mix(in srgb, currentColor 5%, transparent); color: inherit; cursor: pointer; }
-.tx-set:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
-.tx-set[aria-pressed="true"] { border-color: currentColor; }
-.tx-set b { font-size: var(--t-sm); }
-.tx-set span { font-size: var(--t-xs); opacity: .65; }

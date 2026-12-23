@@ -19,7 +19,7 @@ export const STATIC_PAGES: Record<string, StaticSeo> = {
 };
 
 /** Tools drawn by a client-only editor (components/studios.tsx). Their server HTML has no h1, so the page adds one for readers without JavaScript. */
-export const STUDIO_IDS = new Set(["pdf-editor", "latex-editor", "flashcard-maker", "invoice-generator", "resume-builder", "screen-recorder", "background-remover", "image-to-text"]);
+export const STUDIO_IDS = new Set(["pdf-editor", "latex-editor", "flashcard-maker", "invoice-generator", "resume-builder", "screen-recorder", "background-remover", "image-to-text", "image-annotator", "share-safely", "scan-to-pdf", "burn-subtitles", "read-aloud", "audio-recorder"]);
 
 export const CATEGORY_SEO: Record<Category, { title: string; desc: string; h1: string }> = {
   images: { title: "Free Image Tools: Compress, Convert, Edit, Effects", desc: "Compress, resize, convert, crop, watermark and edit images, add filters and effects, make GIFs, icons and mockups. Free, and pictures stay on your device.", h1: "Image tools" },

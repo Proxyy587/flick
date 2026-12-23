@@ -8,6 +8,7 @@
     "start": "npx serve out -l 3100",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "gen:seo": "UPDATE_SEO=1 vitest run src/lib/seo/generated.test.ts",
     "prebuild": "node scripts/copy-pdfjs-fonts.mjs && node scripts/copy-ocr-assets.mjs && node scripts/copy-bg-assets.mjs",
     "predev": "node scripts/copy-pdfjs-fonts.mjs && node scripts/copy-ocr-assets.mjs && node scripts/copy-bg-assets.mjs"
   },

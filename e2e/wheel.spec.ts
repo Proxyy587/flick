@@ -25,20 +25,20 @@ test("The wheel lights the slice under the pointer all the way round", async ({ 
   const names = await wheel.locator(".wheel-petal").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")!));
   const bad = await wheel.evaluate(async (w, names) => {
     const r = w.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = r.width * 0.35, step = 360 / names.length, wrong: string[] = [];
-    for (let a = 0; a < 360; a += 5) {
+    for (let a = 2; a < 360; a += 5) {   // never exactly on the line between two slices
       w.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: cx + R * Math.sin((a * Math.PI) / 180), clientY: cy - R * Math.cos((a * Math.PI) / 180), pointerType: "mouse" }));
-      await new Promise((res) => setTimeout(res, 30));
-      const want = names[Math.floor(((a + step / 2) % 360) / step)], got = w.querySelector(".hub-label")?.textContent;
+      const want = names[Math.floor(((a + step / 2) % 360) / step)], label = () => w.querySelector(".hub-label")?.textContent; let got = label();
+      for (let i = 0; i < 20 && got !== want; i++) { await new Promise((res) => setTimeout(res, 25)); got = label(); }   // a busy machine paints late
       if (got !== want) wrong.push(`${a}: ${got} not ${want}`);
     }
     return wrong;
   }, names);
   expect(bad).toEqual([]);
 });
-test("A saved 'drop' wheel look from an older version falls back to the ring", async ({ page }) => {
+test("A saved 'drop' wheel look from an older version falls back to the default look", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("gb:wheel-look:v1", JSON.stringify({ style: "drop", material: "frosted", tone: "dark", accent: "#4f7cff", size: 320 })));
   await page.goto("/");
-  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("gb:wheel-look:v1")!).style)).toBe("ring");
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("gb:wheel-look:v1")!).style)).toBe("dither");
 });
 test("The New and Most used chips filter the tools list", async ({ page }) => {
   await page.goto("/tools/");
