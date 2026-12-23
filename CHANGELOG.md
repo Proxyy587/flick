@@ -13,6 +13,9 @@
 - Releases publish only after every platform is uploaded, so installed apps never see a half-built `latest.json`.
 
 ## [Unreleased]
+### 0.2.1
+- macOS: the app bundle is now sealed, so a download is no longer reported as damaged.
+
 ### SEO
 - One address per tool: `/tools/` duplicates of keyword pages redirect permanently. Ten converter pages now run the dedicated tool.
 - Sitemap dates show when each page last changed, not when the site was built.

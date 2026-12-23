@@ -19,7 +19,7 @@ const BUILD = [`git clone ${repo}.git`, "cd flick", "pnpm install", "pnpm --filt
 const FAQ = [
   ["Is it free?", `Yes. ${BRAND.name} is MIT licensed, with no account and no trial timer.`],
   ["Does it upload my files?", "No. Every tool runs on your device, in the app or in your browser. The app makes no network calls for tools."],
-  ["Windows or macOS says it is unrecognised.", "The installers are not code-signed yet. On Windows choose More info, then Run anyway. On a Mac, right-click the app, choose Open, then Open again. You only do this once."],
+  ["Windows or macOS says it is unrecognised.", "The installers are not code-signed yet. On Windows choose More info, then Run anyway. On a Mac, click Done (not Move to Trash), open System Settings, Privacy & Security, and press Open Anyway. You only do this once."],
   ["What does the desktop app add?", "A global shortcut and a ring of moves on your selection, native file dialogs, right-click entries and batch jobs. The tools themselves are the same."],
 ] as const;
 

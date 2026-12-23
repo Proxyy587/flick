@@ -70,3 +70,7 @@ A user-added move has the id `tool:<toolId>`. It opens the tool's options sheet 
 - Permissions are asked for when a move needs one, never at launch: Accessibility (windows, hidden files), Screen Recording (screenshot, copy text), Speech Recognition (transcribe), Microphone (record audio). A refusal gives a sentence that names the setting.
 - Uninstall, Cleaner, Eject, Quit all and Clear clipboard ask first. Uninstall and Cleaner use the Trash.
 - Clipboard history is off by default, kept in memory, and skips entries marked concealed or transient.
+
+## macOS signing and Gatekeeper
+- Today the app is signed ad hoc (`signingIdentity: "-"`). A downloaded copy shows "Apple could not verify"; the user allows it once under System Settings > Privacy & Security > Open Anyway. 0.2.0 and earlier were not sealed at all and show as damaged.
+- To open with no warning it must be signed with a "Developer ID Application" certificate and notarized, which needs a paid Apple Developer membership. Then add the repository secrets `APPLE_CERTIFICATE` (base64 of the exported .p12), `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD` (app-specific) and `APPLE_TEAM_ID`; the release workflow picks them up.
