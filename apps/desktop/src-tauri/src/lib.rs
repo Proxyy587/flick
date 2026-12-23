@@ -12,6 +12,10 @@ mod latex;
 #[cfg(target_os = "macos")]
 mod mac;
 mod updater;
+mod system;
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code, non_snake_case))]
+mod system_win;
 use tauri::{
     menu::{Menu, MenuItem},
     tray::TrayIconBuilder,
@@ -68,7 +72,7 @@ fn open_route(app: AppHandle, href: String) {
     let _ = app.emit_to("main", "open-route", href);
 }
 
-const EDITOR: &str = "editor";
+pub(crate) const EDITOR: &str = "editor";
 #[derive(Default)]
 pub struct EditorMode(pub std::sync::Mutex<String>);
 
@@ -105,7 +109,7 @@ fn place_editor(app: &AppHandle, mode: &str) {
     let Some(mon) = monitor_under_cursor(app).or_else(|| monitor_at(app, 0.0, 0.0).map(|m| m.0)) else { return };
     let (mx, my, mw, mh) = mon;
     let ring = mode != "sheet";
-    let (ww, wh) = if ring { (500.0, 500.0) } else { (700.0_f64.min(mw - 20.0), 860.0_f64.min(mh - 40.0)) };
+    let (ww, wh) = if mode == "card" { (440.0, 300.0) } else if mode == "note" { (560.0, 72.0) } else if ring { (500.0, 500.0) } else { (700.0_f64.min(mw - 20.0), 860.0_f64.min(mh - 40.0)) };
     let (x, y) = if ring {
         let (cx, cy) = cursor_logical(app).unwrap_or((mx + mw / 2.0, my + mh / 2.0));
         layout::centred_on(cx, cy, ww, wh, mon)
@@ -115,13 +119,24 @@ fn place_editor(app: &AppHandle, mode: &str) {
     *app.state::<EditorMode>().0.lock().unwrap() = mode.to_string();
 }
 pub(crate) fn show_editor(app: &AppHandle, mode: &str) {
+    if app.get_webview_window(EDITOR).map_or(false, |w| !w.is_visible().unwrap_or(false)) { system::remember_front(); }
     place_editor(app, mode);
     if let Some(w) = app.get_webview_window(EDITOR) { let _ = w.show(); let _ = w.set_focus(); }
 }
 #[tauri::command]
-fn editor_layout(app: AppHandle, mode: String) { if ["wheel", "empty", "sheet"].contains(&mode.as_str()) { place_editor(&app, &mode); } }
+fn editor_layout(app: AppHandle, mode: String) {
+    if !["wheel", "empty", "sheet", "card", "note"].contains(&mode.as_str()) { return; }
+    place_editor(&app, &mode);
+    // A result can arrive after the wheel has gone (a screenshot, a measurement): bring the window back for it. A passing note never takes the keyboard.
+    if let Some(w) = app.get_webview_window(EDITOR) { if !w.is_visible().unwrap_or(true) { let _ = w.show(); if mode != "note" { let _ = w.set_focus(); } } }
+}
 #[tauri::command]
 fn hide_editor(app: AppHandle) { if let Some(w) = app.get_webview_window(EDITOR) { let _ = w.hide(); } }
+/// Nothing is selected: the wheel of what the computer itself can do.
+fn show_system_wheel(app: &AppHandle) {
+    show_editor(app, "wheel");
+    let _ = app.emit_to(EDITOR, "system-wheel", ());
+}
 
 const DOCK: &str = "dock";
 const DOCK_TAB: (f64, f64) = (14.0, 260.0);
@@ -225,7 +240,7 @@ const DEFAULT_SHORTCUT: &str = "Control+Shift+Space";
 
 #[derive(Default)]
 pub struct CurrentShortcut(pub Mutex<String>);
-static GRABBING: AtomicBool = AtomicBool::new(false);
+pub(crate) static GRABBING: AtomicBool = AtomicBool::new(false);
 static ASKED_ACCESSIBILITY: AtomicBool = AtomicBool::new(false);
 
 fn settings_path(app: &AppHandle) -> Option<std::path::PathBuf> { app.path().app_config_dir().ok().map(|d| d.join("settings.json")) }
@@ -290,11 +305,11 @@ fn set_wheel_triggers(app: AppHandle, drag_key: Option<String>, chord: Option<St
     Ok(get_wheel_triggers(app))
 }
 
-/// The tap chord: opens the wheel on the selected files, or empty (drop or choose a file). Tapping again closes it.
+/// The tap chord: opens the wheel on the selected files, or the system wheel when nothing is selected. Tapping again closes it.
 pub(crate) fn chord_wheel(app: &AppHandle) {
     if let Some(w) = app.get_webview_window(EDITOR) {
         let ring = app.state::<EditorMode>().0.lock().unwrap().as_str() != "sheet";
-        if w.is_visible().unwrap_or(false) { if ring { let _ = w.hide(); } else { let _ = w.set_focus(); } return; }
+        if w.is_visible().unwrap_or(false) { if ring { let _ = w.hide(); let _ = app.emit_to(EDITOR, "wheel-hidden", ()); } else { let _ = w.set_focus(); } return; }
     }
     if GRABBING.swap(true, Ordering::SeqCst) { return; }
     let app = app.clone();
@@ -304,8 +319,7 @@ pub(crate) fn chord_wheel(app: &AppHandle) {
         match result {
             selection::Selection::Files(f) => files::deliver(&app, f, Some("wheel".into())),
             other => {
-                show_editor(&app, "empty");
-                let _ = app.emit_to(EDITOR, "wheel-empty", ());
+                show_system_wheel(&app);
                 if other == selection::Selection::NeedsPermission { ask_for_accessibility(&app); }
             }
         }
@@ -376,11 +390,12 @@ fn open_support() {
 
 /// macOS: open System Settings at Privacy > Accessibility (the frontend's "needs-permission" notice links here).
 #[tauri::command]
-fn open_permission_settings() {
-    #[cfg(target_os = "macos")] mac::open_accessibility_settings();
+fn open_permission_settings(kind: Option<String>) {
+    #[cfg(target_os = "macos")] mac::open_privacy(kind.as_deref().unwrap_or("accessibility"));
+    #[cfg(not(target_os = "macos"))] let _ = kind;
 }
 
-/// Grab the selection from whatever app is in front and open the wheel for it (or the launcher if nothing is selected).
+/// Grab the selection from whatever app is in front and open the wheel for it (or the system wheel if nothing is selected).
 /// Runs on a worker thread, never the UI thread; a second press while one is running is ignored.
 pub(crate) fn trigger_wheel(app: &AppHandle) {
     if GRABBING.swap(true, Ordering::SeqCst) { return; }
@@ -390,10 +405,9 @@ pub(crate) fn trigger_wheel(app: &AppHandle) {
         GRABBING.store(false, Ordering::SeqCst);
         match result {
             selection::Selection::Files(f) => files::deliver(&app, f, Some("wheel".into())),
-            // Nothing selected: the shortcut does nothing at all (no empty wheel, no window).
-            selection::Selection::Nothing => {}
-            // No permission to read the selection: ask once for it, and say so in the app, but do not open an empty wheel.
-            selection::Selection::NeedsPermission => ask_for_accessibility(&app),
+            selection::Selection::Nothing => show_system_wheel(&app),
+            // Without permission Flick can't tell whether something is selected: still open the system wheel, and ask (once) for the rest.
+            selection::Selection::NeedsPermission => { let first = !ASKED_ACCESSIBILITY.load(Ordering::SeqCst); show_system_wheel(&app); if first { ask_for_accessibility(&app); } }
         }
     });
 }
@@ -419,6 +433,7 @@ pub fn run() {
         .manage(EditorMode::default())
         .manage(DockAnchor::default())
         .manage(CurrentShortcut::default())
+        .manage(system::Handoff::default())
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
             let (paths, action) = files::parse_args(&argv);
             if paths.is_empty() { show_main(app); } else { files::deliver(app, paths, action); }
@@ -435,7 +450,7 @@ pub fn run() {
                 })
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![hide_launcher, open_route, debug_report, files::take_pending, files::open_files, files::read_file, editor_layout, hide_editor, files::save_next_to, dock_expand, set_dock_enabled, get_drag_wheel, set_drag_wheel, get_wheel_triggers, set_wheel_triggers, install_context_actions, get_shortcut, set_shortcut, get_background, set_hide_dock, set_start_hidden, open_permission_settings, open_support, haptics::haptic, latex::latex_compile, latex::latex_info, latex::latex_forget, updater::update_status, updater::update_check, updater::update_install])
+        .invoke_handler(tauri::generate_handler![hide_launcher, open_route, debug_report, files::take_pending, files::open_files, files::read_file, editor_layout, hide_editor, files::save_next_to, dock_expand, set_dock_enabled, get_drag_wheel, set_drag_wheel, get_wheel_triggers, set_wheel_triggers, install_context_actions, get_shortcut, set_shortcut, get_background, set_hide_dock, set_start_hidden, open_permission_settings, open_support, system::system_moves, system::system_run, system::clipboard_text, system::handoff_put, system::handoff_list, system::handoff_bytes, system::handoff_clear, system::temp_file, haptics::haptic, latex::latex_compile, latex::latex_info, latex::latex_forget, updater::update_status, updater::update_check, updater::update_install])
         .on_menu_event(|app, event| match event.id.as_ref() {
             "close-main" => { if let Some(w) = app.get_webview_window("main") { let _ = w.hide(); } }
             "quit-all" => app.exit(0),
@@ -503,7 +518,7 @@ pub fn run() {
             let ed = editor.clone(); let eh = app.handle().clone();
             editor.on_window_event(move |e| {
                 // A wheel dismisses itself when you click elsewhere; an open editor stays until you close it.
-                if let WindowEvent::Focused(false) = e { if eh.state::<EditorMode>().0.lock().unwrap().as_str() == "wheel" { let _ = ed.hide(); } }
+                if let WindowEvent::Focused(false) = e { if eh.state::<EditorMode>().0.lock().unwrap().as_str() == "wheel" { let _ = ed.hide(); let _ = eh.emit_to(EDITOR, "wheel-hidden", ()); } }
             });
 
             // Edge dock: a thin always-on-top tab that turns into the wheel when a file is dragged onto it.
@@ -514,6 +529,8 @@ pub fn run() {
                 let _ = dock.set_ignore_cursor_events(false);
             }
 
+            system::tidy_temp();
+            system::set_history(app.handle(), read_settings(app.handle()).get("clipHistory").and_then(|x| x.as_bool()).unwrap_or(false));
             apply_triggers(app.handle());
             if std::env::var("GIZMOBIT_NO_DRAGWHEEL").is_err() { drag::start(app.handle().clone()); }
 
@@ -544,7 +561,7 @@ pub fn run() {
 
             let show = MenuItem::with_id(app, "show", "Show Flick", true, None::<&str>)?;
             let quick = MenuItem::with_id(app, "launcher", "Quick launcher", true, None::<&str>)?;
-            let wheelm = MenuItem::with_id(app, "wheel", "Wheel for selected files", true, None::<&str>)?;
+            let wheelm = MenuItem::with_id(app, "wheel", "Open the wheel", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit Flick and the wheel", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show, &wheelm, &quick, &quit])?;
             let mut tray = TrayIconBuilder::new()

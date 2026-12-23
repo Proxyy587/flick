@@ -14,12 +14,16 @@ pub struct Delivery { pub paths: Vec<String>, pub action: Option<String> }
 
 pub const MAX_BYTES: u64 = 512 * 1024 * 1024;
 /// Every move id the wheel can send (`apps/web/src/lib/actions.ts`; a web test keeps the two lists in step).
-pub const ACTIONS: &[&str] = &["wheel", "compress", "to-jpg", "to-png", "to-webp", "crop", "resize", "background", "metadata", "rotate", "split", "extract", "reorder", "to-txt", "merge",
-    "zip", "inspect", "hash", "rename", "format", "minify", "csv", "yaml", "validate", "json", "count", "sort", "dedupe", "b64"];
+pub const ACTIONS: &[&str] = &["wheel", "compress", "under-100kb", "half", "resize", "to-jpg", "to-png", "to-webp", "to-pdf", "remove-bg", "crop", "square", "rotate", "annotate", "ocr", "share-safely",
+    "scan", "passport", "app-icons", "beautify", "background", "watermark", "metadata", "rename", "sign", "organise", "extract", "delete-pages", "split", "crop-pages", "reorder", "to-word",
+    "to-txt", "redact", "protect", "unlock", "summarise", "form", "redact-word", "searchable", "numbers", "translate", "zip", "merge", "under-25mb", "trim", "speed", "gif",
+    "mute", "extract-audio", "clean-sound", "subtitles", "frame", "sheet", "transcribe", "inspect-video", "join", "normalise", "silence", "ringtone", "waveform", "fade", "to-wav", "office-pdf",
+    "zip-lock", "format", "minify", "csv", "yaml", "validate", "json", "hash", "count", "read", "case", "sort", "dedupe", "links", "b64", "unzip",
+    "browse", "inspect", "duplicates"];
 
-/// A built-in move, or `tool:<id>`: a tool the user added to their wheel. The id is only ever looked up, never run as a path or command.
+/// A built-in move, `tool:<id>` (a tool the user added to their wheel) or `open:<id>` (a group: the wheel opens inside it). The id is only ever looked up, never run as a path or command.
 pub fn is_action(a: &str) -> bool {
-    ACTIONS.contains(&a) || a.strip_prefix("tool:").map_or(false, |id| !id.is_empty() && id.len() <= 80 && id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-'))
+    ACTIONS.contains(&a) || a.strip_prefix("tool:").or(a.strip_prefix("open:")).map_or(false, |id| !id.is_empty() && id.len() <= 80 && id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-'))
 }
 
 pub fn pct_decode(s: &str) -> String { decode(s, true) }
@@ -47,10 +51,14 @@ pub fn parse_url(u: &str) -> Option<(Option<String>, PathBuf)> {
 
 /// Moves that run the moment they arrive and write a result. A deep link can be opened by any web page, so these never run from one:
 /// the file only opens the wheel and the user picks. (Command-line arguments come from the user's own shell or installer and stay trusted.)
-pub const INSTANT_ACTIONS: &[&str] = &["to-jpg", "to-png", "to-webp", "rotate", "split", "to-txt", "merge", "zip", "inspect", "hash", "format", "minify", "csv", "yaml", "validate", "json", "count", "sort", "dedupe", "b64"];
+pub const INSTANT_ACTIONS: &[&str] = &["under-100kb", "half", "to-jpg", "to-png", "to-webp", "to-pdf", "rotate", "metadata", "split", "to-word", "to-txt", "zip", "merge", "under-25mb", "mute", "extract-audio",
+    "clean-sound", "normalise", "silence", "waveform", "to-wav", "office-pdf", "format", "minify", "csv", "yaml", "validate", "json", "hash", "count", "sort", "dedupe",
+    "links", "b64", "unzip", "browse", "inspect", "duplicates", "translate", "transcribe", "ringtone"];
 /// Deep-link flavour of `parse_url`: drops actions that would run without a click.
 pub fn parse_url_untrusted(u: &str) -> Option<(Option<String>, PathBuf)> {
-    parse_url(u).map(|(a, p)| (a.filter(|x| !INSTANT_ACTIONS.contains(&x.as_str()) && !x.starts_with("tool:")), p))
+    // Compress opens a sheet for a picture, but runs at once on a PDF or a recording.
+    let picture = |p: &std::path::Path| p.extension().and_then(|e| e.to_str()).map_or(false, |e| ["png", "jpg", "jpeg", "webp", "gif", "bmp"].contains(&e.to_ascii_lowercase().as_str()));
+    parse_url(u).map(|(a, p)| (a.filter(|x| !INSTANT_ACTIONS.contains(&x.as_str()) && !x.starts_with("tool:") && (x != "compress" || picture(&p))), p))
 }
 
 /// Command-line / second-instance arguments: `--action compress /a.png /b.png`, deep-link URLs, or bare paths.
@@ -77,7 +85,7 @@ pub fn deliver(app: &AppHandle, paths: Vec<PathBuf>, action: Option<String>) {
     if ok.is_empty() { return; }
     app.state::<Pending>().0.lock().unwrap().push(Delivery { paths: ok, action: action.clone() });
     // Everything that arrives from outside opens in the floating editor, never in the full app window.
-    let mode = if action.as_deref().map_or(true, |a| a == "wheel") { "wheel" } else { "sheet" };
+    let mode = if action.as_deref().map_or(true, |a| a == "wheel" || a.starts_with("open:")) { "wheel" } else { "sheet" };
     crate::show_editor(app, mode);
     let _ = app.emit_to("editor", "files-pending", ());
 }
@@ -133,6 +141,7 @@ mod tests {
     #[test] fn deep_links_never_run_instant_moves() {
         assert_eq!(parse_url_untrusted("gizmobit://act?action=to-jpg&path=%2Ftmp%2Fa.png").unwrap().0, None);
         assert_eq!(parse_url_untrusted("gizmobit://act?action=compress&path=%2Ftmp%2Fa.png").unwrap().0.as_deref(), Some("compress"));
+        assert_eq!(parse_url_untrusted("gizmobit://act?action=compress&path=%2Ftmp%2Fa.pdf").unwrap().0, None);
         assert_eq!(parse_url("gizmobit://act?action=to-jpg&path=%2Ftmp%2Fa.png").unwrap().0.as_deref(), Some("to-jpg"));   // trusted callers keep it
     }
     #[test] fn added_tools_are_moves_but_never_from_a_deep_link() {

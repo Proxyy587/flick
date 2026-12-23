@@ -1,9 +1,11 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { ACCENTS, DEFAULT_WHEEL_LOOK, WHEEL_ACCENTS, WHEEL_MATERIALS, WHEEL_STYLES, accentStore, applyTheme, themeStore, wheelLookStore, wheelSize, wheelPrefsStore, type WheelStyle } from "@/lib/store";
-import { arrange, withAdded, kindIcon, wheelFor, type Kind } from "@/lib/actions";
+import { allMoves, arrange, withAdded, kindIcon, satellitesOf, usable, wheelFor, type Kind, type QuickAction, type WheelKind } from "@/lib/actions";
+import { systemSpec } from "@/lib/system-wheel";
+import { useSystemMoves } from "@/lib/native";
 import { findMoves, MAX_MOVES, TOOL_MOVE } from "@/lib/wheel-moves";
-import { WHEEL_ICONS } from "@/lib/wheel-icons";
+import { WHEEL_ICONS, pixelOf } from "@/lib/wheel-icons";
 import { Wheel } from "./wheel";
 import { PixelIcon } from "./pixel";
 import { desktop, detectOS } from "@/lib/platform";
@@ -33,7 +35,7 @@ export function ShortcutCard() {
   return (
     <section className="card stack gap-3">
       <div className="row-flex between gap-4 wrap">
-        <div style={{ maxWidth: 440 }}><div style={{ fontWeight: 500 }}>Wheel shortcut</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Works from any app, even when Flick’s window is closed. Select a file and press it, or press it with nothing selected to choose one.</div></div>
+        <div style={{ maxWidth: 440 }}><div style={{ fontWeight: 500 }}>Wheel shortcut</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Works from any app, even when Flick’s window is closed. Select a file and press it for that file’s wheel, or press it with nothing selected for the {mac() ? "Mac" : "computer"} wheel.</div></div>
         <span className="row-flex gap-2">
           {rec ? <span className="faint" role="status" style={{ fontSize: "var(--t-sm)" }}>Press the new shortcut… (Esc cancels)</span> : pretty(acc || DEFAULT()).map((k) => <kbd key={k} className="kbd">{k}</kbd>)}
           <button className="btn btn-secondary" onClick={() => { setMsg(null); setRec(!rec); }}>{rec ? "Cancel" : "Change"}</button>
@@ -80,7 +82,7 @@ export function ThemeCard() {
   );
 }
 
-const KINDS: { id: Kind; label: string }[] = [{ id: "image", label: "Images" }, { id: "pdf", label: "PDFs" }, { id: "json", label: "JSON" }, { id: "csv", label: "CSV" }, { id: "text", label: "Text" }, { id: "other", label: "Other files" }];
+const KINDS: { id: WheelKind; label: string }[] = [{ id: "system", label: "Nothing selected" }, { id: "image", label: "Images" }, { id: "pdf", label: "PDFs" }, { id: "video", label: "Video" }, { id: "audio", label: "Audio" }, { id: "office", label: "Office" }, { id: "json", label: "JSON" }, { id: "csv", label: "CSV" }, { id: "text", label: "Text" }, { id: "other", label: "Other files" }];
 
 /** Wheel look and moves: pick a theme, choose which moves each file type shows and in what order, choose the trigger keys. Live preview. Works in the browser too. */
 interface Triggers { dragWheel: boolean; dragKey: string; chord: string; hasFn: boolean }
@@ -110,7 +112,7 @@ function WheelTriggers() {
         </div>
       </div>
       <div className="row-flex between gap-4 wrap">
-        <div style={{ maxWidth: 440 }}><div style={{ fontWeight: 500 }}>Tap keys to open the wheel</div><div className="faint" style={sub}>Press them together and let go. It opens on the files you have selected, or empty so you can drop or choose one. Tap again to close.</div></div>
+        <div style={{ maxWidth: 440 }}><div style={{ fontWeight: 500 }}>Tap keys to open the wheel</div><div className="faint" style={sub}>Press them together and let go. It opens on the files you have selected, or as the {mac ? "Mac" : "computer"} wheel when nothing is. Tap again to close.</div></div>
         <select className="select" style={{ width: 240 }} aria-label="Keys to tap" value={v.chord} onChange={(e) => void save({ chord: e.target.value })}>
           <option value="off">Off</option>
           {CHORDS.filter((c) => mac || !c.startsWith("fn")).map((c) => <option key={c} value={c}>{combo(c)}</option>)}
@@ -126,7 +128,10 @@ function StyleThumb({ id }: { id: WheelStyle }) {
   const dots = [0, 1, 2, 3, 4, 5].map((i) => { const a = ((-90 + i * 60) * Math.PI) / 180; return [22 + 14 * Math.cos(a), 22 + 14 * Math.sin(a)] as const; });
   return (
     <svg viewBox="0 0 44 44" aria-hidden>
-      {id === "orbit" ? <>{dots.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={4.6} fill="currentColor" opacity={i === 1 ? 1 : 0.45} />)}<circle cx="22" cy="22" r="8" fill="currentColor" opacity="0.7" /></>
+      {id === "dither" ? <><circle cx="22" cy="22" r="20" fill="currentColor" opacity="0.18" />{[[22, 2], [26, 4], [18, 4], [22, 6], [28, 8], [24, 8], [20, 8], [16, 8], [22, 10], [26, 12], [18, 12], [22, 14], [30, 4], [14, 4], [24, 0], [20, 0]].map(([x, y]) => <rect key={`${x}-${y}`} x={x} y={y} width="2" height="2" fill="var(--accent)" />)}<circle cx="22" cy="22" r="7" fill="currentColor" opacity="0.35" /></>
+        : id === "drawer" ? <>{dots.map((_, i) => { const m = ((-90 + i * 60) * Math.PI) / 180, o = i === 1 ? 3 : 0, p = (a: number, q: number) => `${22 + Math.cos(m) * o + q * Math.cos(m + a)} ${22 + Math.sin(m) * o + q * Math.sin(m + a)}`; return <path key={i} d={`M${p(-0.47, 10)}L${p(-0.5, 18)}A18 18 0 0 1 ${p(0.5, 18)}L${p(0.47, 10)}A10 10 0 0 0 ${p(-0.47, 10)}Z`} fill={i === 1 ? "var(--accent)" : "currentColor"} opacity={i === 1 ? 1 : 0.25} />; })}</>
+        : id === "dial" ? <><circle cx="22" cy="22" r="16" fill="currentColor" opacity="0.16" />{Array.from({ length: 24 }, (_, i) => { const a = (i * Math.PI) / 12, r0 = i === 21 ? 9 : 13; return <line key={i} x1={22 + r0 * Math.cos(a)} y1={22 + r0 * Math.sin(a)} x2={22 + 15 * Math.cos(a)} y2={22 + 15 * Math.sin(a)} stroke={i === 21 ? "var(--accent)" : "currentColor"} strokeWidth={i === 21 ? 2 : 1} opacity={i === 21 ? 1 : 0.5} />; })}</>
+        : id === "orbit" ? <>{dots.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={4.6} fill="currentColor" opacity={i === 1 ? 1 : 0.45} />)}<circle cx="22" cy="22" r="8" fill="currentColor" opacity="0.7" /></>
         : <><circle cx="22" cy="22" r="20" fill="currentColor" opacity={id === "halo" ? 0.08 : 0.22} />
           {id === "ring" && dots.map((_, i) => { const a = ((-60 + i * 60) * Math.PI) / 180; return <line key={i} x1={22 + 9 * Math.cos(a)} y1={22 + 9 * Math.sin(a)} x2={22 + 20 * Math.cos(a)} y2={22 + 20 * Math.sin(a)} stroke="currentColor" opacity="0.35" />; })}
           {id === "petals" && dots.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={5.5} fill="currentColor" opacity="0.28" />)}
@@ -138,11 +143,12 @@ function StyleThumb({ id }: { id: WheelStyle }) {
 
 export function WheelCard() {
   const look = wheelLookStore.use(), prefs = wheelPrefsStore.use(), setLook = (p: Partial<typeof look>) => wheelLookStore.set({ ...look, ...p });
-  const [kind, setKind] = useState<Kind>("image"), [active, setActive] = useState(-1);
-  const full = withAdded(wheelFor(kind, 1), prefs), shown = arrange(wheelFor(kind, 1), prefs);
+  const can = useSystemMoves(), native = can.size > 0, os = detectOS(), base = (k: WheelKind) => { const w = k === "system" ? systemSpec(os) : wheelFor(k, 1); return { ...w, actions: usable(w.actions, (id) => can.has(id)) }; };
+  const [kind, setKind] = useState<WheelKind>("image"), [active, setActive] = useState(-1), [openGroup, setOpenGroup] = useState<string | null>(null);
+  const full = withAdded(base(kind), prefs), shown = arrange(base(kind), prefs);
   const [find, setFind] = useState(""), added = prefs.added?.[kind] ?? [];
-  const onWheel = new Set([...added, ...full.actions.flatMap((a) => [a, ...(a.menu ?? [])]).map((a) => a.tool ?? "")]);
-  const matches = findMoves(find, kind, onWheel), isFull = shown.actions.length >= MAX_MOVES;
+  const onWheel = new Set([...added, ...allMoves(full.actions).map((a) => a.tool ?? "")]);
+  const matches = kind === "system" ? [] : findMoves(find, kind, onWheel), isFull = shown.actions.length >= MAX_MOVES;
   const addTool = (id: string) => { wheelPrefsStore.set({ ...prefs, added: { ...prefs.added, [kind]: [...added, id] } }); setFind(""); };
   const removeTool = (moveId: string) => wheelPrefsStore.set({ ...prefs, hidden: prefs.hidden.filter((h) => h !== key(moveId)), added: { ...prefs.added, [kind]: added.filter((x) => TOOL_MOVE + x !== moveId) } });
   const key = (id: string) => `${kind}.${id}`;
@@ -153,22 +159,27 @@ export function WheelCard() {
   const reorder = (id: string, over: string) => { if (id === over) return; const next = order.filter((x) => x !== id); next.splice(next.indexOf(over) + (order.indexOf(id) < order.indexOf(over) ? 1 : 0), 0, id); commit(next); };
   const nudge = (id: string, d: -1 | 1) => { const i = order.indexOf(id), j = i + d; if (i < 0 || j < 0 || j >= order.length) return; const next = [...order]; [next[i], next[j]] = [next[j]!, next[i]!]; commit(next); };
   const toggle = (id: string) => {
-    const off = prefs.hidden.includes(key(id)); if (!off && shown.actions.length <= 1) return;   // keep at least one move
+    const off = prefs.hidden.includes(key(id)); if (!off && full.actions.some((a) => a.id === id) && shown.actions.length <= 1) return;   // keep at least one move
     wheelPrefsStore.set({ ...prefs, hidden: off ? prefs.hidden.filter((h) => h !== key(id)) : [...prefs.hidden, key(id)] });
   };
   const row = (id: string) => {
     const a = full.actions.find((x) => x.id === id)!, on = !prefs.hidden.includes(key(id));
+    const glyph = (x: QuickAction) => (WHEEL_ICONS[x.icon] ? <svg viewBox="0 0 24 24" width="18" height="18"><path d={WHEEL_ICONS[x.icon]} /></svg> : <PixelIcon name={pixelOf(x.icon)} size={16} />), open = openGroup === key(id);
     return (
-      <div key={id} className="move-row" data-off={!on} data-dragging={dragId === id} draggable={on} tabIndex={0}
+      <div key={id} className="move-item" data-open={open}>
+      <div className="move-row" data-off={!on} data-dragging={dragId === id} draggable={on} tabIndex={0}
         onDragStart={(e) => { setDragId(id); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", id); }}
         onDragOver={(e) => { if (dragId && on) { e.preventDefault(); reorder(dragId, id); } }} onDragEnd={() => setDragId(null)} onDrop={(e) => { e.preventDefault(); setDragId(null); }}
         onKeyDown={(e) => { if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); nudge(id, e.key === "ArrowUp" ? -1 : 1); } }}
         aria-label={`${a.label}. Drag to reorder, or press Alt and the arrow keys.`}>
         <span className="grip" aria-hidden><i /><i /><i /><i /><i /><i /></span>
-        <span className="move-ico">{WHEEL_ICONS[a.icon] ? <svg viewBox="0 0 24 24" width="18" height="18"><path d={WHEEL_ICONS[a.icon]} /></svg> : <PixelIcon name={a.icon} size={16} />}</span>
+        <span className="move-ico">{glyph(a)}</span>
         <span className="move-name">{a.label}</span>
+        {a.menu && on && <button type="button" className="btn btn-ghost btn-sm move-open" aria-expanded={open} aria-label={`${a.menu.length} moves in ${a.label}`} onClick={() => setOpenGroup(open ? null : key(id))}>{a.menu.filter((m) => !prefs.hidden.includes(key(m.id))).length} of {a.menu.length}<PixelIcon name="chevron" size={12} /></button>}
         {id.startsWith(TOOL_MOVE) && <button type="button" className="icon-btn move-remove" aria-label={`Remove ${a.label} from the wheel`} title="Remove from the wheel" onClick={() => removeTool(id)}><PixelIcon name="x" size={14} /></button>}
         <Switch on={on} label={`Show ${a.label}`} set={() => toggle(id)} />
+      </div>
+      {open && a.menu && <div className="move-sublist">{a.menu.map((m) => <div key={m.id} className="move-subrow"><span className="move-ico">{glyph(m)}</span><span className="move-name">{m.label}</span><Switch on={!prefs.hidden.includes(key(m.id))} label={`Show ${m.label}`} set={() => toggle(m.id)} /></div>)}</div>}
       </div>
     );
   };
@@ -178,7 +189,7 @@ export function WheelCard() {
       <WheelTriggers />
       <div className="wheel-studio">
         <div className="wheel-stage" data-tone={look.tone}>
-          <Wheel key={kind + shown.actions.length} items={shown.actions} center={shown.center} active={active} onActive={setActive} onPick={() => {}} size={260} subs={(i) => shown.actions[i]?.menu} activeSub={-1} preview={{ icon: kindIcon(kind) }} />
+          <Wheel key={kind + shown.actions.length + look.style} items={shown.actions} center={shown.center} active={active} onActive={setActive} onPick={() => {}} size={look.style === "dial" ? 200 : 250} subs={(i) => satellitesOf(shown.actions[i])} activeSub={-1} preview={kind === "system" ? { logo: true } : { icon: kindIcon(kind) }} />
           <span className="stage-hint">Move your pointer over it</span>
         </div>
         <div className="wheel-controls">
@@ -198,18 +209,18 @@ export function WheelCard() {
         </div>
       </div>
       <div className="moves">
-        <div className="row-flex between gap-3 wrap"><div><div style={{ fontWeight: 500 }}>Moves</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Drag to reorder. Switch off what you never use.</div></div>
-          <div className="seg" role="group" aria-label="File type">{KINDS.map((k) => <button key={k.id} aria-pressed={kind === k.id} onClick={() => { setKind(k.id); setActive(-1); }}>{k.label}</button>)}</div></div>
+        <div className="row-flex between gap-3 wrap"><div><div style={{ fontWeight: 500 }}>Moves</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Drag to reorder. Switch off what you never use. Open a group to choose what is inside.</div></div>
+          <div className="seg" role="group" aria-label="File type">{KINDS.filter((k) => k.id !== "system" || native).map((k) => <button key={k.id} aria-pressed={kind === k.id} onClick={() => { setKind(k.id); setActive(-1); setFind(""); setOpenGroup(null); }}>{k.label}</button>)}</div></div>
         <div className="move-list">{order.map(row)}</div>
-        <div className="move-add">
+        {kind !== "system" && <div className="move-add">
           <input className="input" type="search" value={find} onChange={(e) => setFind(e.target.value)} disabled={isFull} aria-label={`Add any tool to the ${KINDS.find((k) => k.id === kind)!.label} wheel`} placeholder={isFull ? `The wheel is full (${MAX_MOVES}). Switch one off to add another.` : "Add any tool: type watermark, blur, merge…"} autoComplete="off" />
           {find.trim() && <div className="move-found" role="listbox" aria-label="Matching tools">
             {matches.map((t) => <button key={t.id} type="button" role="option" aria-selected={false} onClick={() => addTool(t.id)}><b>{t.name}</b><span>{t.description}</span></button>)}
             {!matches.length && <p className="faint">No tool for {KINDS.find((k) => k.id === kind)!.label.toLowerCase()} matches that.</p>}
           </div>}
-        </div>
+        </div>}
         {hiddenIds.length > 0 && <><div className="faint move-sub">Hidden</div><div className="move-list">{hiddenIds.map(row)}</div></>}
-        <div><button className="btn btn-ghost" onClick={() => wheelPrefsStore.set({ hidden: prefs.hidden.filter((h) => !h.startsWith(`${kind}.`)), order: { ...prefs.order, [kind]: [] }, added: { ...prefs.added, [kind]: [] } })}>Reset {KINDS.find((k) => k.id === kind)!.label.toLowerCase()}</button></div>
+        <div><button className="btn btn-ghost" onClick={() => wheelPrefsStore.set({ hidden: prefs.hidden.filter((h) => !h.startsWith(`${kind}.`)), order: { ...prefs.order, [kind]: [] }, added: { ...prefs.added, [kind]: [] } })}>Reset this wheel</button></div>
       </div>
     </section>
   );

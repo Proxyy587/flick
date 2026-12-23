@@ -5,7 +5,8 @@ import { PixelIcon } from "./pixel";
 import { Wheel } from "./wheel";
 import { LogoMark } from "./logo";
 import { ResolveThumb } from "./landing-art";
-import { kindFromMime, wheelFor, type Kind, type QuickAction } from "@/lib/actions";
+import { getTool } from "@/lib/catalog";
+import { kindFromMime, satellitesOf, wheelFor, type Kind, type QuickAction } from "@/lib/actions";
 import { makeSampleFiles, type Sample } from "@/lib/samples";
 import { runTool } from "@/lib/runner";
 import { formatBytes } from "@/lib/format";
@@ -25,8 +26,10 @@ const PRESET: Record<string, Options> = {
   background: { background: "sunset", padding: 120, radius: 40, shadow: 40, ratio: "auto", scale: 0.5 }, metadata: { strip: true },
   extract: { pages: "1" }, rotate: { angle: "90", pages: "" }, reorder: { order: "3,2,1" },
 };
+/** The moves that can finish inside the demo window: no full-size tools, no system moves. */
+const here = (list: QuickAction[]): QuickAction[] => list.flatMap((a) => { if (a.menu) { const m = here(a.menu); return m.length ? [{ ...a, menu: m }] : []; } return a.mode === "instant" || (a.mode === "sheet" && PRESET[a.id]) ? (a.tool && !getTool(a.tool) ? [] : [a]) : []; });
 const VERB: Record<string, string> = { compress: "Compressing", convert: "Converting", crop: "Cropping", resize: "Resizing", background: "Adding background to", metadata: "Cleaning", split: "Splitting", extract: "Extracting from", merge: "Merging", rotate: "Rotating", reorder: "Reordering", format: "Formatting", minify: "Minifying", csv: "Converting", yaml: "Converting", validate: "Checking", json: "Converting", hash: "Hashing", zip: "Zipping", "to-jpg": "Converting", "to-png": "Converting", "to-webp": "Converting", "to-txt": "Converting" };
-const EXT_COLOR: Record<Kind, string> = { image: "#2f8f5b", pdf: "#d6453d", json: "#c98a14", csv: "#2f8f5b", text: "#6b7280", zip: "#8a5cf6", other: "#6b7280" };
+const EXT_COLOR: Record<Kind, string> = { image: "#2f8f5b", pdf: "#d6453d", json: "#c98a14", csv: "#2f8f5b", text: "#6b7280", zip: "#8a5cf6", video: "#7048e8", audio: "#d6336c", office: "#2f54ff", other: "#6b7280" };
 
 /** What the window shows before (or without) the generated sample files, so it is never empty. Not clickable. */
 const GHOSTS: [string, Kind][] = [["studio-shoot-04.jpg", "image"], ["quarterly-review.pdf", "pdf"], ["project.json", "json"], ["team.csv", "csv"]];
@@ -54,8 +57,8 @@ export function MacDemo() {
 
   const spec = useMemo(() => {
     const e = entries.find((x) => x.id === wheel?.id); if (!e) return null;
-    const base = wheelFor(e.kind, 1), list = wheel?.sub ? wheel.sub.menu! : base.actions.filter((a) => a.mode !== "sheet" || PRESET[a.id]);
-    return { entry: e, center: wheel?.sub ? "CONVERT" : base.center, items: list };
+    const base = wheelFor(e.kind, 1), list = wheel?.sub ? wheel.sub.menu! : here(base.actions);
+    return { entry: e, center: wheel?.sub ? wheel.sub.label.toUpperCase() : base.center, items: list };
   }, [wheel, entries]);
 
   const place = useCallback((id: string) => {

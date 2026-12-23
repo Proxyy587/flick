@@ -2,5 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>NSAppleEventsUsageDescription</key>
-  <string>Flick asks Finder which files you have selected so its wheel can act on them. Nothing else is read.</string>
+  <string>Flick asks Finder which files or folder you have open so its wheel can act on them, and switches between dark and light when you ask it to.</string>
+  <key>NSSpeechRecognitionUsageDescription</key>
+  <string>Flick turns the speech in a recording you choose into text, on this Mac.</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Flick uses the microphone only while you record audio or your screen.</string>
 </dict></plist>

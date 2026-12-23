@@ -14,6 +14,11 @@ const ResumeBuilder = dynamic(() => import("./docs/resume").then((m) => m.Resume
 const Recorder = dynamic(() => import("./screenrec/recorder").then((m) => m.Recorder), { ssr: false, loading });
 const BgEditor = dynamic(() => import("./bgremove/editor").then((m) => m.BgEditor), { ssr: false, loading });
 const OcrEditor = dynamic(() => import("./ocr/editor").then((m) => m.OcrEditor), { ssr: false, loading });
+const MarkupEditor = dynamic(() => import("./mini/markup").then((m) => m.MarkupEditor), { ssr: false, loading });
+const ScanEditor = dynamic(() => import("./mini/scan").then((m) => m.ScanEditor), { ssr: false, loading });
+const SubtitleEditor = dynamic(() => import("./mini/subtitles").then((m) => m.SubtitleEditor), { ssr: false, loading });
+const ReadAloud = dynamic(() => import("./mini/read-aloud").then((m) => m.ReadAloud), { ssr: false, loading });
+const VoiceRecorder = dynamic(() => import("./mini/voice").then((m) => m.VoiceRecorder), { ssr: false, loading });
 export const STUDIOS: Record<string, (c: StudioCtx) => ReactNode> = {
   "pdf-editor": (c) => <PdfEditor heading={c.heading} blurb={c.blurb} />,
   "latex-editor": (c) => <LatexEditor heading={c.heading} />,
@@ -22,6 +27,12 @@ export const STUDIOS: Record<string, (c: StudioCtx) => ReactNode> = {
   "resume-builder": (c) => <ResumeBuilder heading={c.heading} blurb={c.blurb} />,
   "screen-recorder": (c) => <Recorder heading={c.heading} blurb={c.blurb} />,
   "background-remover": (c) => <BgEditor heading={c.heading} blurb={c.blurb} />,
+  "image-annotator": (c) => <MarkupEditor key="annotate" mode="annotate" heading={c.heading} blurb={c.blurb} />,
+  "share-safely": (c) => <MarkupEditor key="safe" mode="safe" heading={c.heading} blurb={c.blurb} />,
+  "scan-to-pdf": (c) => <ScanEditor heading={c.heading} blurb={c.blurb} />,
+  "burn-subtitles": (c) => <SubtitleEditor heading={c.heading} blurb={c.blurb} />,
+  "read-aloud": (c) => <ReadAloud heading={c.heading} blurb={c.blurb} />,
+  "audio-recorder": (c) => <VoiceRecorder heading={c.heading} blurb={c.blurb} />,
   "image-to-text": (c) => <OcrEditor lang={typeof c.preset?.lang === "string" ? c.preset.lang : undefined} heading={c.heading} blurb={c.blurb} />,
 };
 export function StudioFor({ id, children, ...ctx }: { id: string; children: ReactNode } & StudioCtx) {

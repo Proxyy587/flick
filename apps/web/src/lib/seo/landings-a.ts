@@ -3,7 +3,7 @@ import type { LandingCopy } from "./types";
 /** Keyword landing pages: images and PDF. Every page renders a tool that really does the job. */
 export const LANDINGS_A: LandingCopy[] = [
   {
-    slug: "pdf-to-jpg", tool: "pdf-to-images", preset: { format: "image/jpeg" }, primary: true,
+    slug: "pdf-to-jpg", tool: "pdf-to-jpg", primary: true,
     keyword: "pdf to jpg", more: ["convert pdf to jpg", "pdf to jpeg", "pdf pages to jpg"],
     title: "PDF to JPG Converter: Turn PDF Pages into JPG Images", desc: "Convert each page of a PDF to a JPG image. Choose the scale and which pages. Free, no sign-up, and your PDF is not uploaded.",
     h1: "PDF to JPG converter",
@@ -13,7 +13,7 @@ export const LANDINGS_A: LandingCopy[] = [
     related: ["pdf-to-images", "image-compressor", "image-converter", "pdf-to-text"],
   },
   {
-    slug: "pdf-to-png", tool: "pdf-to-images", preset: { format: "image/png" },
+    slug: "pdf-to-png", tool: "pdf-to-png", primary: true,
     keyword: "pdf to png", more: ["convert pdf to png", "pdf page to png", "pdf to png high quality"],
     title: "PDF to PNG Converter: Export PDF Pages as PNG", desc: "Convert PDF pages to PNG images with a resolution you set. Good for sharp text and diagrams. Free, and processed on your device.",
     h1: "PDF to PNG converter",
@@ -33,7 +33,7 @@ export const LANDINGS_A: LandingCopy[] = [
     related: ["pdf-to-images", "word-counter", "pdf-metadata", "pdf-split"],
   },
   {
-    slug: "jpg-to-png", tool: "image-converter", preset: { format: "image/png" },
+    slug: "jpg-to-png", tool: "jpg-to-png", primary: true,
     keyword: "jpg to png", more: ["convert jpg to png", "jpeg to png", "jpg to png converter"],
     title: "JPG to PNG Converter: Convert JPEG Images to PNG", desc: "Convert JPG images to PNG, many at once. Free, and the pictures are converted on your device without being uploaded.",
     h1: "JPG to PNG converter",
@@ -43,7 +43,7 @@ export const LANDINGS_A: LandingCopy[] = [
     related: ["png-to-jpg", "jpg-to-webp", "image-compressor", "image-resizer"],
   },
   {
-    slug: "png-to-jpg", tool: "image-converter", preset: { format: "image/jpeg" },
+    slug: "png-to-jpg", tool: "png-to-jpg", primary: true,
     keyword: "png to jpg", more: ["convert png to jpg", "png to jpeg", "png to jpg converter"],
     title: "PNG to JPG Converter: Convert PNG Images to JPEG", desc: "Convert PNG images to JPG with a quality setting and a fill colour for transparent areas. Many at once, free, and on your device.",
     h1: "PNG to JPG converter",
@@ -53,7 +53,7 @@ export const LANDINGS_A: LandingCopy[] = [
     related: ["jpg-to-png", "webp-to-jpg", "image-compressor", "image-resizer"],
   },
   {
-    slug: "webp-to-jpg", tool: "image-converter", preset: { format: "image/jpeg" },
+    slug: "webp-to-jpg", tool: "webp-to-jpg", primary: true,
     keyword: "webp to jpg", more: ["convert webp to jpg", "webp to jpeg", "webp converter"],
     title: "WebP to JPG Converter: Save WebP Images as JPEG", desc: "Convert WebP images to JPG so they open everywhere. Set quality and the fill colour for transparency. Free, and on your device.",
     h1: "WebP to JPG converter",
@@ -63,7 +63,7 @@ export const LANDINGS_A: LandingCopy[] = [
     related: ["webp-to-png", "png-to-jpg", "jpg-to-webp", "image-compressor"],
   },
   {
-    slug: "webp-to-png", tool: "image-converter", preset: { format: "image/png" },
+    slug: "webp-to-png", tool: "webp-to-png", primary: true,
     keyword: "webp to png", more: ["convert webp to png", "webp to png transparent"],
     title: "WebP to PNG Converter: Keep Transparency Online", desc: "Convert WebP images to PNG and keep transparent backgrounds. Many files at once, free, and processed on your device.",
     h1: "WebP to PNG converter",
@@ -73,7 +73,7 @@ export const LANDINGS_A: LandingCopy[] = [
     related: ["webp-to-jpg", "png-to-webp", "jpg-to-png", "image-resizer"],
   },
   {
-    slug: "jpg-to-webp", tool: "image-converter", preset: { format: "image/webp" },
+    slug: "jpg-to-webp", tool: "jpg-to-webp", primary: true,
     keyword: "jpg to webp", more: ["convert jpg to webp", "jpeg to webp"],
     title: "JPG to WebP Converter: Make Smaller Web Images", desc: "Convert JPG images to WebP for smaller files on the web. Set the quality. Many at once, free, and processed on your device.",
     h1: "JPG to WebP converter",
@@ -83,7 +83,7 @@ export const LANDINGS_A: LandingCopy[] = [
     related: ["png-to-webp", "webp-to-jpg", "image-compressor", "image-resizer"],
   },
   {
-    slug: "png-to-webp", tool: "image-converter", preset: { format: "image/webp" },
+    slug: "png-to-webp", tool: "png-to-webp", primary: true,
     keyword: "png to webp", more: ["convert png to webp", "png to webp converter"],
     title: "PNG to WebP Converter: Shrink PNG Images Online", desc: "Convert PNG images to WebP for smaller files, with a quality setting. Free, and the conversion runs on your device.",
     h1: "PNG to WebP converter",

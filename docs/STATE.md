@@ -1,5 +1,5 @@
 # STATE: Flick
-Updated: 2026-12-05 by main session (owner asked to run the whole board without stopping).
+Updated: 2026-12-23 (T-38, the wheel for everything).
 
 ## Read order (new agent: do this first)
 1. This file  2. `docs/SPEC.md`  3. `docs/DESIGN.md` (frontend only)  4. only the code the ticket touches
@@ -56,6 +56,7 @@ Updated: 2026-12-05 by main session (owner asked to run the whole board without 
 | T-35 | 14 PDF keyword pages; drag-to-reorder files, page-wide drop overlay, magnetic dropzone icon; growth plan + backlog in `docs/GROWTH.md` | fe+seo | done, browser-tested (7 e2e) | – | main |
 | T-36 | 10 long-tail tools + 13 keyword pages (compress to KB, passport photo, GST, HRA, PAN, GSTIN, Luhn, text tools) | be+seo | done, browser-tested (3 e2e) | – | main |
 | T-37 | Tool pages: input left, result right from 1100px (sticky, empty state); roomier spacing; pointer cursor on every clickable row; resume/invoice spacing | fe | done, browser-tested (3 e2e, axe clean) | – | main |
+| T-38 | Wheel for everything: system wheel, regrouped file wheels, 3 looks, native Mac moves, 16 tools (`docs/WHEEL.md`) | all | done in code, uncommitted; browser and unit tested; native moves NOT hand-tested; Windows UNVERIFIED | – | working tree |
 
 Critical path: T-02 → T-05 → T-06/T-07 → T-08 → T-09. T-03 and T-04 are parallel-safe with T-02 (disjoint folders).
 
@@ -80,6 +81,9 @@ Critical path: T-02 → T-05 → T-06/T-07 → T-08 → T-09. T-03 and T-04 are 
 
 - 2026-12-18: Tool pages use a two-column split from 1100px (`.tool-split`, styles in `tool-page.css`); below that the result stacks under the input and scrolls into view. Wheel work is deferred by the owner.
 
+- 2026-12-23: System moves live in `apps/web/src/lib/system-wheel.ts` (what the wheel shows) and `apps/desktop/src-tauri/src/system.rs` (what the computer does). The host's `system_moves` list decides what appears, so an unsupported move is hidden, never greyed out. `system-wheel.test.ts` fails if the two lists drift or if a listed capability is on no wheel.
+- 2026-12-23: Mac-only work that needs AppKit, Vision, Speech or Translation is in a small Swift helper, `flick-native` (`src-tauri/helper/main.swift`), compiled by `build.rs` and shipped as a sidecar. No new model downloads or services; the network speed test uses macOS `networkQuality` and says so first.
+
 ## Open questions
 - Final product name and domain (owner).
 - Code signing / notarisation certificates (owner, out of beta).
@@ -97,6 +101,15 @@ Pivot done: file-first experience. Landing page `/` (Dusk-style layout, own asse
 - Local signed build: `TAURI_SIGNING_PRIVATE_KEY="$(cat ~/.tauri/flick-updater.key)" pnpm tauri build --bundles app` with `~/.cargo/bin` on PATH. Make the DMG with `hdiutil` (Tauri's DMG step asks for Finder automation: do not approve it).
 - Details for users and flow: `docs/DESKTOP.md` section "Releasing and auto-update".
 
+
+## Left to do (2026-12-23, the wheel)
+- Hand-test on a Mac, with the packaged app: every system move, the Accessibility, Screen Recording, Microphone and Speech prompts, and refusing each one. None was run for real, because they change the computer. Only the helper's self-test, app list, text recognition and transcription were.
+- Translation was never run for real: no language pack was installed.
+- Windows: `system_win.rs` was not even compiled here (no Windows target installed). Let CI build it, then test each move.
+- Linux has no system moves; its wheel shows the choices that need none.
+- Summaries pick key sentences; they are not written by a model. Office to PDF keeps text and tables, not the original layout. PDF to Word keeps text and paragraphs, not columns or pictures.
+- Presentation cannot switch on Do Not Disturb (no public API). Displays and Login items open System Settings.
+- Safari and Firefox were not tested with the new media tools, nor the app's own web view (WKWebView).
 
 ## Left to do (2026-12-10, after the new tools)
 - Not hand-tested: the Screen Recorder with a real screen picker, system audio, Safari and Firefox, and in the desktop app (WKWebView has no screen capture: the page says so). Webcam and size cap were tested with mocked streams only.
@@ -118,3 +131,10 @@ Pivot done: file-first experience. Landing page `/` (Dusk-style layout, own asse
 - Image Compressor: GIF input becomes PNG (animation lost); AVIF not handled.
 - Compress PDF cannot recompress CCITT/JBIG2/JPX or CMYK pictures (skipped, reported).
 - First release with these features and the auto-update check (T-22) are still unverified end to end.
+
+## SEO: one URL per tool, real sitemap dates (2026-12-23, branch seo/one-url-and-lastmod)
+- `/tools/<id>/` 301s to its keyword page (`apps/web/vercel.json`); ten pages now run the dedicated tool. Sitemap dates come from `lastmod.json`.
+- NOT verified: the redirects on Vercel (assumes the project's root directory is `apps/web`). Check with `curl -sI <preview>/tools/pdf-to-jpg/`.
+- Owner: make `useflick.site` the primary domain in Vercel and redirect www to it (today it is the other way round, against every canonical).
+- Not merged: loan vs EMI calculator, batch vs single image tools. Next: titles and descriptions on the top 20, structured data gaps, speed, IndexNow.
+

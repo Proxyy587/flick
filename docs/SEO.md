@@ -9,7 +9,9 @@ Static export, so everything below is rendered to HTML at build time. Run the pr
 - Test: `lib/seo/seo.test.ts` (limits, uniqueness, related ids, sitemap coverage).
 
 ## Canonical rule
-Keyword pages (`/<slug>/`) are self-canonical. `/tools/<id>/` canonicalises to the tool's `primary` keyword page when it has one, otherwise to itself. Only self-canonical, indexable URLs are in the sitemap. App-only screens (home, favorites, recent, settings, launcher, editor, dock) are `noindex`; a category with no tools would be `noindex`.
+Keyword pages (`/<slug>/`) are self-canonical. `/tools/<id>/` canonicalises to the tool's `primary` keyword page when it has one, otherwise to itself, and `vercel.json` 301s it there. A keyword page named after a tool runs that tool. Only self-canonical, indexable URLs are in the sitemap.
+
+After changing SEO copy run `pnpm --filter @flick/web gen:seo`: it rewrites `apps/web/vercel.json` (redirects) and `lib/seo/lastmod.json` (each sitemap page's last change). A test fails if either is stale. App-only screens (home, favorites, recent, settings, launcher, editor, dock) are `noindex`; a category with no tools would be `noindex`.
 
 ## Adding a page
 Add copy to a `landings-*.ts` file (slug, tool id, optional `preset`, title <= 60, description <= 155, unique h1) or a tool entry in `tools-*.ts`. Run `pnpm --filter @flick/web test`. New registry tools fail the test until they get copy.

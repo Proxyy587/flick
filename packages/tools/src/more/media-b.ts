@@ -1,11 +1,15 @@
-import { ToolError, throwIfAborted, type FileInput, type OptionField, type OutputFile, type ToolContext, type ToolDefinition, type ToolInput } from "@flick/core";
+import { ToolError, throwIfAborted, type FileInput, type OptionField, type OutputFile, type ToolContext, type ToolDefinition, type ToolInput, type ToolOutput } from "@flick/core";
 import { defineTool, formatBytes, optB, optN, optS } from "../util";
 import { zipOutputs } from "../files";
 import { encodeGif } from "./media-b-gif";
 import {
-  baseMime, bitrateFor, clampSeek, cropRect, describeVideo, extForMime, formatTime, frameName, frameTimes, gifBudget, gridLayout,
+  baseMime, bitrateFor, clampSeek, cropRect, describeVideo, extForMime, evenSize, formatTime, frameName, frameTimes, gifBudget, gridLayout,
   guessVideoMime, naturalCompare, parseTime, pickRecorderMime, planFrame, resizeTo, resolveRange, speedPlan, stem, type FramePlan, type Rect,
 } from "./media-b-math";
+import { decodeAudio, peakOf, type Audio } from "./media-a-wav";
+import { normalizePeak } from "./media-a-dsp";
+import { denoise, drawCaptions, sizePlan, type SubStyle } from "./media-c-lib";
+import type { Cue } from "./tranche1-lib";
 
 const VIDEO = { mime: ["video/"], min: 1, max: 1 };
 const MAX_VIDEO_BYTES = 1_500_000_000;
@@ -66,13 +70,13 @@ function grab(video: HTMLVideoElement, w: number, h: number): OffscreenCanvas {
   return c;
 }
 
-interface TranscodeOpts { start: number | null; end: number | null; plan: (w: number, h: number) => FramePlan; keepAudio: boolean; speed: number; fps: number; mime: string; bitrate: (p: FramePlan) => number }
+interface TranscodeOpts { start: number | null; end: number | null; plan: (w: number, h: number) => FramePlan; keepAudio: boolean; speed: number; fps: number; mime: string; bitrate: (p: FramePlan) => number; audioBitrate?: number; /** Drawn over every frame, in output pixels. */ overlay?: (g: CanvasRenderingContext2D, seconds: number, w: number, h: number) => void; /** Played instead of the video's own sound. */ sound?: Audio; tag?: string }
 
 /** Plays the video in real time, redraws each frame on a canvas and records it with MediaRecorder. */
 async function transcode(f: FileInput, o: TranscodeOpts, ctx: ToolContext): Promise<{ file: OutputFile; plan: FramePlan; seconds: number }> {
   if (typeof MediaRecorder === "undefined" || typeof HTMLCanvasElement === "undefined" || !("captureStream" in HTMLCanvasElement.prototype)) throw new ToolError("This browser can't record video. Try a recent Chrome, Edge or Firefox.");
   const op = await openVideo(f, o.keepAudio);
-  let audioCtx: AudioContext | undefined;
+  let audioCtx: AudioContext | undefined, startSound = () => {};
   try {
     const { video } = op, range = resolveRange(op.duration, o.start, o.end), plan = o.plan(op.width, op.height);
     const canvas = document.createElement("canvas"); canvas.width = plan.outW; canvas.height = plan.outH;
@@ -82,12 +86,17 @@ async function transcode(f: FileInput, o: TranscodeOpts, ctx: ToolContext): Prom
       try {
         audioCtx = new AudioContext();
         const dest = audioCtx.createMediaStreamDestination();
-        audioCtx.createMediaElementSource(video).connect(dest); // not connected to speakers, so nothing is heard
+        // Never connected to the speakers, so nothing is heard. The old sound still has to flow somewhere (muted), or the video would not play at all.
+        const old = audioCtx.createGain(); old.gain.value = o.sound ? 0 : 1; audioCtx.createMediaElementSource(video).connect(old).connect(dest);
+        if (o.sound) {
+          const s = o.sound, b = audioCtx.createBuffer(s.channels.length, s.channels[0]!.length, s.sampleRate), n = audioCtx.createBufferSource(); s.channels.forEach((c, i) => b.copyToChannel(c as Float32Array<ArrayBuffer>, i));
+          n.buffer = b; n.connect(dest); startSound = () => n.start(0, video.currentTime);
+        }
         dest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
         await audioCtx.resume();
       } catch { /* no audio route: the video is still produced, without sound */ }
     }
-    const rec = new MediaRecorder(stream, { mimeType: o.mime, videoBitsPerSecond: o.bitrate(plan) });
+    const rec = new MediaRecorder(stream, { mimeType: o.mime, videoBitsPerSecond: o.bitrate(plan), ...(o.audioBitrate ? { audioBitsPerSecond: o.audioBitrate } : {}) });
     const chunks: Blob[] = [];
     rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
     const stopped = new Promise<void>((res) => { rec.onstop = () => res(); });
@@ -100,9 +109,11 @@ async function transcode(f: FileInput, o: TranscodeOpts, ctx: ToolContext): Prom
       g.scale(plan.flipH ? -1 : 1, plan.flipV ? -1 : 1);
       g.rotate((plan.rotate * Math.PI) / 180);
       g.drawImage(video, plan.crop.x, plan.crop.y, plan.crop.w, plan.crop.h, -plan.drawW / 2, -plan.drawH / 2, plan.drawW, plan.drawH);
+      if (o.overlay) { g.setTransform(1, 0, 0, 1, 0, 0); o.overlay(g, video.currentTime, plan.outW, plan.outH); }
     };
     rec.start(1000);
     try { await video.play(); } catch { rec.stop(); throw new ToolError("The browser would not start playing the video. Click Run again, and keep this tab open and in front."); }
+    startSound();
     const rvfc = (video as HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number }).requestVideoFrameCallback?.bind(video);
     const schedule = (fn: () => void) => (rvfc ? rvfc(fn) : requestAnimationFrame(fn));
     await new Promise<void>((resolve) => {
@@ -113,6 +124,9 @@ async function transcode(f: FileInput, o: TranscodeOpts, ctx: ToolContext): Prom
         if (video.ended || video.currentTime >= range.end - 0.02) return resolve();
         schedule(tick);
       };
+      // Frame callbacks stop with the last picture. When the sound runs longer, only these notice the end (or a Cancel).
+      video.addEventListener("ended", () => resolve(), { once: true });
+      const watch = setInterval(() => { if (!ctx.signal.aborted && !video.ended && video.currentTime < range.end - 0.02) return; clearInterval(watch); resolve(); }, 100);
       tick();
     });
     video.pause();
@@ -177,12 +191,12 @@ export const videoFrameExtractor = mk({
   id: "video-frame-extractor", name: "Video Frame Extractor", category: "media",
   description: "Save still frames from a video, every few seconds or a set number, as a ZIP of images.", keywords: ["video", "frames", "extract", "screenshot", "stills", "snapshot", "zip"],
   options: [
-    { kind: "select", key: "mode", label: "Pick frames by", default: "interval", options: [{ value: "interval", label: "A frame every N seconds" }, { value: "count", label: "A total number of frames" }] },
+    { kind: "select", key: "mode", label: "Pick frames by", default: "interval", options: [{ value: "interval", label: "A frame every N seconds" }, { value: "count", label: "A total number of frames" }, { value: "one", label: "Just one, at the start time below" }] },
     { kind: "number", key: "every", label: "Seconds between frames", default: 5, min: 0.1, step: 0.5 },
     { kind: "number", key: "count", label: "Number of frames", default: 10, min: 1, max: 200 },
     ...TIME_OPTS("Range"), IMG_FORMAT,
   ],
-  async run(input, o, ctx) {
+  async run(input, o, ctx): Promise<ToolOutput> {
     const f = needVideo(input); needCanvas();
     const op = await openVideo(f);
     try {
@@ -190,6 +204,10 @@ export const videoFrameExtractor = mk({
       const times = frameTimes({ mode: optS(o, "mode") === "count" ? "count" : "interval", every: optN(o, "every"), count: optN(o, "count"), start: range.start, end: range.end, max: 200 });
       const mime = optS(o, "image") === "image/png" ? "image/png" : "image/jpeg", ext = mime === "image/png" ? "png" : "jpg";
       const files: OutputFile[] = [];
+      if (optS(o, "mode") === "one") {
+        await seekTo(op.video, clampSeek(range.start, op.duration));
+        return { files: [{ name: frameName(stem(f.name), 0, 1, range.start, ext), mime, bytes: await blobBytes(grab(op.video, op.width, op.height), mime) }], meta: { at: formatTime(range.start), resolution: `${op.width}x${op.height}` } };
+      }
       for (const [i, t] of times.entries()) {
         throwIfAborted(ctx);
         await seekTo(op.video, clampSeek(t, op.duration));
@@ -321,6 +339,77 @@ const mimeOf = (o: Record<string, string | number | boolean>) => pickRecorderMim
 const bitrateQ = (o: Record<string, string | number | boolean>, fps: number) => (p: FramePlan) => bitrateFor(p.outW, p.outH, fps, (["high", "balanced", "small"].includes(optS(o, "quality")) ? optS(o, "quality") : "high") as "high");
 const QUALITY_OPT = (d: string): OptionField => ({ kind: "select", key: "quality", label: "Quality", default: d, options: [{ value: "high", label: "High" }, { value: "balanced", label: "Balanced" }, { value: "small", label: "Small file" }] });
 
+
+/** Burns captions into the picture. Used by the subtitle editor, which draws its preview with the same function. */
+export async function burnCaptions(f: FileInput, cues: Cue[], style: SubStyle, format: string, ctx: ToolContext) {
+  return finish(f, { start: null, end: null, plan: (w, h) => planFrame({ srcW: w, srcH: h }), keepAudio: true, speed: 1, fps: 30, mime: mimeOf({ format }), bitrate: (p) => bitrateFor(p.outW, p.outH, 30, "high"), overlay: (g, t, w, h) => drawCaptions(g as never, w, h, t * 1000, cues, style) }, ctx, { tag: "subtitled" });
+}
+
+export const videoToSize = mk({
+  id: "video-to-size", name: "Fit Video Under a Size", category: "media", alsoIn: ["social", "files"],
+  description: `Make a video fit under 25 MB, 10 MB or any size, for email and chat apps. ${RT}`, keywords: ["video under 25mb", "compress video for email", "discord video size", "video to 10mb", "reduce video to size", "fit under", "whatsapp video limit"],
+  options: [{ kind: "number", key: "mb", label: "Largest size (MB)", default: 25, min: 1, max: 2000, step: 1 }, AUDIO_OPT, FORMAT_OPT],
+  async run(input, o, ctx) {
+    const f = needVideo(input), limit = Math.max(1, optN(o, "mb") || 25) * 1_000_000;
+    if (f.size <= limit) return { files: [{ name: f.name, mime: guessVideoMime(f.name, f.type), bytes: f.bytes }], text: `It is already ${formatBytes(f.size)}, so nothing was changed.`, meta: { size: formatBytes(f.size) } };
+    const op = await openVideo(f), { duration, width, height } = op; op.dispose();
+    const keepAudio = optB(o, "audio"), mime = mimeOf(o); let aim = limit;
+    // Browsers only aim for the bitrate they are given, so a miss is measured and tried again with less.
+    for (let pass = 1; pass <= 3; pass++) {
+      const p = sizePlan(aim, duration, Math.round(Math.max(width, height) * [1, 0.75, 0.5][pass - 1]!), keepAudio); if (!p) throw new ToolError(`${formatTime(duration)} of video cannot fit in ${formatBytes(limit)} and still be watchable. Trim it first, or allow a bigger size.`);
+      const r = await finish(f, { start: null, end: null, plan: (w, h) => planFrame({ srcW: w, srcH: h, maxW: p.maxSide, maxH: p.maxSide }), keepAudio, speed: 1, fps: 30, mime, bitrate: () => p.bitrate, audioBitrate: p.audio || undefined }, { signal: ctx.signal, onProgress: (x) => ctx.onProgress(x, pass === 1 ? "Recording in real time" : `Slightly too big. Try ${pass} of 3`) }, { tag: "small", limit: formatBytes(limit) });
+      const got = r.files[0]!.bytes.length; if (got <= limit) return { ...r, text: undefined }; aim = aim * (limit / got) * (pass === 1 ? 0.94 : 0.8);
+    }
+    throw new ToolError(`This browser could not get the video under ${formatBytes(limit)}. Trim it, or allow a bigger size.`);
+  },
+});
+
+export const videoSoundCleaner = mk({
+  id: "video-sound-cleaner", name: "Clean Up Video Sound", category: "media",
+  description: `Turn down hiss, hum and fan noise in a video and even out its volume. ${RT}`, keywords: ["remove noise from video", "video noise reduction", "clean video audio", "denoise video", "background noise", "fix video sound"],
+  options: [{ kind: "select", key: "strength", label: "How much to clean", default: "medium", options: [{ value: "light", label: "Light" }, { value: "medium", label: "Medium" }, { value: "strong", label: "Strong" }] }, FORMAT_OPT],
+  async run(input, o, ctx) {
+    const f = needVideo(input), a = await decodeAudio(f.bytes, f.name), pause = () => new Promise<void>((r) => setTimeout(r, 0)); if (!(peakOf(a) > 0)) throw new ToolError("This video has no sound to clean.");
+    const c = await denoise(a, { strength: { light: 0.45, medium: 0.75, strong: 1 }[optS(o, "strength")] ?? 0.75, rumble: true }, async (p) => { ctx.onProgress(p * 0.2, "Cleaning the sound"); await pause(); throwIfAborted(ctx); });
+    return finish(f, { start: null, end: null, plan: (w, h) => planFrame({ srcW: w, srcH: h }), keepAudio: true, sound: normalizePeak(c, -1).audio, speed: 1, fps: 30, mime: mimeOf(o), bitrate: (p) => bitrateFor(p.outW, p.outH, 30, "high") }, { signal: ctx.signal, onProgress: (p, m) => ctx.onProgress(0.2 + p * 0.8, m) }, { tag: "clean-sound" });
+  },
+});
+
+export const videoJoiner = mk({
+  id: "video-joiner", name: "Merge Videos", category: "media",
+  description: `Join several videos into one, in the order you add them. ${RT}`, keywords: ["merge videos", "join videos", "combine videos", "concatenate video", "video joiner", "stitch clips"],
+  accepts: { mime: ["video/"], min: 2, max: 30 },
+  options: [{ kind: "select", key: "shape", label: "Picture size", default: "first", options: [{ value: "first", label: "Same as the first video" }, { value: "1920x1080", label: "1920 x 1080 (wide)" }, { value: "1280x720", label: "1280 x 720 (wide)" }, { value: "1080x1920", label: "1080 x 1920 (tall)" }, { value: "1080x1080", label: "1080 x 1080 (square)" }] }, AUDIO_OPT, FORMAT_OPT, QUALITY_OPT("high")],
+  async run(input, o, ctx) {
+    const fs = input.files ?? []; if (fs.length < 2) throw new ToolError("Add at least two videos. They are joined in the order you added them.");
+    if (typeof MediaRecorder === "undefined" || typeof HTMLCanvasElement === "undefined" || !("captureStream" in HTMLCanvasElement.prototype)) throw new ToolError("This browser can't record video. Try a recent Chrome, Edge or Firefox.");
+    // Open each once first, so a broken file is reported before any time is spent.
+    const info: { w: number; h: number; d: number }[] = []; for (const f of fs) { throwIfAborted(ctx); const v = await openVideo(f); info.push({ w: v.width, h: v.height, d: v.duration }); v.dispose(); }
+    const set = /^(\d+)x(\d+)$/.exec(optS(o, "shape")), W = evenSize(set ? Number(set[1]) : info[0]!.w), H = evenSize(set ? Number(set[2]) : info[0]!.h), all = info.reduce((n, i) => n + i.d, 0), mime = mimeOf(o), keep = optB(o, "audio");
+    const canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H; const g = canvas.getContext("2d")!; g.imageSmoothingQuality = "high"; g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
+    const stream = canvas.captureStream(30), chunks: Blob[] = []; let ac: AudioContext | undefined, dest: MediaStreamAudioDestinationNode | undefined, rec: MediaRecorder | undefined, done = 0;
+    try {
+      if (keep) { ac = new AudioContext(); dest = ac.createMediaStreamDestination(); const hush = ac.createConstantSource(); hush.offset.value = 0; hush.connect(dest); hush.start(); dest.stream.getAudioTracks().forEach((t) => stream.addTrack(t)); await ac.resume(); }
+      rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: bitrateQ(o, 30)({ outW: W, outH: H } as FramePlan) }); rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+      const stopped = new Promise<void>((r) => { rec!.onstop = () => r(); });
+      for (const [i, f] of fs.entries()) {
+        throwIfAborted(ctx); const v = await openVideo(f, keep), { video } = v, k = Math.min(W / v.width, H / v.height), w = v.width * k, h = v.height * k; let node: MediaElementAudioSourceNode | undefined;
+        try {
+          if (ac && dest) { node = ac.createMediaElementSource(video); node.connect(dest); }
+          const draw = () => { g.fillRect(0, 0, W, H); g.drawImage(video, (W - w) / 2, (H - h) / 2, w, h); };
+          draw(); try { await video.play(); } catch { throw new ToolError("The browser would not start playing the video. Click Run again, and keep this tab open and in front."); }
+          if (rec.state === "inactive") rec.start(1000); else rec.resume();
+          await new Promise<void>((res) => { const tick = () => { if (ctx.signal.aborted || video.ended || video.currentTime >= v.duration - 0.02) return res(); draw(); ctx.onProgress(Math.min(0.99, (done + video.currentTime) / all), `Video ${i + 1} of ${fs.length}`); requestAnimationFrame(tick); }; tick(); });
+          rec.pause(); done += v.duration;
+        } finally { node?.disconnect(); v.dispose(); }
+      }
+      rec.stop(); await stopped; throwIfAborted(ctx);
+      const bytes = new Uint8Array(await new Blob(chunks).arrayBuffer()); if (!bytes.length) throw new ToolError("The browser produced an empty file. Try another output format.");
+      return { files: [{ name: `${stem(fs[0]!.name)}-merged.${extForMime(mime)}`, mime: baseMime(mime), bytes }], meta: { videos: fs.length, length: formatTime(all), resolution: `${W}x${H}`, size: formatBytes(bytes.length) } };
+    } finally { if (rec && rec.state !== "inactive") rec.stop(); void ac?.close().catch(() => {}); }
+  },
+});
+
 export const trimVideo = mk({
   id: "trim-video", name: "Trim Video", category: "media",
   description: `Cut a video to a start and end time. ${RT}`, keywords: ["trim", "cut", "clip", "video", "shorten", "crop time", "split"],
@@ -429,5 +518,5 @@ export const videoConverter = mk({
 
 export const mediaBTools: ToolDefinition[] = [
   videoMetadata, videoFrameExtractor, videoThumbnails, videoToGif, trimVideo, cropVideo, compressVideo, resizeVideo,
-  removeAudioFromVideo, imageSequenceToGif, rotateFlipVideo, changeVideoSpeed, videoConverter,
+  removeAudioFromVideo, imageSequenceToGif, rotateFlipVideo, changeVideoSpeed, videoConverter, videoToSize, videoSoundCleaner, videoJoiner,
 ];

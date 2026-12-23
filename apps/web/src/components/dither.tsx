@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { PixelIcon } from "./pixel";
 
-const reduced = () => {
+export const reduced = () => {
   if (typeof document === "undefined") return true;
   const pref = document.documentElement.dataset.reducedMotion;
   if (pref === "true") return true;
@@ -25,7 +25,7 @@ const BAYER8 = (() => {
   }
   return m.map((r) => r.map((v) => (v + 0.5) / 64));
 })();
-const bayer = (x: number, y: number) => BAYER8[y & 7]![x & 7]!;
+export const bayer = (x: number, y: number) => BAYER8[y & 7]![x & 7]!;
 
 const css = (el: Element, name: string, fallback: string) => getComputedStyle(el).getPropertyValue(name).trim() || fallback;
 const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };

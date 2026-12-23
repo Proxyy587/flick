@@ -1,4 +1,4 @@
-import { ToolError, type ToolDefinition } from "@flick/core";
+import { ToolError, type Category, type ToolDefinition } from "@flick/core";
 import { defineTool } from "../util";
 
 /** Full-screen editors. They have their own page in the app; `run` only explains that. */
@@ -44,4 +44,14 @@ const flashcards = defineTool({
   accepts: {}, options: [], processing: "local", needsBrowser: true, studio: true,
   async run() { throw new ToolError("The Flashcards and Quiz Maker has its own page. Open it from the Tools list."); },
 });
-export const studioTools: ToolDefinition[] = [latexEditor, imageToText, backgroundRemover, screenRecorder, resumeBuilder, invoiceGenerator, flashcards];
+const studio = (id: string, name: string, description: string, category: Category, keywords: string[], accepts: ToolDefinition["accepts"], alsoIn: Category[] = []) => defineTool({
+  id, name, description, category, alsoIn, keywords, accepts, options: [], processing: "local", needsBrowser: true, studio: true,
+  async run() { throw new ToolError(`${name} is a full editor with its own page. Open it from the Tools list.`); },
+});
+const imageAnnotator = studio("image-annotator", "Annotate Image", "Draw arrows, boxes, notes, numbers and highlights on a screenshot or photo, or cover something for good.", "images", ["annotate image", "annotate screenshot", "draw on image", "add arrow to picture", "markup", "highlight screenshot", "blur part of image", "pixelate", "add text to image", "numbered steps"], { mime: ["image/"], min: 1, max: 1 }, ["design", "utilities"]);
+const shareSafely = studio("share-safely", "Share Safely", "Finds emails, phone numbers, card and ID numbers in a screenshot, covers them for good, and drops the hidden data in the file.", "images", ["hide personal information", "redact screenshot", "blur sensitive info", "hide phone number in screenshot", "censor image", "screenshot privacy", "remove personal data from image"], { mime: ["image/"], min: 1, max: 1 }, ["security", "utilities"]);
+const scanToPdf = studio("scan-to-pdf", "Scan to PDF", "Turn photos of paper into a clean PDF: straighten each page by its corners, whiten the paper and put the pages in order.", "pdf", ["scan to pdf", "scan document", "photo to pdf scanner", "document scanner", "camscanner alternative", "straighten photo of paper", "scan receipt"], { mime: ["image/"], min: 1, max: 60 }, ["images", "business"]);
+const burnSubtitles = studio("burn-subtitles", "Burn In Subtitles", "Put captions into the picture of a video so they show everywhere. Load an SRT or WebVTT file, or type them, and see them live.", "media", ["burn subtitles", "hardcode subtitles", "add captions to video", "add srt to video", "embed subtitles", "open captions", "subtitle video"], { mime: ["video/"], min: 1, max: 1 }, ["social"]);
+const readAloud = studio("read-aloud", "Read Aloud", "Listen to text, a PDF or a Word file with your device's own voices. Follows along sentence by sentence.", "text", ["read aloud", "text to speech", "tts", "listen to pdf", "read text out loud", "voice reader", "speak text"], { text: true, mime: ["application/pdf", "text/", "application/vnd.openxmlformats-officedocument."], min: 0, max: 1 }, ["utilities", "pdf"]);
+const audioRecorder = studio("audio-recorder", "Voice Recorder", "Record your microphone with a live level, pause and trim the ends, then save an M4A, WebM or WAV. Nothing leaves your device.", "media", ["voice recorder", "record audio", "microphone recorder", "sound recorder", "voice memo", "record voice online", "dictaphone"], {}, ["utilities"]);
+export const studioTools: ToolDefinition[] = [latexEditor, imageToText, backgroundRemover, screenRecorder, resumeBuilder, invoiceGenerator, flashcards, imageAnnotator, shareSafely, scanToPdf, burnSubtitles, readAloud, audioRecorder];

@@ -98,10 +98,10 @@ test("a file dragged over the desktop window summons the wheel; dropping on a mo
   }, b64);
   await expect(page.getByRole("menu")).toBeVisible();
   await page.evaluate(() => {
-    const seg = [...document.querySelectorAll('[role="menuitem"]')].find((e) => e.getAttribute("aria-label") === "Rotate")!;
+    const seg = [...document.querySelectorAll('[role="menuitem"]')].find((e) => e.getAttribute("aria-label") === "Remove background")!;
     seg.dispatchEvent(new DragEvent("drop", { dataTransfer: (window as unknown as { __dt: DataTransfer }).__dt, bubbles: true, cancelable: true }));
   });
-  await expect(page.getByRole("dialog", { name: "Rotate" })).toContainText("dragged-rotated.png");
+  await expect(page).toHaveURL(/\/tools\/background-remover\//);
 });
 
 test("wheel is keyboard operable: digits pick, Esc closes", async ({ page }) => {
@@ -114,7 +114,8 @@ test("wheel is keyboard operable: digits pick, Esc closes", async ({ page }) => 
   await wheelFile(page).setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: await png(page, 60, 40) });
   await expect(page.getByRole("menu")).toBeVisible();
   await page.waitForTimeout(250);
-  await page.keyboard.press("7");
+  await page.keyboard.press("4"); await expect(page.getByRole("menuitem", { name: "Rotate" })).toBeVisible(); await page.waitForTimeout(250);   // Crop is a group: one level down
+  await page.keyboard.press("3");
   await expect(page.getByRole("dialog", { name: "Rotate" })).toContainText("photo-rotated.png");
 });
 
@@ -133,23 +134,23 @@ test("convert opens a sub-wheel with Back; formats really convert", async ({ pag
 test("crop: ratio chip changes the box, Apply produces the crop", async ({ page }) => {
   await page.goto("/home/");
   await wheelFile(page).setInputFiles({ name: "wide.png", mimeType: "image/png", buffer: await png(page, 800, 400) });
-  await page.getByRole("menuitem", { name: "Crop" }).click();
+  await page.getByRole("menuitem", { name: "Crop" }).click(); await page.getByRole("menuitem", { name: "Free crop" }).click();
   await page.getByRole("button", { name: "1:1" }).click();
   await expect(page.getByLabel("Crop width")).toHaveValue("400");
   await expect(page.getByLabel("Crop height")).toHaveValue("400");
   await page.getByRole("button", { name: "Apply" }).click();
-  await expect(page.getByRole("dialog", { name: "Crop" })).toContainText("wide-crop.png");
+  await expect(page.getByRole("dialog", { name: "Free crop" })).toContainText("wide-crop.png");
 });
 
 test("add background gives a live preview and a PNG result", async ({ page }) => {
   await page.goto("/home/");
   await wheelFile(page).setInputFiles({ name: "shot.png", mimeType: "image/png", buffer: await png(page, 300, 200) });
-  await page.getByRole("menuitem", { name: "Add BG" }).click();
+  await page.getByRole("menuitem", { name: "More" }).click(); await page.getByRole("menuitem", { name: "Add background" }).click();
   await expect(page.getByLabel("Before and after")).toBeVisible();
   await expect(page.getByLabel("Before and after").getByRole("img").last()).toBeVisible();
   await page.getByRole("button", { name: "Ocean" }).click();
   await page.getByRole("button", { name: "Apply" }).click();
-  await expect(page.getByRole("dialog", { name: "Add BG" })).toContainText("shot-background.png");
+  await expect(page.getByRole("dialog", { name: "Add background" })).toContainText("shot-background.png");
 });
 
 test("pdf: convert to TXT extracts text; a text-less PDF explains why it can't", async ({ page }) => {
@@ -189,7 +190,7 @@ test("landing: select a file in the Finder demo, press the shortcut, pick a move
   await page.keyboard.press("Control+Shift+Space");
   const wheel = demo.locator(".mac-wheel-layer").getByRole("menu");
   await expect(wheel).toContainText("IMAGE");
-  await wheel.getByRole("menuitem", { name: "Compress" }).click();
+  await wheel.getByRole("menuitem", { name: "Compress" }).click(); await wheel.getByRole("menuitem", { name: "Smaller" }).click();
   await expect(demo.getByRole("button", { name: /compress/i }).first()).toBeVisible({ timeout: 20000 });
 });
 
@@ -414,13 +415,20 @@ test("quick launcher page is chromeless, focused, and searches", async ({ page }
   await expect(page.getByRole("option", { selected: true })).toHaveCount(1);
 });
 
-test("desktop shortcut with nothing selected still opens the wheel, asking for a file", async ({ page }) => {
-  await page.goto("/editor/");
-  await page.evaluate(() => window.dispatchEvent(new Event("flick:wheel-empty")));
-  await expect(page.getByRole("menu")).toContainText("ANY FILE");
-  await expect(page.getByRole("menuitem").first()).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("menu")).toHaveCount(0);
+test("desktop shortcut with nothing selected opens the wheel for the computer, one level at a time", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "platform", { get: () => "MacIntel" }); const calls: unknown[] = []; (window as unknown as Record<string, unknown>).__calls = calls;
+    (window as unknown as Record<string, unknown>).__TAURI__ = { core: { invoke: async (c: string, a: unknown) => { calls.push([c, a]); return c === "system_moves" ? ["win-left", "win-right", "win-top", "win-bottom", "win-full", "sw-theme", "sw-quit", "clip-password"] : c === "take_pending" ? [] : null; } }, event: { listen: async () => () => {} } };
+  });
+  await page.goto("/editor/"); await page.waitForSelector("html[data-ready]", { state: "attached" }); await page.waitForTimeout(300);
+  await page.evaluate(() => window.dispatchEvent(new Event("flick:system-wheel")));
+  const wheel = page.locator(".wheel").last(); await expect(wheel.locator('.wheel-petal[aria-label="Windows"]')).toBeAttached();
+  expect(await wheel.locator(".wheel-petal").count()).toBeLessThanOrEqual(9); await expect(wheel.locator('.wheel-petal[aria-label="Finder"]')).toHaveCount(0);   // the app offers nothing for it here
+  await wheel.locator('.wheel-petal[aria-label="Windows"]').click(); await expect(page.locator('.wheel-petal[aria-label="Left half"]')).toBeAttached();
+  await page.keyboard.press("Backspace"); await expect(page.locator('.wheel-petal[aria-label="Windows"]')).toBeAttached();
+  await page.keyboard.type("quit"); await page.keyboard.press("Enter"); await expect(page.getByRole("button", { name: "Quit all" })).toBeVisible();   // asks first
+  expect(await page.evaluate(() => (window as unknown as { __calls: [string][] }).__calls.filter((c) => c[0] === "system_run").length)).toBe(0);
+  await page.keyboard.press("Escape"); await expect(page.getByRole("button", { name: "Quit all" })).toHaveCount(0);
 });
 
 test("the faq accordion opens one answer at a time", async ({ page }) => {

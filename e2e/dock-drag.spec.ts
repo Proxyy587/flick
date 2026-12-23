@@ -26,7 +26,7 @@ async function dropAt(page: Page, p: { x: number; y: number }) { await emit(page
 
 test("releasing on each move sends that move", async ({ page }) => {
   await open(page);
-  const ids = ["compress", "wheel", "crop", "resize", "background", "metadata", "rotate"];   // Convert has choices, so it opens the full wheel
+  const ids = ["open:size", "open:convert", "remove-bg", "open:frame", "annotate", "ocr", "share-safely", "open:more"];   // a group opens the full wheel inside that group
   for (const [i, id] of ids.entries()) {
     await begin(page, "/tmp/photo.png");
     await dropAt(page, await at(page, (i * 360) / ids.length, 0.37));
@@ -38,7 +38,7 @@ test("moving out to a submenu choice and releasing runs that format", async ({ p
   await open(page);
   for (const label of ["JPG", "PNG", "WebP"]) {
     await begin(page, "/tmp/photo.png");
-    const convert = await at(page, 360 / 7, 0.37);
+    const convert = await at(page, 360 / 8, 0.37);
     await emit(page, "dock-cursor", convert);
     const sat = page.locator(`.wheel-sat[aria-label="${label}"]`);
     await expect(sat).toBeVisible();
@@ -62,7 +62,7 @@ test("releasing away from the wheel does nothing; on the centre it opens the fil
 test("a PDF gets PDF moves", async ({ page }) => {
   await open(page);
   await begin(page, "/tmp/report.pdf");
-  await expect(page.locator('.wheel-petal[aria-label="Split"]')).toBeAttached();
+  await expect(page.locator('.wheel-petal[aria-label="Edit pages"]')).toBeAttached();
 });
 
 test("several photos keep the image wheel", async ({ page }) => {

@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { takeHandoff } from "@/lib/native";
+import { setPending } from "@/lib/files";
 import { useEffect, useState, type ReactNode } from "react";
 import { AppProvider, useApp } from "./app";
 import { openSupport } from "@/lib/support";
@@ -52,7 +54,7 @@ export function Shell({ children }: { children: ReactNode }) {
     void desktop()?.core.invoke("debug_report", { msg: `shell mounted at ${location.pathname}` });
     try { if (localStorage.getItem("gb:dock:v1") === "on") void desktop()?.core.invoke("set_dock_enabled", { enabled: true }); } catch { /* storage blocked */ }   // the edge dock is opt-in
     void desktop()?.event.listen<string | null>("self-test", (e) => { void runSelfTest(e.payload); });
-    void desktop()?.event.listen<string>("open-route", (e) => { if (typeof e.payload === "string" && e.payload.startsWith("/")) router.push(e.payload); }).then((f) => { un = f; });
+    void desktop()?.event.listen<string>("open-route", (e) => { if (typeof e.payload !== "string" || !e.payload.startsWith("/")) return; const go = e.payload.split("?")[0]!, withFiles = /[?&]files=[1-9]/.test(e.payload); void (withFiles ? takeHandoff().then(setPending).catch(() => {}) : Promise.resolve()).then(() => router.push(go)); }).then((f) => { un = f; });
     return () => un?.();
   }, [router]);
   useEffect(() => {

@@ -3,6 +3,7 @@ node_modules
 dist
 .turbo
 target
+apps/desktop/src-tauri/bin
 *.log
 .DS_Store
 .env*

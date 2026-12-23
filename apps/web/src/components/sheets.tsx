@@ -126,7 +126,7 @@ function ResultView({ out, inputBytes, onChain, onClose, name, toolId, srcPath }
   );
 }
 
-function Frame({ title, onClose: close, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+export function Frame({ title, onClose: close, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   const onClose = (why = "button") => { void desktop()?.core.invoke("debug_report", { msg: `sheet "${title}" closed via ${why}` }); close(); };
   useEffect(() => { const h = (e: KeyboardEvent) => e.key === "Escape" && onClose("escape key"); window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); /* eslint-disable-next-line */ }, [close]);
   // Move focus into the dialog, and give it back when it closes.
@@ -243,11 +243,13 @@ function CompressEditor({ files, onApply }: { files: FileInput[]; onApply: (o: O
 /* ---------- generic options ---------- */
 function OptionsEditor({ toolId, files, preset, onApply }: { toolId: string; files: FileInput[]; preset?: Options; onApply: (o: Options) => void }) {
   const t = getTool(toolId)!; const [o, setO] = useState<Options>({ ...Object.fromEntries(t.options.map((f) => [f.key, f.default])), ...(preset ?? {}) });
-  const run = useToolRun(toolId), big = files.reduce((s, f) => s + f.size, 0) > 25_000_000, bf = useMemo(() => files.map(asBlobish), [files]), af = useMemo(() => run.out?.files ?? null, [run.out]);
+  /** Video is re-encoded in real time and passwords are typed letter by letter: neither should run on every change. */
+  const slow = (t.accepts.mime ?? []).every((m) => m.startsWith("video/")) || t.options.some((f) => f.key === "password"), [touched, setTouched] = useState(false);
+  const run = useToolRun(toolId), big = slow || files.reduce((s, f) => s + f.size, 0) > 25_000_000, bf = useMemo(() => files.map(asBlobish), [files]), af = useMemo(() => run.out?.files ?? null, [run.out]);
   useEffect(() => { if (big) return; const id = setTimeout(() => { void run.start(files, o); }, 300); return () => clearTimeout(id); /* eslint-disable-next-line */ }, [o, files, big]);
   return (<div className="stack gap-4"><p className="muted" style={{ fontSize: 14 }}>{t.description}</p>
     {!big && <BeforeAfter before={bf} after={run.out && !af && !run.out.text ? [] : af ?? (run.out?.text ? [{ name: "result.txt", mime: "text/plain", bytes: new TextEncoder().encode(run.out.text) }] : null)} busy={run.running} />}
-    {run.err && <div className="notice err" role="alert"><PixelIcon name="alert" /><span>{run.err}</span></div>}<div className="options">{t.options.map((f) => <Field key={f.key} f={f} v={o[f.key]!} set={(v) => setO({ ...o, [f.key]: v })} />)}</div><div className="row-flex" style={{ justifyContent: "flex-end" }}><button className="btn btn-primary" onClick={() => onApply(o)}>Run</button></div></div>);
+    {run.err && touched && <div className="notice err" role="alert"><PixelIcon name="alert" /><span>{run.err}</span></div>}<div className="options">{t.options.map((f) => <Field key={f.key} f={f} v={o[f.key]!} set={(v) => { setTouched(true); setO({ ...o, [f.key]: v }); }} />)}</div><div className="row-flex" style={{ justifyContent: "flex-end" }}><button className="btn btn-primary" onClick={() => onApply(o)}>Run</button></div></div>);
 }
 
 /* ---------- the sheet ---------- */

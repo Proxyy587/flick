@@ -3,10 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import { Wheel } from "./wheel";
 import { hitWheel, type Hit } from "@/lib/wheel-hit";
 import { PixelIcon } from "./pixel";
-import { kindOfNames, kindIcon, outputHint, customWheelFor, type Kind } from "@/lib/actions";
+import { kindOfNames, kindIcon, outputHint, customWheelFor, satellitesOf, type Kind } from "@/lib/actions";
 import { applyTheme, wheelLookStore, wheelSize } from "@/lib/store";
 import { basename } from "@/lib/desktop";
 import { desktop } from "@/lib/platform";
+import { useSystemMoves } from "@/lib/native";
 import { tick } from "@/lib/haptics";
 
 type DragPayload = { paths: string[]; position: { x: number; y: number } };
@@ -16,6 +17,7 @@ type DragPayload = { paths: string[]; position: { x: number; y: number } };
 export function Dock() {
   const [open, setOpen] = useState(false), [kind, setKind] = useState<Kind>("other"), [count, setCount] = useState(1), [active, setActive] = useState(-1);
   const paths = useRef<string[]>([]), wheelBox = useRef<HTMLDivElement>(null), actionsRef = useRef<ReturnType<typeof customWheelFor>["actions"]>([]);
+  useSystemMoves();
   const spec = customWheelFor(kind, count); actionsRef.current = spec.actions;
 
   const SIZE = wheelSize(wheelLookStore.use());
@@ -24,7 +26,7 @@ export function Dock() {
   /** `p` is in CSS pixels from the window's top-left. */
   const hitTest = (p: { x: number; y: number }): Hit => {
     const r = wheelBox.current?.getBoundingClientRect(); if (!r) return { i: -1, s: -1, zone: "outside" };
-    return hitWheel(p.x - (r.left + r.width / 2), p.y - (r.top + r.height / 2), r.width, actionsRef.current.length, actionsRef.current.map((a) => a.menu?.length ?? 0), live.current.active);
+    return hitWheel(p.x - (r.left + r.width / 2), p.y - (r.top + r.height / 2), r.width, actionsRef.current.length, actionsRef.current.map((a) => satellitesOf(a)?.length ?? 0), live.current.active);
   };
   const zone = useRef<Hit["zone"]>("outside");
   const point = (p: { x: number; y: number }) => {
@@ -36,7 +38,7 @@ export function Dock() {
     const { active: a, sub: sb } = live.current, mv = a >= 0 ? actionsRef.current[a] : undefined;
     if (!mv) return zone.current === "hub" ? "wheel" : null;
     if (sb >= 0 && mv.menu?.[sb]) return mv.menu[sb]!.id;
-    return mv.mode !== "menu" ? mv.id : "wheel";                                                // released on Convert itself: the app opens the full wheel
+    return mv.mode !== "menu" ? mv.id : `open:${mv.id}`;                                        // released on a group itself: the app opens that group
   };
   const run = (files: string[]) => { const act = target(); if (act && files.length) void desktop()?.core.invoke("open_files", { paths: files, action: act }); };
   const driven = useRef(false);
@@ -67,7 +69,7 @@ export function Dock() {
   if (!open) return <div className="dock-tab" aria-label="Flick dock: drop a file here"><PixelIcon name="upload" size={12} /></div>;
   return (
     <div className="dock-open" role="presentation">
-      <div ref={wheelBox} className="dock-wheel" style={{ ["--dock-size" as string]: `${SIZE}px` }}><Wheel items={spec.actions} center={spec.center} active={active} onActive={() => {}} onPick={() => {}} size={SIZE} subs={(i) => spec.actions[i]?.menu} activeSub={sub} hint={count > 1 ? "drop on a move" : "drop on a move, or away to cancel"} dragging preview={{ icon: kindIcon(kind), name: count > 1 ? `${count} files` : basename(paths.current[0] ?? "") }} outName={(i) => { const a = spec.actions[i]; return a ? outputHint(a, kind, basename(paths.current[0] ?? "")) : undefined; }} /></div>
+      <div ref={wheelBox} className="dock-wheel" style={{ ["--dock-size" as string]: `${SIZE}px` }}><Wheel items={spec.actions} center={spec.center} active={active} onActive={() => {}} onPick={() => {}} size={SIZE} subs={(i) => satellitesOf(spec.actions[i])} activeSub={sub} hint={count > 1 ? "drop on a move" : "drop on a move, or away to cancel"} dragging preview={{ icon: kindIcon(kind), name: count > 1 ? `${count} files` : basename(paths.current[0] ?? "") }} outName={(i) => { const a = spec.actions[i]; return a ? outputHint(a, kind, basename(paths.current[0] ?? "")) : undefined; }} /></div>
     </div>
   );
 }
