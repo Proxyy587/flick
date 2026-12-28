@@ -41,6 +41,12 @@ test("home search opens a tool and the JSON formatter works live", async ({ page
   await expect(page.locator(".tk-error")).toContainText("That is not valid JSON");
 });
 
+test("the loan table shows every column, Balance included, without scrolling sideways", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 860 }); await page.goto("/tools/loan-calculator/");
+  const table = page.locator(".tk-scroll").first(); await expect(table.locator("th").last()).toHaveText("Balance");
+  expect(await table.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
+});
+
 test("⌘K palette finds and opens a tool by keyboard", async ({ page }) => {
   await page.goto("/home/");
   await page.keyboard.press("Control+k");

@@ -62,6 +62,7 @@ test("a gradient background fills the area the subject left, and a bad file is r
 
 const settings = async (page: Page) => { await page.locator("summary", { hasText: "More settings" }).click(); return page.getByRole("group", { name: "Quality" }); };
 test("asks before a big download, keeps the choice of quality, and falls back to the small model when a download fails", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "gpu", { value: undefined }));   // with a good graphics card the page suggests the largest version instead
   let asked = 0; page.on("request", (r) => { if (/huggingface/.test(r.url())) asked++; });
   await page.goto("/tools/background-remover/");
   await page.locator('input[type="file"]').first().setInputFiles({ name: "ball.png", mimeType: "image/png", buffer: await ball(page) });

@@ -13,6 +13,8 @@
 - Releases publish only after every platform is uploaded, so installed apps never see a half-built `latest.json`.
 
 ## [Unreleased]
+- Loan Calculator: the Balance column is in view again.
+
 ### Every tool is easier
 - **All 636 tools were gone through.** 623 have a new page made for their kind of job, and the 13 with their own editor were tidied. The button names the task, the answer or preview changes as you type, rare settings are under **More settings**, and nothing says "Run" any more.
 - **Pictures, PDFs, CSS and web pages show the result large**, with the settings beside it. Draw a box to crop or hide something, press pages to choose them, drag them into order, drag two handles to trim.
