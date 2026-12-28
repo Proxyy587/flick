@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { PixelIcon } from "./pixel";
 import { formatBytes } from "@/lib/format";
 import type { IconName } from "@/lib/pixel-icons";
-import { LIMITS, OPEN_EVENT, attach, sendFeedback, systemLine, validEmail, type Draft, type FeedbackKind } from "@/lib/feedback";
+import { LIMITS, OPEN_EVENT, attach, sendFeedback, systemLine, validEmail, type About, type Draft, type FeedbackKind } from "@/lib/feedback";
 
 const KINDS: { id: FeedbackKind; label: string; icon: IconName; ask: string }[] = [
   { id: "bug", label: "Something broke", icon: "alert", ask: "What did you do, and what happened instead?" },
@@ -15,7 +15,8 @@ const EMPTY: Draft = { kind: "bug", message: "", email: "", system: true, files:
 /** Mounted once in the root layout. Anything can open it with openFeedback(). The draft lives here, so closing by accident loses nothing. */
 export function FeedbackHost() {
   const [open, setOpen] = useState(false), [draft, setDraft] = useState<Draft>(EMPTY);
-  useEffect(() => { const h = () => setOpen(true); window.addEventListener(OPEN_EVENT, h); return () => window.removeEventListener(OPEN_EVENT, h); }, []);
+  useEffect(() => { // Opened from a tool: say which one. Opened from anywhere else: a tool from earlier does not stick to it.
+    const h = (e: Event) => { const about = (e as CustomEvent<About | undefined>).detail; setDraft((d) => ({ ...d, about, ...(about ? { kind: "bug" as const } : {}) })); setOpen(true); }; window.addEventListener(OPEN_EVENT, h); return () => window.removeEventListener(OPEN_EVENT, h); }, []);
   const close = useCallback(() => setOpen(false), []);
   return open ? <FeedbackDialog draft={draft} setDraft={setDraft} onClose={close} /> : null;
 }
@@ -85,6 +86,7 @@ function FeedbackDialog({ draft, setDraft, onClose }: { draft: Draft; setDraft: 
                 <input ref={pick} type="file" hidden multiple accept="image/*,.pdf,.txt,.log,.md,.csv,.json,.xml,.yaml,.yml" aria-label="Attach files" onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ""; void add(f); }} /></div>
               <div className="field"><label className="label" htmlFor="fb-mail">Your email <span className="fb-opt">optional, only if you’d like a reply</span></label>
                 <input id="fb-mail" ref={mail} className="input" type="email" inputMode="email" autoComplete="email" maxLength={LIMITS.email} placeholder="you@example.com" value={draft.email} aria-invalid={err?.at === "email" || undefined} aria-describedby={err?.at === "email" ? "fb-e" : undefined} onChange={(e) => { set({ email: e.target.value }); if (err?.at === "email") setErr(null); }} /></div>
+              {draft.about && <div className="fb-about"><div><span>About <b>{draft.about.tool}</b></span>{draft.about.error && <small>The tool said: {draft.about.error}</small>}<small>Your file, its name and what you typed are not included.</small></div><button type="button" className="icon-btn" aria-label="Leave this out" title="Leave this out" onClick={() => set({ about: undefined })}><PixelIcon name="x" size={16} /></button></div>}
               <div className="fb-sys"><div><span id="fb-s">Include this page and your system</span><small>{system}</small></div><button type="button" role="switch" className="switch" aria-checked={draft.system} aria-labelledby="fb-s" onClick={() => set({ system: !draft.system })} /></div>
               <input ref={trap} className="fb-trap" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
             </div>

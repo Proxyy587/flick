@@ -65,13 +65,14 @@ export function passwordStrength(pw: string): Strength {
   if (/^(.)\1+$/.test(pw)) { issues.push("It is one character repeated."); bits = Math.min(bits, 8); }
   if (/(.)\1{2,}/.test(pw)) { issues.push("It repeats the same character three or more times."); bits -= 6; }
   if (hasRun(pw, 4)) { issues.push("It contains a keyboard or alphabet run such as qwer, 1234 or abcd."); bits -= 12; }
-  if (/(19|20)\d{2}\b/.test(pw)) { issues.push("It contains a year, which is easy to guess."); bits -= 6; }
-  if (/^[A-Za-z][a-z]+\d{1,4}[!@#$%^&*.]?$/.test(pw)) { issues.push("One word, a few digits and maybe a symbol: the shape attackers try first."); bits -= 10; }
+  if (/(19|20)\d{2}\b/.test(pw)) { issues.push("It contains a year, which is easy to guess."); tips.push("Take out the year."); bits -= 6; }
+  if (/^[A-Za-z][a-z]+\d{1,4}[!@#$%^&*.]?$/.test(pw)) { issues.push("One word, a few digits and maybe a symbol: the shape attackers try first."); tips.push("Use four or more unrelated words, or a random password, instead of one word with extras."); bits -= 10; }
   if (pw.length < 12) tips.push("Use 12 or more characters. Length matters more than symbols.");
   if (pw.length >= 12 && pool <= 36 && !issues.length) tips.push("Mixing in capitals or symbols helps, but a longer passphrase helps more.");
   tips.push("Use a different password for every account, kept in a password manager.");
   bits = Math.max(1, Math.round(bits));
-  const score = (bits < 28 ? 0 : bits < 36 ? 1 : bits < 60 ? 2 : bits < 80 ? 3 : 4) as Strength["score"];
+  // In time at the rate below: seconds, then hours, then years. "Fair" must not be said of something that falls the same day.
+  const score = (bits < 36 ? 0 : bits < 50 ? 1 : bits < 62 ? 2 : bits < 80 ? 3 : 4) as Strength["score"];
   // Offline attack on a fast hash at 10 billion guesses a second; on average half the space is searched.
   return { score, label: ["Very weak", "Weak", "Fair", "Strong", "Very strong"][score]!, bits, crackTime: humanTime(2 ** (bits - 1) / 1e10), issues, tips };
 }

@@ -4,10 +4,10 @@ import type { PageCopy } from "./types";
 export const TOOL_SEO_B: Record<string, PageCopy> = {
   "pdf-merge": {
     keyword: "merge pdf", more: ["combine pdf files", "join pdfs", "pdf merger"],
-    title: "Merge PDF Files Online: Combine PDFs into One", desc: "Combine several PDF files into one, in the order you add them. Free, no sign-up, and your files are processed on your device, not uploaded.",
+    title: "Merge PDF Files Online: Combine PDFs into One", desc: "Combine several PDF files into one, in the order you choose. Free, no sign-up, and your files are processed on your device, not uploaded.",
     h1: "Merge PDF files",
     intro: "Add two or more PDFs and the tool joins them into a single document, in the order you list them. The merging happens on your device with no upload, so private documents stay private.",
-    steps: ["Add the PDFs you want to combine, two or more.", "Check the order of the files.", "Run the merge.", "Download the combined PDF."],
+    steps: ["Add two or more PDFs: drop them on the page or press “or browse”.", "Put them in order. Drag a file, or use its up and down arrows. They are joined from top to bottom.", "Press Merge PDFs.", "Press Download to save the combined PDF."],
     faq: [["Is there a limit on how many PDFs I can merge?", "You can add up to 50 files at a time."], ["Are my PDFs uploaded?", "No. They are read and merged on your device."], ["Does merging change the pages?", "Pages are copied as they are, in the order you add the files."], ["Can I reorder pages afterwards?", "Yes, use Reorder PDF Pages."]],
     related: ["pdf-split", "pdf-reorder-pages", "pdf-extract-pages", "pdf-rotate"],
   },
@@ -123,9 +123,9 @@ export const TOOL_SEO_B: Record<string, PageCopy> = {
     keyword: "image compressor", more: ["compress image", "reduce image size", "shrink photos"],
     title: "Image Compressor: Make Photos Smaller Online", desc: "Compress JPG, PNG and WebP photos with a quality slider, many at once. Free, and your images are processed on your device, not uploaded.",
     h1: "Image compressor",
-    intro: "Shrink photos by lowering quality and, if you want, the maximum width. Add many images at once. Output is WebP where your browser can save it, otherwise JPEG. Images are processed on your device.",
-    steps: ["Add one or more images.", "Move the quality slider. Lower means smaller files.", "Optionally set a maximum width.", "Run it and download the results."],
-    faq: [["What format do compressed images come out in?", "Auto mode saves WebP, or JPEG where WebP cannot be saved. You can also pick JPEG or WebP yourself."], ["Does it keep PNG transparency?", "Not with JPEG output, which has no transparency. Transparent areas are filled with white."], ["Are my images uploaded?", "No."]],
+    intro: "Make photos and PNGs smaller so they are easier to email or upload. Each picture keeps its file type unless you choose another, and you can also shrink very wide pictures. Many images at once, all on your device.",
+    steps: ["Add your pictures, up to 50 at once.", "Leave Quality at 75, or move the slider left for smaller files.", "Press Compress images. The result shows how much smaller they got, with a before and after picture.", "Press Download. Several pictures come as one ZIP, or save them one by one."],
+    faq: [["What file type do I get back?", "The same type you put in: JPG stays JPG, PNG stays PNG, WebP stays WebP. Under More settings you can choose JPG, PNG or WebP instead."], ["Does a PNG keep its transparent background?", "Yes, if it stays a PNG or becomes a WebP. JPG cannot be transparent, so those areas turn white."], ["What if a file cannot get smaller?", "You get the original back rather than a bigger file. Lower the quality or shrink the width to save more."], ["Are my images uploaded?", "No. They are made smaller on your own device."]],
     related: ["image-resizer", "image-converter", "image-metadata", "image-cropper"],
   },
   "image-resizer": {

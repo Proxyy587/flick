@@ -5,12 +5,26 @@ import { desktop, detectOS } from "./platform";
 export const LIMITS = { message: 2000, email: 200, files: 4, bytes: 4_000_000 };
 export type FeedbackKind = "bug" | "idea" | "other";
 export interface Attachment { id: number; file: File; preview?: string }
-export interface Draft { kind: FeedbackKind; message: string; email: string; system: boolean; files: Attachment[] }
+/** Which tool it is about and what it said. Shown in the form before anything is sent, and can be taken out there. */
+export interface About { tool: string; error?: string }
+export interface Draft { kind: FeedbackKind; message: string; email: string; system: boolean; files: Attachment[]; about?: About }
 
 /** The app has no server of its own, so it uses the website's. The address is the final one: useflick.site redirects to www, and a redirect would be blocked. */
 const APP_URL = "https://www.useflick.site/api/feedback/";
 export const OPEN_EVENT = "gb:feedback";
-export const openFeedback = () => window.dispatchEvent(new Event(OPEN_EVENT));
+export const openFeedback = (about?: About) => window.dispatchEvent(new CustomEvent<About | undefined>(OPEN_EVENT, { detail: about }));
+
+/**
+ * An error message without anything the person typed or the names of their files. Tools quote both ("Line 3 (Coffee): ...", "cv.pdf could not be read").
+ * Quoted text goes, and so does every word that also appears in what they gave the tool. It takes out too much rather than too little.
+ */
+export function scrubError(message: string, theirs: string[], fileNames: string[]): string {
+  let s = message; const mine = theirs.filter(Boolean).join("\n").toLowerCase();
+  for (const n of [...fileNames].sort((a, b) => b.length - a.length)) for (const x of [n, n.replace(/\.[^.]+$/, "")]) if (x) s = s.replace(new RegExp(`(?<![\\p{L}\\p{N}])${x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "gu"), "[file]");
+  s = s.replace(/"[^"]*"|“[^”]*”|‘[^’]*’|`[^`]*`|«[^»]*»|\([^()]*\)/g, "[hidden]");
+  if (mine) s = s.replace(/[^\s[\]]+/g, (w) => { const core = w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "").toLowerCase(); return core && mine.includes(core) ? w.replace(new RegExp(core.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), "[hidden]") : w; });
+  return s.replace(/(\[hidden\])(\s*\[hidden\])+/g, "$1").slice(0, 300);
+}
 
 export const validEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) && s.length <= LIMITS.email;
 
@@ -65,6 +79,7 @@ export async function attach(have: Attachment[], picked: File[]): Promise<{ file
 export async function sendFeedback(d: Draft, trap: string): Promise<void> {
   const form = new FormData();
   form.set("kind", d.kind); form.set("message", d.message.trim()); form.set("email", d.email.trim()); form.set("website", trap);
+  if (d.about) { form.set("tool", d.about.tool); if (d.about.error) form.set("error", d.about.error); }
   if (d.system) { form.set("page", location.pathname); form.set("system", await systemLine()); }
   for (const a of d.files) form.append("files", a.file, a.file.name);
   let r: Response; try { r = await fetch(desktop() ? APP_URL : "/api/feedback/", { method: "POST", body: form, signal: AbortSignal.timeout(45_000) }); }

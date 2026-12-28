@@ -1,6 +1,6 @@
 import { expect, test as base, type Page } from "@playwright/test";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
-import { readFileSync } from "node:fs";
+import * as tool from "./tool";
 
 const test = base.extend({
   page: async ({ page }, use) => {
@@ -10,11 +10,8 @@ const test = base.extend({
   },
 });
 const addFiles = (page: Page, files: { name: string; mimeType: string; buffer: Buffer }[]) => page.locator('input[type="file"]').last().setInputFiles(files);
-const run = (page: Page) => page.getByRole("button", { name: /^(Run|Generate)$/ }).click();
-async function save(page: Page, index = 0) {
-  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save" }).nth(index).click()]);
-  return { name: dl.suggestedFilename(), bytes: new Uint8Array(readFileSync((await dl.path())!)) };
-}
+const run = (page: Page) => tool.done(page);
+const save = async (page: Page, index = 0) => (await tool.save(page))[index]!;
 const pngSize = (b: Uint8Array) => ({ w: new DataView(b.buffer, b.byteOffset).getUint32(16), h: new DataView(b.buffer, b.byteOffset).getUint32(20) });
 async function png(page: Page, w: number, h: number): Promise<Buffer> {
   const bytes = await page.evaluate(async ([w, h]) => {
@@ -37,8 +34,8 @@ test("Redaction Checker finds text still sitting under a black box", async ({ pa
   await addFiles(page, [{ name: "bad.pdf", mimeType: "application/pdf", buffer: await coveredPdf(true) }]);
   await run(page);
   await expect(page.getByText(/NOT SAFELY REDACTED/)).toBeVisible({ timeout: 30000 });
-  await expect(page.getByText(/Page 1: .*4111/)).toBeVisible();
-  await expect(page.getByText(/Invoice total/).filter({ hasText: /Page 1:/ })).toHaveCount(0); // the visible line is not reported
+  await expect(page.locator(".tk-result")).toContainText(/Page 1:?\s*Card 4111/);
+  await expect(page.locator(".tk-result")).not.toContainText("Invoice total"); // the visible line is not reported
 });
 test("Redaction Checker clears a PDF with nothing hidden", async ({ page }) => {
   await page.goto("/tools/pdf-redaction-checker/");
@@ -60,15 +57,14 @@ test("Carousel Splitter cuts three matching slides and a ZIP", async ({ page }) 
   await expect(page.getByText(/3 slides of 1080 × 1350 px/)).toBeVisible();
   const f = await save(page);
   expect(f.name).toBe("panorama-slide-1.png"); expect(pngSize(f.bytes)).toEqual({ w: 1080, h: 1350 });
-  await expect(page.getByText("panorama-carousel.zip")).toBeVisible();
+  const all = await tool.save(page); expect(all.map((x) => x.name)).toEqual(["panorama-slide-1.png", "panorama-slide-2.png", "panorama-slide-3.png"]);   // Download all gives them in one ZIP
 });
 test("XML to JSON converts the example and points at a broken tag", async ({ page }) => {
   await page.goto("/tools/xml-to-json/");
   await page.getByRole("button", { name: "Try an example" }).click();
   await run(page);
   await expect(page.getByText(/"@id": 1042/)).toBeVisible();
-  await page.getByRole("textbox", { name: "Input text" }).fill("<a>\n<b>\n</a>");
-  await page.getByRole("button", { name: /^(Run|Run again|Generate)$/ }).click();
+  await tool.type(page, "<a>\n<b>\n</a>");
   await expect(page.getByText(/Line 3: expected <\/b> but found <\/a>/)).toBeVisible();
 });
 test("CSV Group By totals a column and pivots it", async ({ page }) => {

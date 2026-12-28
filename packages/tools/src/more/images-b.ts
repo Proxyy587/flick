@@ -276,7 +276,7 @@ async function letterMaster(o: Options, text: string, size = 512): Promise<{ mas
   const shape = optS(o, "shape") as IconShape, bg = color(o, "letterBg", [29, 78, 216, 255]), fg = colorHex(color(o, "letterColor"));
   const m = letterIcon(size, { text, background: bg, color: fg, shape });
   m.texts[0]!.family = optS(o, "font") || "sans";
-  return { master: renderTexts(m.bitmap, m.texts), svg: letterIconSvg({ text, background: colorHex(bg), color: fg, shape }) };
+  return { master: renderTexts(m.bitmap, m.texts), svg: letterIconSvg({ text, background: colorHex(bg), color: fg, shape, font: optS(o, "font") }) };
 }
 const letterOpts: OptionField[] = [
   shapeOpt, { kind: "text", key: "letterBg", label: "Background colour", default: "#1d4ed8" }, { kind: "text", key: "letterColor", label: "Letter colour", default: "#ffffff" },

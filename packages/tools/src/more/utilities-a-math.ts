@@ -316,7 +316,7 @@ export function amortise(principal: number, annualRatePct: number, months: numbe
   }
   return { payment: pay / 100, rows, totalInterest: totalInterest / 100, totalPaid: rows.reduce((s, r) => s + r.payment * 100, 0) / 100 };
 }
-export function scheduleTable(rows: AmortRow[], mode: "monthly" | "yearly"): string {
+export function scheduleRows(rows: AmortRow[], mode: "monthly" | "yearly"): { head: string[]; rows: string[][] } {
   const head = ["Period", "Payment", "Interest", "Principal", "Balance"];
   let body: string[][];
   if (mode === "monthly") body = rows.map((r) => [String(r.n), money(r.payment), money(r.interest), money(r.principal), money(r.balance)]);
@@ -328,8 +328,9 @@ export function scheduleTable(rows: AmortRow[], mode: "monthly" | "yearly"): str
       body.push([`Year ${y + 1}`, money(sum("payment")), money(sum("interest")), money(sum("principal")), money(chunk[chunk.length - 1]!.balance)]);
     }
   }
-  return table(head, body);
+  return { head, rows: body };
 }
+export function scheduleTable(rows: AmortRow[], mode: "monthly" | "yearly"): string { const t = scheduleRows(rows, mode); return table(t.head, t.rows); }
 export function table(head: string[], body: string[][]): string {
   const w = head.map((h, c) => Math.max(h.length, ...body.map((r) => r[c]!.length)));
   const line = (r: string[]) => r.map((v, c) => (c === 0 ? v.padEnd(w[c]!) : v.padStart(w[c]!))).join("  ");

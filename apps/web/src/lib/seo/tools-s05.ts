@@ -50,7 +50,7 @@ export const TOOL_SEO_S05: Record<string, PageCopy> = {
   "unicode-escape-converter": {
     keyword: "unicode escape", more: ["unicode to \\u escape", "unescape unicode", "text to \\uxxxx", "javascript unicode escape", "decode unicode escape sequences"],
     title: "Unicode Escape Converter: Text to \\uXXXX Escapes", desc: "Turn non-ASCII text into \\uXXXX or \\u{...} escapes, or decode escapes back into characters. Free, in your browser, nothing uploaded.",
-    h1: "escape and unescape unicode text",
+    h1: "escape and unescape Unicode text",
     intro: "Paste text with accents, symbols or emoji and get \\u escapes you can drop into JSON or JavaScript. Paste escapes and get the real characters back. It runs on your device, so source code and strings stay private.",
     steps: ["Choose Text to escapes or Escapes to text under Direction.", "For encoding, pick an Escape style: \\u00E9 for JSON and older JavaScript, or \\u{E9} for modern JavaScript.", "Tick Escape plain English letters too if you want every character escaped.", "Paste your input and copy the output."],
     faq: [["Which characters get escaped?", "By default only characters outside printable ASCII. Control characters such as new lines are escaped too, and the option for plain letters escapes everything."], ["How are emoji written?", "In the \\u style an emoji becomes a surrogate pair of two \\u codes, which JSON expects. The \\u{...} style writes a single code point."], ["Can it decode both styles?", "Yes. Decoding accepts \\uXXXX with four hex digits and \\u{X} with up to six."], ["Does it handle \\x or \\U escapes?", "No. Only \\u and \\u{...} are supported."]],
@@ -59,7 +59,7 @@ export const TOOL_SEO_S05: Record<string, PageCopy> = {
   "text-unicode-code-points": {
     keyword: "text to unicode", more: ["unicode code points", "unicode to text", "character to u+", "text to codepoints", "unicode converter online"],
     title: "Text to Unicode Code Points (U+0041) and Back", desc: "Convert text into U+0041 style Unicode code points, or turn code points back into characters. Free, private, and done on your device.",
-    h1: "convert text to unicode code points",
+    h1: "convert text to Unicode code points",
     intro: "Paste text and see each character as a code point such as U+0048 for H. Paste code points and get the characters back. Emoji and other characters outside the basic range are handled as single code points, and nothing is sent to a server.",
     steps: ["Pick Text to code points or Code points to text under Direction.", "Paste your text or your code points.", "Read the result. Each code point is shown as U+ followed by at least four hex digits.", "Copy the output."],
     faq: [["What formats can I decode?", "U+0041, 0x41 and \\u{41} all work, separated by spaces, commas or semicolons."], ["Is an emoji one code point?", "Many are, such as U+1F600. Some emoji are sequences of several code points joined together, and each part is listed."], ["What is the largest value?", "U+10FFFF. Values above that, and the surrogate range D800 to DFFF, are rejected."], ["How is this different from ASCII codes?", "This tool writes hex code points in the U+ form. The ASCII Codes tool gives decimal or hex numbers without the prefix."]],
@@ -76,8 +76,8 @@ export const TOOL_SEO_S05: Record<string, PageCopy> = {
   },
   "rot13": {
     keyword: "rot13", more: ["rot13 decoder", "rot13 encoder", "caesar cipher", "rot13 online", "rot13 translator"],
-    title: "ROT13 Encoder and Decoder: Caesar Shift Online", desc: "Apply ROT13 to hide spoilers or scramble text, run it again to undo. You can also set any shift from 1 to 25. Free, on your device.",
-    h1: "rot13 and caesar shift tool",
+    title: "ROT13 Encoder and Decoder: Caesar Shift Online", desc: "Apply ROT13 to hide spoilers or scramble text, apply it again to undo. You can also set any shift from 1 to 25. Free, on your device.",
+    h1: "ROT13 and Caesar shift tool",
     intro: "ROT13 swaps every letter for the one 13 places later in the alphabet, so A becomes N. Because the alphabet has 26 letters, running it a second time gives the original back. You can also change the shift for a general Caesar cipher. It is a toy cipher, not security, and everything runs on your device.",
     steps: ["Paste your text into the input box.", "Leave Shift at 13 for classic ROT13, or set a number from 1 to 25.", "Read the shifted text in the output.", "To undo a ROT13, paste the result back in with the same shift."],
     faq: [["Is ROT13 encryption?", "No. It only hides text from a casual glance, and anyone can reverse it in seconds. Use it for spoilers and puzzles, not secrets."], ["What happens to numbers and punctuation?", "They stay as they are. Only the letters A to Z, in either case, are shifted."], ["How do I decode a Caesar cipher with another shift?", "To undo a shift of n, apply a shift of 26 minus n. For example, shift 3 is undone by shift 23."], ["Does it work on accented letters?", "No. Letters such as é are left unchanged."]],
@@ -86,7 +86,7 @@ export const TOOL_SEO_S05: Record<string, PageCopy> = {
   "morse-code-translator": {
     keyword: "morse code translator", more: ["text to morse code", "morse code to text", "morse decoder", "morse code converter", "english to morse"],
     title: "Morse Code Translator: Text to Morse and Back", desc: "Translate text into Morse code dots and dashes, or decode Morse back to words. Letters, numbers and common punctuation. Free, on your device.",
-    h1: "translate to and from morse code",
+    h1: "translate to and from Morse code",
     intro: "Type a message and get it as dots and dashes, or paste Morse and read the words. Letters are separated by a space and words by a slash. It covers A to Z, digits 0 to 9 and common punctuation, and it works on your device with no upload.",
     steps: ["Choose Text to Morse or Morse to text under Direction.", "Type or paste your input.", "When decoding, use dots and dashes, a space between letters and / between words.", "Copy the result."],
     faq: [["How do I separate words in Morse?", "Use a slash with spaces around it, like .... .. / - .... . .-. . Three or more spaces in a row also work when decoding."], ["Which characters are supported?", "Letters A to Z, digits, and punctuation such as . , ? ' ! / ( ) & : ; = + - _ \" $ @. Anything else gives an error that lists the missing symbols."], ["Can it play the Morse as sound?", "No. It only translates between text and written dots and dashes."], ["Does case matter?", "No. Text is converted to capitals before translating."]],
@@ -95,7 +95,7 @@ export const TOOL_SEO_S05: Record<string, PageCopy> = {
   "unicode-character-inspector": {
     keyword: "unicode character inspector", more: ["unicode lookup", "what unicode character is this", "utf-8 bytes of a character", "find unicode code point", "character info tool"],
     title: "Unicode Character Inspector: Code Point and Bytes", desc: "Paste any character and see its code point, category and UTF-8 and UTF-16 bytes. Handy for finding hidden characters. Free, on your device.",
-    h1: "inspect any unicode character",
+    h1: "inspect any Unicode character",
     intro: "Paste a few characters and get a card for each one: its code point, general category, UTF-8 bytes, UTF-16 units, plus HTML and JavaScript escapes. It helps when a weird symbol or invisible character is breaking your text. Everything is computed on your device.",
     steps: ["Paste or type the characters you want to look at.", "Read the card for each character, in order.", "Check the Category line to spot spaces, control characters or format characters that are hard to see.", "Copy any value you need, such as the UTF-8 bytes."],
     faq: [["How many characters can I inspect at once?", "Up to 300. Longer text is rejected with a message asking you to paste less."], ["Can it find invisible characters?", "Yes. A zero-width space, a non-breaking space or a control character each shows up with its own code point and category."], ["Does it give the character's official name?", "No. You get the code point, category, bytes and escapes, but not the Unicode name."], ["Is my text sent anywhere?", "No. It runs entirely in your browser or the desktop app."]],
@@ -104,7 +104,7 @@ export const TOOL_SEO_S05: Record<string, PageCopy> = {
   "url-parser": {
     keyword: "url parser", more: ["parse url online", "url breakdown", "split url into parts", "url components", "extract hostname from url"],
     title: "URL Parser: Split a URL into Host, Path and Query", desc: "Break a URL into protocol, host, port, path, query parameters and fragment. Query values are decoded for you. Free, and runs on your device.",
-    h1: "break a url into its parts",
+    h1: "break a URL into its parts",
     intro: "Paste a web address and see each part laid out: protocol, username, host, hostname, port, path, query, fragment and origin. Query parameters are listed one by one and decoded. If you leave off the https://, it adds it for you. Nothing is uploaded.",
     steps: ["Paste a full URL, or just a domain and path.", "Read the parts in the result, one per line.", "Check the Query parameters list underneath for each decoded name and value.", "Copy the piece you need."],
     faq: [["What if my URL has no http or https?", "A bare address like example.com/page gets https:// added so it can be parsed. Text with no dot in the host is rejected."], ["Does it show a password in the link?", "It only says the password is set, and does not print it."], ["Does it decode percent codes?", "Query parameter names and values are decoded. The path is shown as written."], ["Can it check if a link works?", "No. It only splits the text. It never contacts the address."]],
@@ -122,7 +122,7 @@ export const TOOL_SEO_S05: Record<string, PageCopy> = {
   "utm-cleaner": {
     keyword: "remove utm parameters from url", more: ["utm cleaner", "strip utm tags", "remove utm_source", "clean utm links", "delete utm parameters"],
     title: "UTM Cleaner: Strip utm_ Parameters from URLs", desc: "Remove utm_source, utm_medium, utm_campaign and every other utm_ tag from your links. Paste many at once. Free, runs on your device.",
-    h1: "strip utm tags from links",
+    h1: "strip UTM tags from links",
     intro: "Paste links that carry utm_source, utm_medium, utm_campaign and friends, and get clean versions back. Only parameters starting with utm_ are removed, so everything else in the link is untouched. It handles one link per line and works on your device.",
     steps: ["Paste your links into the input, one per line.", "Run the tool. It needs no options.", "Check the result and the count of removed parameters.", "Copy the clean links."],
     faq: [["Does it remove fbclid or gclid too?", "No. This tool only removes utm_ parameters. Use the URL Cleaner to also drop click ids like fbclid and gclid."], ["Is the #fragment kept?", "Yes. The part after # stays as it was."], ["Is it case sensitive?", "No. UTM_Source and utm_source are both removed."], ["Why does it complain about a line?", "Each line must be a single link with no spaces in it."]],
@@ -140,7 +140,7 @@ export const TOOL_SEO_S05: Record<string, PageCopy> = {
   "query-string-parser": {
     keyword: "query string parser", more: ["parse url parameters", "decode query string", "url params to json", "get parameters from url", "query string to json"],
     title: "Query String Parser: Read URL Parameters Online", desc: "Split a ?query=string or a full URL into decoded name and value pairs, as a list or as JSON. Free, private, runs on your device.",
-    h1: "read the parameters in a url",
+    h1: "read the parameters in a URL",
     intro: "Paste a full link or just the ?query part and see every parameter as a decoded name and value. Switch to JSON to get an object, where repeated names become arrays. Percent codes and plus signs are decoded, and it all happens on your device.",
     steps: ["Paste a URL or a query string such as ?q=shoes&page=2.", "Under Show as, choose List or JSON.", "Read the decoded names and values.", "Copy the list or the JSON."],
     faq: [["Does it decode %20 and + signs?", "Yes. Percent codes are decoded and + is read as a space."], ["What happens with repeated names like tag=a&tag=b?", "In List view each pair is shown. In JSON view the name becomes an array with both values."], ["What if there is no query in the link?", "You get a message that no parameters were found."], ["Does it keep the #fragment?", "No. The fragment is dropped before parsing."]],
@@ -149,7 +149,7 @@ export const TOOL_SEO_S05: Record<string, PageCopy> = {
   "utm-link-builder": {
     keyword: "utm link builder", more: ["utm builder", "utm generator", "campaign url builder", "create utm link", "utm tracking link generator"],
     title: "UTM Link Builder: Make Campaign Tracking Links", desc: "Add utm_source, utm_medium, utm_campaign, term and content to any link. Lowercase option included. Free, and your links stay on your device.",
-    h1: "build utm links for your campaigns",
+    h1: "build UTM links for your campaigns",
     intro: "Paste a page address, fill in where the link will be posted, and get a link tagged with utm_source, utm_medium and utm_campaign, plus optional term and content. Old utm_ tags on the link are replaced, and other parameters are kept. It runs on your device.",
     steps: ["Paste the page address into the input.", "Fill in Source, which is required, then Medium and Campaign name.", "Add Term or Content if you need them, and leave Make everything lowercase on to keep reports tidy.", "Copy the finished link."],
     faq: [["Which fields are required?", "Only Source. Medium, Campaign, Term and Content are skipped if left empty."], ["Why lowercase everything?", "Analytics tools treat Email and email as different values. Lowercasing keeps your reports from splitting."], ["What if the link already has utm tags?", "They are removed first, then yours are added, so you never end up with duplicates."], ["Can I forget the https://?", "A bare address like example.com/page gets https:// added automatically."]],
@@ -158,7 +158,7 @@ export const TOOL_SEO_S05: Record<string, PageCopy> = {
   "curl-converter": {
     keyword: "curl converter", more: ["convert curl to fetch", "curl to python", "curl to axios", "curl to go", "curl to php"],
     title: "cURL Converter: Turn cURL into fetch, Python, Go", desc: "Paste a cURL command and get JavaScript fetch or Axios, Python requests, Go, PHP or HTTPie code. Free, and your tokens stay on your device.",
-    h1: "convert curl commands to code",
+    h1: "convert cURL commands to code",
     intro: "Paste a cURL command, for example one copied from your browser's network tab, and get equivalent code in JavaScript fetch, Axios, Python requests, Go net/http, PHP or HTTPie. Headers, method, body and basic auth carry over. It runs on your device, so API keys in the command are not uploaded.",
     steps: ["Paste your cURL command, starting with curl. Line continuations with a backslash are fine.", "Under Convert to, pick JavaScript (fetch), JavaScript (Axios), Python (requests), Go (net/http), PHP (cURL) or HTTPie.", "Read the generated code.", "Copy it into your project."],
     faq: [["Which cURL options does it understand?", "The method, headers, data (-d and its variants), --json, -u basic auth, user agent, referer, cookie, -G and -I. Other flags are ignored."], ["Does it convert file uploads with -F?", "No. Form uploads cannot be converted and give an error. Use -d with a body instead."], ["What happens to -u user:pass?", "It becomes an Authorization: Basic header with the value encoded for you."], ["Is my API key sent anywhere?", "No. The command is parsed on your device and never leaves it."]],
@@ -167,7 +167,7 @@ export const TOOL_SEO_S05: Record<string, PageCopy> = {
   "curl-generator": {
     keyword: "curl command generator", more: ["generate curl command", "build curl request", "curl builder", "create curl from request", "http request to curl"],
     title: "cURL Command Generator: Build a cURL Request", desc: "Describe a request with METHOD URL, headers and a body and get a ready cURL command. One option per line or all in one. Free, on your device.",
-    h1: "generate a curl command from a request",
+    h1: "generate a cURL command from a request",
     intro: "Write the request the way you would read it: METHOD and URL on the first line, headers below, a blank line, then the body. You get a quoted cURL command that is safe to paste into a terminal. It runs on your device, so tokens in your headers are not uploaded.",
     steps: ["On the first line, write the method and URL, like POST https://api.example.com/items.", "Add headers as Name: value, one per line.", "Leave a blank line, then add the body if the request has one.", "Choose One option per line and Always include -X, even for GET, then copy the command."],
     faq: [["What does the input look like?", "Line one is METHOD URL. Then headers as Name: value, a blank line, and the body. The URL must start with http:// or https://."], ["How is the body written?", "With --data-raw, wrapped in single quotes with any quote marks escaped."], ["Is -X added for GET?", "Not by default. Turn on Always include -X, even for GET if you want it."], ["Can I get the command on one line?", "Yes. Switch off One option per line."]],
@@ -176,7 +176,7 @@ export const TOOL_SEO_S05: Record<string, PageCopy> = {
   "fetch-code-generator": {
     keyword: "fetch api code generator", more: ["javascript fetch example generator", "generate fetch request", "fetch post request code", "http request to fetch", "javascript fetch builder"],
     title: "fetch() Code Generator: JavaScript Request Builder", desc: "Describe an HTTP request and get JavaScript fetch code in async/await or .then() style. JSON bodies are formatted. Free, on your device.",
-    h1: "generate javascript fetch code",
+    h1: "generate JavaScript fetch code",
     intro: "Write a method and URL, add headers and a body, and get working JavaScript fetch code you can paste into a project. Choose async/await or a .then() chain. If the body is JSON, it is wrapped with JSON.stringify and neatly formatted, all on your device.",
     steps: ["Write the method and URL on the first line, like GET https://api.example.com/users.", "Add headers as Name: value lines, then a blank line and the body if needed.", "Pick Style: async / await or .then() chain.", "Copy the generated code."],
     faq: [["How is a JSON body handled?", "If a Content-Type header mentions JSON and the body parses, the code uses JSON.stringify with the body shown as an object. Otherwise the body is a plain string."], ["Does the code handle errors?", "The .then() style ends with a .catch. The async/await style has no try/catch, so add one for production code."], ["Does it run the request?", "No. It only writes code. Nothing is sent to the URL."], ["What response handling does it write?", "It reads the response as text and logs it. Change that to response.json() if you expect JSON."]],
@@ -185,7 +185,7 @@ export const TOOL_SEO_S05: Record<string, PageCopy> = {
   "axios-code-generator": {
     keyword: "axios code generator", more: ["generate axios request", "axios post example generator", "http request to axios", "axios request builder", "javascript axios snippet"],
     title: "Axios Code Generator: Build an Axios Request", desc: "Turn a method, URL, headers and body into ready-to-paste Axios code. JSON bodies become objects. Free, and runs on your device.",
-    h1: "generate axios code for a request",
+    h1: "generate Axios code for a request",
     intro: "Describe your request in plain lines and get an axios() call with the method, URL, headers and data filled in. A JSON body is turned into a JavaScript object so it reads naturally. The tool only writes code, on your device, and sends nothing.",
     steps: ["Write METHOD URL on the first line, such as POST https://api.example.com/login.", "Add headers as Name: value lines.", "Add a blank line, then your body.", "Copy the Axios code and run npm install axios if you have not already."],
     faq: [["What does the output look like?", "An import axios line, then a call to axios with method, url, headers and data, and a console.log of response.data."], ["Is a JSON body converted?", "Yes, when the Content-Type header says JSON and the body is valid JSON. Other bodies are passed as a string."], ["Does it support query params as an object?", "No. Keep the query in the URL and it is passed through as written."], ["Does it send the request?", "No. It only generates code."]],
@@ -194,7 +194,7 @@ export const TOOL_SEO_S05: Record<string, PageCopy> = {
   "httpie-command-generator": {
     keyword: "httpie command generator", more: ["generate httpie command", "httpie request builder", "http to httpie", "httpie examples", "curl alternative httpie command"],
     title: "HTTPie Command Generator: Build an http Command", desc: "Turn a method, URL, headers and body into a ready HTTPie command for your terminal. Free, nothing is uploaded, and it runs on your device.",
-    h1: "generate an httpie command",
+    h1: "generate an HTTPie command",
     intro: "Write the request as METHOD URL, headers and a body, and get a one-line HTTPie command you can paste into your terminal. Quoting is handled for you. The tool only writes the command and does not send it, and it runs on your device.",
     steps: ["Write the method and URL on the first line.", "Add headers as Name: value lines.", "Add a blank line and the body if there is one.", "Copy the command and run it where HTTPie is installed."],
     faq: [["How is the body passed?", "With --raw followed by the body in single quotes, so it is sent exactly as you wrote it."], ["Is GET written out?", "No. HTTPie assumes GET when no method is given, so only other methods appear."], ["Are headers written with a colon?", "Yes, in HTTPie form like Authorization:Bearer-token, quoted when it contains spaces or symbols."], ["Do I need HTTPie installed?", "Yes, to run the command. The tool itself only produces text."]],
@@ -203,7 +203,7 @@ export const TOOL_SEO_S05: Record<string, PageCopy> = {
   "http-headers-reference": {
     keyword: "http headers list", more: ["http headers reference", "http request headers", "http response headers", "cors headers explained", "cache-control header"],
     title: "HTTP Headers Reference: What Each Header Does", desc: "Search common HTTP request and response headers for CORS, caching, cookies, auth and security, with a short note and an example each. Free.",
-    h1: "look up http headers",
+    h1: "look up HTTP headers",
     intro: "Type a header name or a topic such as cors, cache, cookie or security and read what the matching headers do, each with an example line. The list covers around fifty common request and response headers. It is a fixed list on your device, so nothing you type is sent anywhere.",
     steps: ["Type a header name or a keyword into the input, for example cache or Authorization.", "Under Show, choose All headers, Request headers or Response headers.", "Read each match: its type, a short description and an example.", "Copy the example you need."],
     faq: [["Is the list complete?", "No. It covers about fifty of the most common headers, not every registered one."], ["Can I search by topic?", "Yes. Words like cors, caching, cookies, auth and security match the group each header belongs to."], ["What does a header marked both mean?", "It can appear on requests and on responses, for example Content-Type or Cache-Control."], ["Does it inspect real traffic?", "No. It is a lookup list. It does not fetch headers from a website."]],
@@ -212,7 +212,7 @@ export const TOOL_SEO_S05: Record<string, PageCopy> = {
   "git-command-reference": {
     keyword: "git commands cheat sheet", more: ["git cheat sheet", "how to undo git commit", "git command reference", "git reset vs revert", "common git commands"],
     title: "Git Commands Cheat Sheet with Undo Recipes", desc: "Search everyday git commands and see how to undo each one: reset, revert, restore, stash, rebase and more. Free, searchable, and works offline.",
-    h1: "git commands and how to undo them",
+    h1: "Git commands and how to undo them",
     intro: "Type a word like undo, branch, stash or push and get the matching git commands with a plain description. Where it makes sense, each one comes with a recipe to take it back. It is a fixed list of everyday commands that lives on your device.",
     steps: ["Type a word into the input, such as undo, merge or stash. Leave it empty to list everything.", "Read each command with its description.", "Look for the Undo line to see how to reverse it.", "Copy the command and replace the placeholders in angle brackets."],
     faq: [["What is the difference between reset and revert?", "Reset moves your branch back and can discard commits. Revert adds a new commit that reverses an old one, which is safer after you have pushed."], ["How do I get back a commit I lost?", "Run git reflog to see where HEAD has been, then git reset --hard with the hash you want."], ["Which commands can lose work?", "Ones like git reset --hard, git restore on a file, and git clean -fd. The entries say so, and git clean should be run with -n first."], ["Does it run git for me?", "No. It is a reference only."]],
@@ -221,7 +221,7 @@ export const TOOL_SEO_S05: Record<string, PageCopy> = {
   "ascii-table": {
     keyword: "ascii table", more: ["ascii chart", "ascii codes list", "ascii table decimal hex binary", "ascii character codes", "ascii to hex table"],
     title: "ASCII Table: Decimal, Hex, Octal and Binary Chart", desc: "See all 128 ASCII characters with decimal, hex, octal and binary values, or type your own text to look up. Copy as CSV. Free, on your device.",
-    h1: "ascii table with every character code",
+    h1: "ASCII table with every character code",
     intro: "This is the full ASCII chart: all 128 characters, from NUL to DEL, in decimal, hex, octal and binary. Type some text and it shows just those characters instead. You can read it as an aligned table or copy it as CSV. It runs on your device.",
     steps: ["Leave the input empty to see all 128 characters, or type the characters you want to look up.", "Under Format, choose Aligned table or CSV.", "Read the Dec, Hex, Oct, Bin and Char columns.", "Copy the table or save the CSV."],
     faq: [["How many characters are in ASCII?", "128, numbered 0 to 127. The first 32 and number 127 are control characters such as TAB, LF and ESC."], ["What about characters beyond 127?", "If you type one, it is listed and marked not ASCII, with its Unicode number."], ["What is the code for a space?", "32 in decimal, 20 in hex. It is shown as SP."], ["Is extended ASCII included?", "No. Only the standard 7-bit set of 128 characters is covered."]],
@@ -248,7 +248,7 @@ export const TOOL_SEO_S05: Record<string, PageCopy> = {
   "git-branch-name-generator": {
     keyword: "git branch name generator", more: ["branch name from ticket", "git branch naming convention", "jira branch name", "slugify branch name", "feature branch name"],
     title: "Git Branch Name Generator from Ticket and Title", desc: "Turn a ticket number and a description into a clean git branch name with a prefix like feature/ or fix/. Set a max length. Free, on-device.",
-    h1: "make a clean git branch name",
+    h1: "make a clean Git branch name",
     intro: "Type what the work is about, add a ticket such as PROJ-123 if you have one, and get a tidy branch name like feature/PROJ-123-add-login-page. Accents are removed, spaces become dashes and the length can be capped. It runs on your device.",
     steps: ["Type a short description of the work into the input.", "Enter a Ticket (optional), such as PROJ-123.", "Choose a Prefix: feature/, fix/, bugfix/, hotfix/, chore/, docs/ or No prefix.", "Set Longest name (0 = no limit), then copy the branch name."],
     faq: [["How is the name cleaned up?", "Text is lowercased, accents are stripped, and anything that is not a letter or number becomes a single dash."], ["Is the ticket lowercased?", "No. The ticket keeps its capital letters, so PROJ-123 stays as it is."], ["Does the length limit include the prefix?", "No. It applies to the ticket and description part, then the prefix is added."], ["Does it use several lines of input?", "Only the first line is used."]],
@@ -275,7 +275,7 @@ export const TOOL_SEO_S05: Record<string, PageCopy> = {
   "github-url-parser": {
     keyword: "github url parser", more: ["parse github link", "github raw url generator", "github repo link to zip", "github clone url from link", "extract owner and repo from github url"],
     title: "GitHub URL Parser: Owner, Repo, Branch, Raw and Zip", desc: "Split a GitHub link into owner, repo, branch and path, then get raw, clone, zip and tarball links. Free, runs on your device.",
-    h1: "break down a github link",
+    h1: "break down a GitHub link",
     intro: "Paste a GitHub link and see the owner, repository, what the link points to, branch, tag or commit, and file path. It also builds the web, HTTPS clone, SSH clone, zip, tarball and API links, and a raw file link for files. It works on your device and never contacts GitHub.",
     steps: ["Paste a GitHub link. A repo, a folder, a file, a pull request or an owner/repo shorthand all work.", "Run the tool. It needs no options.", "Read the owner, repo, type of link, branch and path.", "Copy the raw, clone or zip link you need."],
     faq: [["Which link types does it understand?", "Repository, tree (folder), blob and raw file, commit, pull request, issue and release tag links, plus SSH links and raw.githubusercontent.com links."], ["What branch do the zip links use?", "The branch, tag or commit in your link. If there is none, they use HEAD, the default branch."], ["Can I paste several links?", "Yes, one per line. Each gets its own block."], ["Does it check that the repository exists?", "No. It only reads the text and does not contact GitHub."]],
@@ -284,7 +284,7 @@ export const TOOL_SEO_S05: Record<string, PageCopy> = {
   "sql-insert-generator": {
     keyword: "sql insert generator", more: ["csv to sql insert statements", "generate insert statements from data", "spreadsheet to sql insert", "bulk insert generator", "tsv to sql insert"],
     title: "SQL INSERT Generator: Rows to INSERT Statements", desc: "Paste CSV or tab-separated rows with a header and get INSERT statements for PostgreSQL, MySQL, SQLite or SQL Server. Free, on your device.",
-    h1: "generate sql insert statements from rows",
+    h1: "generate SQL insert statements from rows",
     intro: "Paste rows from a spreadsheet or CSV, with column names on the first line, and get INSERT statements ready to run. Choose PostgreSQL, MySQL, SQLite or SQL Server, set the table name and batch size, and quoting is handled for you. Your data stays on your device.",
     steps: ["Paste your rows with a header row first, copied from a spreadsheet or a CSV file.", "Choose the Database and type a Table name. Schema.table names are split correctly.", "Set Rows per INSERT, and Columns are separated by if auto-detect guesses wrong.", "Leave Write empty cells as NULL on if you want NULLs, then copy the SQL."],
     faq: [["How are values quoted?", "Numbers are left bare. Text is single-quoted with quotes doubled, and true and false become booleans (1 and 0 for SQL Server)."], ["How are column and table names written?", "Quoted in each database's style: double quotes, backticks for MySQL, and square brackets for SQL Server."], ["How many rows go in one statement?", "Whatever you set under Rows per INSERT. Larger sets are split into several statements."], ["Does it create the table?", "No. It writes INSERT statements only. Create the table yourself first."]],
@@ -293,7 +293,7 @@ export const TOOL_SEO_S05: Record<string, PageCopy> = {
   "sql-in-clause-generator": {
     keyword: "sql in clause generator", more: ["list to sql in clause", "comma separated values to sql in", "sql where in list", "convert column to in clause", "excel list to sql in"],
     title: "SQL IN Clause Generator: Turn a List into IN (...)", desc: "Paste a list of IDs or values and get a SQL IN (...) clause, quoted properly, with NOT IN and duplicate removal. Free, on your device.",
-    h1: "turn a list into a sql in clause",
+    h1: "turn a list into a SQL IN clause",
     intro: "Paste values from a spreadsheet or a log, one per line or comma separated, and get a ready IN (...) clause for your WHERE condition. Numbers stay bare, text is quoted safely, and duplicates can be removed. It runs on your device.",
     steps: ["Paste your values, one per line or separated by commas.", "Under Quotes, choose Quote text, leave numbers bare, Quote everything, or Quote nothing.", "Add a Column name (optional), and tick Use NOT IN if you need it.", "Choose Remove duplicates and Keep on one line, then copy the clause."],
     faq: [["How are quotes inside values handled?", "A single quote is doubled, so O'Brien becomes 'O''Brien'."], ["How does it decide what is a number?", "In the default mode, only if every value is a plain number without leading zeros. Otherwise the whole list is quoted."], ["Is there a limit on list size?", "The tool has none, but some databases limit IN lists, for example Oracle allows 1,000 items."], ["Does it run the query?", "No. It only writes the clause."]],

@@ -7,7 +7,6 @@ import { Wheel } from "./wheel";
 import { LogoMark } from "./logo";
 import { MacDemo, useSamples } from "./landing-demo";
 import { Reveal } from "./reveal";
-import { SupportNudge } from "./support-nudge";
 import { Scene } from "./landing-art";
 import { CountUp, DownloadSplit, Eyebrow, FinalCta, OS, ScrollPanel, SiteFooter, SiteNav, repo, useOs, type Os } from "./marketing";
 import { applyTheme } from "@/lib/store";
@@ -171,7 +170,6 @@ export function Landing() {
 
       <FinalCta><h2 className="h2">flick your first file.</h2><p>it could be working in two minutes. free on your own device.</p><div className="l-cta"><DownloadSplit os={os} /><Link className="l-btn l-btn-white-soft" href="/home/"><PixelIcon name="globe" size={16} />open in browser</Link></div></FinalCta>
       <SiteFooter />
-      <SupportNudge />
     </div>
   );
 }

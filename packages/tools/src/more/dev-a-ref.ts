@@ -34,6 +34,15 @@ export function runPattern(p: PatternDef, text: string): string[] {
   const re = new RegExp(p.source, p.flags.includes("g") ? p.flags : p.flags + "g");
   return [...text.matchAll(re)].map((m) => m[0]).filter((s) => s !== "");
 }
+const someOf = (found: string[]) => `${found.slice(0, 5).map((s) => (s.length > 80 ? `${s.slice(0, 80)}…` : s)).join(", ")}${found.length > 5 ? ` and ${found.length - 5} more` : ""}`;
+/** The library as a page shows it: all of it, the patterns whose name or note has these words, or else the ones that match the text itself. */
+export function patternEntries(query: string): { title: string; detail: string; code: string }[] {
+  const q = query.trim(), words = q.toLowerCase().split(/\s+/).filter(Boolean), entry = (p: PatternDef, extra = "") => ({ title: p.name, detail: p.note + extra, code: patternLiteral(p) });
+  const named = PATTERNS.filter((p) => words.every((w) => `${p.id} ${p.name} ${p.note}`.toLowerCase().includes(w)));
+  if (named.length) return named.map((p) => entry(p));
+  const text = q.slice(0, 2000);
+  return PATTERNS.flatMap((p) => { const found = p.flags.includes("g") ? runPattern(p, text) : new RegExp(p.source, p.flags).test(text) ? [text] : []; return found.length ? [entry(p, ` Finds in your text: ${someOf(found)}`)] : []; });
+}
 export const regexPatterns = defineTool({
   id: "regex-patterns", name: "Regex Patterns", category: "developer",
   description: "Ready-made regex patterns (email, URL, date, IP...) to copy and try on your text.",
@@ -42,7 +51,7 @@ export const regexPatterns = defineTool({
   options: [{ kind: "select", key: "pattern", label: "Pattern", default: "email", options: [...PATTERNS.map((p) => ({ value: p.id, label: p.name })), { value: "all", label: "Show the whole library" }] }],
   async run(input, o): Promise<ToolOutput> {
     const sel = optS(o, "pattern");
-    if (sel === "all") return { text: PATTERNS.map((p) => `${p.name}\n  ${patternLiteral(p)}\n  ${p.note}`).join("\n\n"), meta: { patterns: PATTERNS.length } };
+    if (sel === "all") return { text: PATTERNS.map((p) => `${p.name}\n  ${patternLiteral(p)}\n  ${p.note}`).join("\n\n"), meta: { patterns: PATTERNS.length }, view: { kind: "entries", items: patternEntries(getText(input)) } };
     const p = PATTERNS.find((x) => x.id === sel);
     if (!p) throw new ToolError("Pick a pattern from the list.");
     const given = getText(input).trim(), text = given || p.sample;
@@ -50,6 +59,7 @@ export const regexPatterns = defineTool({
     return {
       text: [`${p.name}`, ``, `Pattern:  ${patternLiteral(p)}`, `Note:     ${p.note}`, ``, `${given ? "Your text" : "Sample text"}: ${text}`, ``, found.length ? `Matches (${found.length}):\n${found.map((m) => "  " + m).join("\n")}` : "No matches in that text."].join("\n"),
       meta: { matches: found.length },
+      view: { kind: "entries", items: [{ title: p.name, detail: `${p.note} ${found.length ? `Finds in ${given ? "your text" : "the sample"}: ${someOf(found)}` : "No matches in that text."}`, code: patternLiteral(p) }] },
     };
   },
 });
@@ -130,7 +140,7 @@ export const httpStatusCodes = defineTool({
     const q = getText(input), hits = lookupHttp(q);
     if (!hits.length) throw new ToolError(`No status code matches "${q.trim()}". Try a number like 404, a class like 5xx, or a word like redirect.`);
     const text = hits.map(([c, n, d]) => `${c} ${n}${q.trim() ? "" : ""}\n  ${d}${hits.length > 1 || !q.trim() ? "" : `\n  Class: ${CLASSES[String(c)[0]!]}`}`).join("\n\n");
-    return { text, meta: { matches: hits.length } };
+    return { text, meta: { matches: hits.length }, view: { kind: "entries", items: hits.map(([c, n, d]) => ({ title: `${c} ${n}`, detail: d })) } };
   },
 });
 
@@ -178,7 +188,8 @@ export const mimeTypeLookup = defineTool({
   async run(input) {
     const lines = getText(input).split(/\n/).map((l) => l.trim()).filter(Boolean);
     if (!lines.length) throw new ToolError("Type an extension like .png, a file name like report.pdf, or a MIME type like image/webp (one per line).");
-    return { text: lines.map(lookupMimeLine).join("\n") };
+    const found = lines.map(lookupMimeLine);
+    return { text: found.join("\n"), view: { kind: "entries", items: found.map((l, i) => ({ title: lines[i]!, code: l.slice(lines[i]!.length).replace(/^\s*->\s*/, "") })) } };
   },
 });
 

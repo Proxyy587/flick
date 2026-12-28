@@ -19,7 +19,7 @@ export const LANDINGS_A: LandingCopy[] = [
     h1: "PDF to PNG converter",
     intro: "Export the pages of a PDF as lossless PNG images, which keep text and line art crisp. PNG is already selected, and the scale setting controls the size. It runs on your device with no upload.",
     steps: ["Add the PDF.", "Keep PNG as the output format.", "Set the scale. Higher numbers give a larger image.", "Run it and download the PNGs, or all of them as a ZIP."],
-    faq: [["Why choose PNG over JPG?", "PNG is lossless, so text, charts and screenshots stay sharp. Files are usually larger than JPG."], ["How do I get a higher resolution?", "Increase the scale value before you run the conversion."], ["Is my PDF uploaded?", "No."]],
+    faq: [["Why choose PNG over JPG?", "PNG is lossless, so text, charts and screenshots stay sharp. Files are usually larger than JPG."], ["How do I get a higher resolution?", "Increase the scale value before you convert."], ["Is my PDF uploaded?", "No."]],
     related: ["pdf-to-images", "image-converter", "image-compressor", "pdf-to-text"],
   },
   {
@@ -97,9 +97,9 @@ export const LANDINGS_A: LandingCopy[] = [
     keyword: "compress image", more: ["reduce image size", "compress jpg", "shrink photo file size"],
     title: "Compress Image Online: Reduce Photo File Size", desc: "Compress JPG, PNG and WebP images with a quality slider and optional max width. Many at once, free, and nothing is uploaded.",
     h1: "Compress images online",
-    intro: "Cut the file size of photos by lowering quality and, if you like, limiting the width. Compress many pictures at once. Results come out as WebP, or JPEG where your browser cannot save WebP, and they are made on your device.",
-    steps: ["Add your images.", "Lower the quality slider to shrink files further.", "Set a maximum width if the pictures are larger than you need.", "Run it and compare the sizes, then download."],
-    faq: [["How much smaller will my images get?", "It depends on the photo and the quality you choose. The result shows the new size so you can see for yourself."], ["Will my PNG stay a PNG?", "No. Output is WebP or JPEG, which compress photos better. Use the converter if you need PNG."], ["Are my images uploaded?", "No."]],
+    intro: "Cut the file size of photos and PNGs without changing their type. Move one slider to trade size against quality, and shrink wide pictures if you like. Compress up to 50 at once. Nothing is uploaded: it all happens on your device.",
+    steps: ["Add your pictures, up to 50 at once.", "Leave Quality at 75, or move the slider left for smaller files.", "Press Compress images. The result shows how much smaller they got, with a before and after picture.", "Press Download. Several pictures come as one ZIP, or save them one by one."],
+    faq: [["How much smaller will my images get?", "It depends on the picture and the quality you choose. The result shows the saving, such as “62% smaller”, and the size before and after."], ["What file type do I get back?", "The same type you put in: JPG stays JPG, PNG stays PNG, WebP stays WebP. Under More settings you can choose JPG, PNG or WebP instead."], ["Are my images uploaded?", "No."]],
     related: ["image-resizer", "image-converter", "image-metadata", "jpg-to-webp"],
   },
   {

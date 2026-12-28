@@ -34,7 +34,7 @@ export const colorPicker = defineTool({
   async run(input, o) {
     const c = parseAnyColor(nextTo(input, o, "color"));
     const f = colorFormats(c);
-    return { text: Object.entries(f).map(([k, v]) => `${k.padEnd(6)}${v}`).join("\n"), meta: { Preview: toHex(c) } };
+    return { text: Object.entries(f).map(([k, v]) => `${k.padEnd(7)}${v}`).join("\n"), meta: { Preview: toHex(c) } };
   },
 });
 

@@ -7,7 +7,7 @@ export const TOOL_SEO_S17: Record<string, PageCopy> = {
     title: "Annotate an Image: Arrows, Boxes, Notes and Numbers", desc: "Mark up a screenshot or photo with arrows, boxes, highlights, text and numbered steps, or cover a private part. Free, and the picture is not uploaded.",
     h1: "Annotate a screenshot or photo",
     intro: "Open a picture and point at what matters. There are arrows, boxes, ovals, a pen, a highlighter, text notes and numbers that count up by themselves. You can also pixelate an area or cover it with a solid block. Every mark can be moved, recoloured or deleted until you save.",
-    steps: ["Drop a PNG, JPG or WebP picture, or paste a screenshot.", "Pick a tool such as Arrow, Box, Text or Number, then draw on the picture.", "Use Move to select a mark and change its place, colour or thickness.", "Press Save picture, or Copy picture to paste it into a chat or document."],
+    steps: ["Drop a PNG, JPG or WebP picture, or paste a screenshot.", "Pick a tool such as Arrow, Box, Text or Number, then draw on the picture.", "Use Move to select a mark and change its place, colour or thickness.", "Press Download picture, or Copy picture to paste it into a chat or document."],
     faq: [
       ["Is my picture uploaded?", "No. It is opened, drawn on and saved in your browser."],
       ["Should I use Pixelate or Cover to hide something?", "Use Cover for anything secret. It replaces the area with solid colour in the saved file. Pixelated text can sometimes be guessed."],
@@ -21,7 +21,7 @@ export const TOOL_SEO_S17: Record<string, PageCopy> = {
     title: "Hide Personal Information in a Screenshot", desc: "Find emails, phone numbers, card numbers and IDs in a screenshot and cover them with solid blocks. Checked on your device, with hidden photo data removed.",
     h1: "Hide personal details before you share a screenshot",
     intro: "Drop a screenshot and its text is read on your device. Anything that looks like an email, phone number, card number, IBAN, Social Security number, IP address or secret key gets a solid cover. Check the list, uncover what is fine to show, and cover names, faces or addresses by hand.",
-    steps: ["Drop or paste a screenshot and wait while it is read.", "Look through the list of covered details and untick any that can stay visible.", "Draw a cover over anything that was missed, such as a name or a face.", "Press Save picture and share the new copy, not the original."],
+    steps: ["Drop or paste a screenshot and wait while it is read.", "Look through the list of covered details and untick any that can stay visible.", "Draw a cover over anything that was missed, such as a name or a face.", "Press Download picture and share the new copy, not the original."],
     faq: [
       ["Does it find everything private?", "No. It looks for patterns in readable text, and it does not recognise names, faces or street addresses. Small or blurry text can be missed, so always look over the picture yourself."],
       ["Can someone remove the covers?", "Not from the saved picture. The covered pixels are replaced, so there is nothing underneath to reveal."],
@@ -35,12 +35,12 @@ export const TOOL_SEO_S17: Record<string, PageCopy> = {
     title: "Scan to PDF: Turn Photos of Paper into Clean Pages", desc: "Make a PDF from photos of paper. Pages are found, straightened and whitened on your device. Reorder up to 60 pages, with no watermark or upload.",
     h1: "Scan paper to PDF from photos",
     intro: "Take a photo of each page and add them here. The edges of the paper are found for you, the page is pulled straight, and grey shadows are cleaned to white. Drag a corner if the guess is off, choose a look for each page, and save everything as one PDF.",
-    steps: ["Drop your photos, one photo per page, up to 60 pages.", "Check the corners on each page and drag any that miss the edge of the paper.", "Choose Clean, Grey, B&W or Photo, and use Move up or Move down to set the order.", "Pick A4, US Letter or the shape of the scan, then press Save PDF."],
+    steps: ["Drop your photos, one photo per page, up to 60 pages.", "Check the corners on each page and drag any that miss the edge of the paper.", "Choose Clean, Grey, B&W or Photo, and use Move up or Move down to set the order.", "Pick A4, US Letter or the shape of the scan, then press Download PDF."],
     faq: [
       ["Can I search or copy the text in the PDF?", "No. Each page is a picture. To get selectable text, open the PDF in Image to Text and save a searchable PDF there."],
       ["What if the page is not found correctly?", "Drag the four corners yourself, or move them with the arrow keys. A page on a darker, plain surface is easiest to find."],
       ["Are my documents uploaded?", "No. The photos are straightened and turned into a PDF inside your browser."],
-      ["Can I save a page as a picture?", "Yes. Save this page as JPG gives you the cleaned page on its own."],
+      ["Can I save a page as a picture?", "Yes. Download this page as JPG gives you the cleaned page on its own."],
     ],
     related: ["image-to-text", "images-to-pdf", "pdf-merge", "document-to-text"],
   },
@@ -49,7 +49,7 @@ export const TOOL_SEO_S17: Record<string, PageCopy> = {
     title: "Burn Subtitles into a Video from SRT or VTT", desc: "Put captions into the picture of a video so they show in every app. Load an SRT or VTT file or type your own. Runs in your browser, with no upload.",
     h1: "Burn subtitles into a video",
     intro: "Some apps ignore subtitle files, so this tool draws the words into the picture itself. Load an SRT or WebVTT file, or type captions at the right moments, and see them over the video as it plays. The new video is recorded in real time, so a five minute clip takes about five minutes.",
-    steps: ["Drop your video, together with its .srt or .vtt file if you have one.", "Fix the words and times in the list, or play to a spot and press Add to write a new caption.", "Set the colour and size, and choose a box or an outline behind the words.", "Press Save video and keep the window in front until it finishes."],
+    steps: ["Drop your video, together with its .srt or .vtt file if you have one.", "Fix the words and times in the list, or play to a spot and press Add to write a new caption.", "Set the colour and size, and choose a box or an outline behind the words.", "Press Download video and keep the window in front until it finishes."],
     faq: [
       ["Does it write the captions for me?", "No. It does not listen to the speech. Bring a subtitle file or type the captions yourself."],
       ["Can viewers turn the subtitles off?", "No. They are part of the picture. Keep the original video if you also need a version without them."],
@@ -77,9 +77,9 @@ export const TOOL_SEO_S17: Record<string, PageCopy> = {
     title: "Voice Recorder: Record Your Microphone in the Browser", desc: "Record your microphone with a live level and pause, then save an M4A, WebM or WAV file. No account, and the recording stays on your device.",
     h1: "Record your voice in the browser",
     intro: "Press record, allow the microphone and start talking. A live level shows that you are being heard, and you can pause and continue in the same recording. When you finish, listen back, give the file a name and save it, or send it on to be trimmed or cleaned up.",
-    steps: ["Leave Reduce background noise on for speech, or turn it off for music.", "Start recording and allow the microphone when your browser asks.", "Pause and continue as needed, then press Finish.", "Listen back, name the recording, and press Save or Save as WAV."],
+    steps: ["Leave Reduce background noise on for speech, or turn it off for music.", "Start recording and allow the microphone when your browser asks.", "Pause and continue as needed, then press Finish.", "Listen back, name the recording, and press Download or Download as WAV."],
     faq: [
-      ["Which format will I get?", "Your browser decides between M4A, WebM and Ogg for the normal file. Save as WAV works for any recording but makes a much larger file."],
+      ["Which format will I get?", "Your browser decides between M4A, WebM and Ogg for the normal file. Download as WAV works for any recording but makes a much larger file."],
       ["Is the recording uploaded or kept?", "No. It stays in the open page until you save it. If you close the page first, the recording is gone."],
       ["Can it record the sound of my computer?", "No, only the microphone. The Screen Recorder can include the sound of a tab where your browser allows it."],
       ["What if the microphone is blocked?", "Allow it for this site in your browser's settings and check the privacy settings of your system, then try again."],

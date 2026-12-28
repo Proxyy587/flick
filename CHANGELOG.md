@@ -13,6 +13,31 @@
 - Releases publish only after every platform is uploaded, so installed apps never see a half-built `latest.json`.
 
 ## [Unreleased]
+### Every tool is easier
+- **All 636 tools were gone through.** 623 have a new page made for their kind of job, and the 13 with their own editor were tidied. The button names the task, the answer or preview changes as you type, rare settings are under **More settings**, and nothing says "Run" any more.
+- **Pictures, PDFs, CSS and web pages show the result large**, with the settings beside it. Draw a box to crop or hide something, press pages to choose them, drag them into order, drag two handles to trim.
+- **Calculators** show the answer in large type with the working under it. **Bills and letters** start empty beside a marked sample. **Checkers** give the verdict first. **Reference lists** are searchable cards.
+- **Try an example** works almost everywhere, also for video, Excel and Word tools. The samples are made on your device.
+- Countdowns, the world clock and 2FA codes tick by themselves. Switching between kg and lb, or cm and inches, converts what you typed.
+- Passwords and secret keys are hidden while you type, with **Show**.
+- Joined pictures can be put in order. A ZIP of pictures shows the pictures. Long threads can be copied one post at a time. Shuffle and filler text have **Try another**.
+- **Background Remover**: drop a photo and it starts. Before a large model is downloaded it says how big it is and lets you choose. **Fix the edges** opens the brush.
+- **Feedback**: a clear button in the sidebar, and in the top bar on phones. After a result you can say it did not work, and an error can be reported with the tool filled in. File names and typed text are left out, and you see what is sent.
+- **Coffee** has a quiet, fixed place in the sidebar. It no longer opens by itself.
+- Guides on every page follow the page: the steps are written from the same labels and buttons.
+
+### Fixed on the way
+- **PDF to Images and every other tool that draws PDF pages could turn text into the wrong letters or leave lines out** when the PDF carries its own fonts, as most do. The same fault garbled previews.
+- Password Strength Checker called a password "Fair" that falls in seconds. The verdict now follows the time, and the advice answers the problems found.
+- Social pictures no longer cut a word in two when it does not fit; the text gets smaller.
+- JSON to Kotlin with Gson now imports the type it uses for unknown values.
+- Letter and emoji favicons use the chosen font in the SVG icon too.
+- Compare tools accept two files, or a second file after the first.
+- Merge PDF, Resume and Invoice scrolled sideways on phones. Previews of short PDFs said "Preview unavailable".
+- Notes that tools gave along with a picture or key were not shown: skipped files, "may look soft", the public half of an SSH key.
+- JSON to Go, Python, Swift, Kotlin and XML name the line and the mistake when the JSON is broken.
+- JSON errors say "There is an extra comma here" where that is the mistake. Two video errors told people to press a Run button.
+
 ### 0.2.2
 The background remover, the feedback form and the audit fixes below.
 

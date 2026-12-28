@@ -251,7 +251,7 @@ export const TOOL_SEO_S03: Record<string, PageCopy> = {
     h1: "stamp a date on your PDF",
     intro: "Leave the date blank and the tool stamps today's date, or type a specific date. You can add words in front, such as Received:, and place the stamp in any corner or edge position. Your PDF is processed on your device.",
     steps: ["Add the PDF.", "Enter a Date as YYYY-MM-DD, or leave it blank for today.", "Choose a Date style, and add Text before the date if you want.", "Pick the Position, Text size and Colour, and limit it with Pages if needed.", "Run the tool and download the -dated PDF."],
-    faq: [["Which date does blank use?", "The date on your device's clock at the moment you run the tool."], ["Can I add Received: before the date?", "Yes. Put it in Text before the date, including the space if you want one."], ["Can I stamp only the first page?", "Yes. Type 1 in Pages. Leave it blank to stamp all pages."], ["Is it the same as a digital timestamp?", "No. It is visible text on the page and does not prove when the file was made or signed."]],
+    faq: [["Which date does blank use?", "The date on your device's clock at the moment you use the tool."], ["Can I add Received: before the date?", "Yes. Put it in Text before the date, including the space if you want one."], ["Can I stamp only the first page?", "Yes. Type 1 in Pages. Leave it blank to stamp all pages."], ["Is it the same as a digital timestamp?", "No. It is visible text on the page and does not prove when the file was made or signed."]],
     related: ["pdf-header-footer", "pdf-add-page-numbers", "pdf-bates-numbering", "pdf-sign"],
   },
   "pdf-bates-numbering": {

@@ -1,5 +1,6 @@
 import { expect, test as base, type Page } from "@playwright/test";
 import { PDFDocument, StandardFonts } from "pdf-lib";
+import * as tool from "./tool";
 
 /** goto() resolves only after React has hydrated, so keyboard shortcuts and handlers are live. */
 const test = base.extend({
@@ -34,10 +35,10 @@ test("home search opens a tool and the JSON formatter works live", async ({ page
   await page.getByLabel("Search tools").last().fill("json");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/tools\/json-formatter\//);
-  await page.getByLabel("Input text").fill('{"b":1,"a":[1,2]}');
-  await expect(page.locator(".result pre")).toContainText('"a": [');
-  await page.getByLabel("Input text").fill("{oops");
-  await expect(page.locator(".notice.err")).toContainText("That is not valid JSON");
+  await page.getByLabel("Paste your JSON").fill('{"b":1,"a":[1,2]}');
+  await expect(page.getByLabel("Result text")).toContainText('"a": [');
+  await page.getByLabel("Paste your JSON").fill("{oops");
+  await expect(page.locator(".tk-error")).toContainText("That is not valid JSON");
 });
 
 test("⌘K palette finds and opens a tool by keyboard", async ({ page }) => {
@@ -205,38 +206,35 @@ test("landing: right-click a file shows a context menu with Open in Flick that o
 test("image resizer really resizes in a worker and offers a download", async ({ page }) => {
   await page.goto("/tools/image-resizer/");
   await fileInput(page).setInputFiles({ name: "a.png", mimeType: "image/png", buffer: await png(page) });
-  await page.getByLabel("Width (px)").fill("200");
-  await page.getByRole("button", { name: "Run" }).click();
-  await expect(page.locator(".result")).toContainText("a-200x150.png");
-  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save" }).click()]);
-  expect(dl.suggestedFilename()).toBe("a-200x150.png");
+  await tool.set(page, { width: 200 }); await tool.done(page);
+  expect((await tool.save(page))[0]!.name).toBe("a-200x150.png");
 });
 
 test("image compressor shrinks a noisy PNG to WebP/JPEG and reports savings", async ({ page }) => {
   await page.goto("/tools/image-compressor/");
   await fileInput(page).setInputFiles({ name: "big.png", mimeType: "image/png", buffer: await png(page, 1200, 900) });
-  await page.getByLabel("Output format").selectOption("image/jpeg");
-  await page.getByRole("button", { name: "Run" }).click();
-  await expect(page.locator(".result")).toContainText("saved:");
-  await expect(page.locator(".result")).toContainText("big-compressed.jpg");
-  await page.getByLabel("Output format").selectOption("auto");   // Chromium can write WebP, so auto picks it
-  await page.getByRole("button", { name: /Run/ }).click();
-  await expect(page.locator(".result")).toContainText("big-compressed.webp");
+  const result = page.getByRole("region", { name: "Result" }), saved = async () => (await Promise.all([page.waitForEvent("download"), result.getByRole("button", { name: "Download" }).click()]))[0].suggestedFilename();
+  await page.locator("summary", { hasText: "More settings" }).click();
+  await page.getByLabel("Save as").selectOption("image/jpeg");
+  await page.getByRole("button", { name: "Compress images" }).click();
+  await expect(result).toContainText(/smaller|bigger|small as/);
+  expect(await saved()).toBe("big-compressed.jpg");
+  await page.getByLabel("Save as").selectOption("auto");   // Chromium can write WebP, so auto picks it. A slow run asks for a press, a quick one updates by itself.
+  await expect(async () => { const again = page.getByRole("button", { name: "Update the result" }); if (await again.count()) await again.click({ timeout: 500 }); await expect(result.getByRole("button", { name: "Download" })).toBeEnabled({ timeout: 2000 }); expect(await saved()).toBe("big-compressed.webp"); await expect(result).toContainText(/\d+% smaller/); }).toPass({ timeout: 20_000 });
 });
 
 test("image palette extractor lists real colours", async ({ page }) => {
   await page.goto("/tools/color-palette-extractor/");
   await fileInput(page).setInputFiles({ name: "p.png", mimeType: "image/png", buffer: await png(page, 200, 200) });
-  await page.getByRole("button", { name: "Run" }).click();
-  await expect(page.locator(".result pre")).toContainText(/#[0-9a-f]{6}\s+\d+%/);
+  await tool.done(page); await expect(page.locator(".tk")).toContainText(/#[0-9a-f]{6}/);
 });
 
 test("PDF merge combines files and the result is a valid 5-page PDF", async ({ page }) => {
   await page.goto("/tools/pdf-merge/");
   await fileInput(page).setInputFiles([{ name: "a.pdf", mimeType: "application/pdf", buffer: await pdf(2) }, { name: "b.pdf", mimeType: "application/pdf", buffer: await pdf(3) }]);
-  await page.getByRole("button", { name: "Run" }).click();
-  await expect(page.locator(".result")).toContainText("pages: 5");
-  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save" }).click()]);
+  await page.getByRole("button", { name: "Merge PDFs" }).click();
+  await expect(page.getByRole("region", { name: "Result" })).toContainText("5 pages");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download", exact: true }).click()]);
   const path = await dl.path();
   const d = await PDFDocument.load(await (await import("node:fs/promises")).readFile(path!));
   expect(d.getPageCount()).toBe(5);
@@ -245,22 +243,23 @@ test("PDF merge combines files and the result is a valid 5-page PDF", async ({ p
 test("a broken PDF produces a plain-language error and the app keeps working", async ({ page }) => {
   await page.goto("/tools/pdf-merge/");
   await fileInput(page).setInputFiles([{ name: "a.pdf", mimeType: "application/pdf", buffer: await pdf(1) }, { name: "bad.pdf", mimeType: "application/pdf", buffer: Buffer.from("not a pdf") }]);
-  await page.getByRole("button", { name: "Run" }).click();
-  await expect(page.locator(".notice.err")).toContainText("bad.pdf could not be read");
+  await page.getByRole("button", { name: "Merge PDFs" }).click();
+  await expect(page.locator(".tk-error")).toContainText("bad.pdf could not be read");
+  await expect(page.getByRole("region", { name: "Your files" }).getByRole("listitem")).toHaveCount(2);   // nothing is lost
   await page.getByRole("button", { name: "Remove bad.pdf" }).click();
   await expect(page.getByText("bad.pdf")).toHaveCount(0);
 });
 
 test("a runaway regex can be cancelled and the page stays responsive", async ({ page }) => {
   await page.goto("/tools/regex-tester/");
-  await page.getByLabel("Pattern").fill("(a+)+$");
-  await page.getByLabel("Input text").fill("a".repeat(40) + "!");
+  await tool.set(page, { pattern: "(a+)+$" });
+  await tool.type(page, "a".repeat(40) + "!");
   await expect(page.getByRole("button", { name: "Cancel" })).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByRole("button", { name: "Cancel" })).toHaveCount(0);
-  await page.getByLabel("Input text").fill("a");   // UI still alive
-  await page.getByLabel("Pattern").fill("a");
-  await expect(page.locator(".result pre")).toContainText("#1");
+  await tool.type(page, "a");   // UI still alive
+  await tool.set(page, { pattern: "a" });
+  await expect(page.locator(".tk")).toContainText("#1");
 });
 
 test("favorites persist and show on the favorites page; theme choice persists", async ({ page }) => {
@@ -275,8 +274,7 @@ test("favorites persist and show on the favorites page; theme choice persists", 
 
 test("generator tool runs with no input", async ({ page }) => {
   await page.goto("/tools/uuid-generator/");
-  await page.getByRole("button", { name: "Generate" }).click();
-  await expect(page.locator(".result pre")).toContainText(/[0-9a-f]{8}-[0-9a-f]{4}-4/);
+  await expect(page.locator(".tk")).toContainText(/[0-9a-f]{8}-[0-9a-f]{4}-4/);
 });
 
 test("every sidebar count matches its category page", async ({ page }) => {
@@ -288,8 +286,7 @@ test("every sidebar count matches its category page", async ({ page }) => {
 
 test("a new tool loads lazily and runs in the worker", async ({ page }) => {
   await page.goto("/tools/uuid-generator/");
-  await page.getByRole("button", { name: "Generate" }).click();
-  await expect(page.locator(".result pre")).toContainText(/[0-9a-f]{8}-/);
+  await expect(page.locator(".tk")).toContainText(/[0-9a-f]{8}-/);
 });
 
 test("the tools page opens with a clickable reel of new and most-used tools", async ({ page }) => {

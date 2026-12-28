@@ -15,7 +15,7 @@
 @media (hover: hover) { .nav a:hover { background: var(--tint); color: var(--ink); } }
 .nav a[aria-current="page"] { background: var(--ink); color: var(--on-ink); font-weight: 500; }
 .nav a[aria-current="page"] .count { color: color-mix(in srgb, var(--on-ink) 70%, transparent); }
-.sidebar-foot { margin-top: auto; display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-2) 0; font-size: var(--t-xs); color: var(--ink-3); }
+.sidebar-foot { position: sticky; bottom: calc(-1 * var(--s-3)); z-index: 1; margin-top: auto; background: var(--panel); display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-2) 0; font-size: var(--t-xs); color: var(--ink-3); }
 .sidebar-foot .grow { flex: 1; }
 .topbar { display: none; }
 @media (max-width: 860px) {
@@ -174,15 +174,3 @@ svg.flip { transform: scaleX(-1); }
 
 .sidebar > * { flex-shrink: 0; }   /* a short window scrolls the sidebar instead of squashing the search box */
 
-/* ---------- support nudge (rare, dismissible; see lib/support.ts) ---------- */
-.nudge { position: fixed; z-index: 119; right: var(--s-4); bottom: var(--s-4); width: min(372px, calc(100vw - 32px)); display: flex; align-items: flex-start; gap: var(--s-3); padding: var(--s-4); border-radius: var(--r-5); background: var(--raised); color: var(--ink); box-shadow: var(--shadow-pop); animation: nudge-in var(--d-slower) var(--e-out); }
-.nudge-ico { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--r-3); background: var(--control); color: var(--ink); }
-.nudge-body { min-width: 0; flex: 1; }
-.nudge-body b { display: block; font-size: var(--t-md); font-weight: 500; }
-.nudge-body p { margin: 2px 0 0; font-size: var(--t-sm); line-height: 1.45; color: var(--ink-2); }
-.nudge-act { display: flex; gap: var(--s-2); margin-top: var(--s-3); }
-.nudge-x { flex: none; margin: -6px -6px 0 0; }
-.nudge ~ .toasts { bottom: calc(var(--s-4) + 168px); }
-@keyframes nudge-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .nudge { animation: none; } }
-:root[data-reduced-motion="true"] .nudge { animation: none; }

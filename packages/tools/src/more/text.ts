@@ -23,7 +23,7 @@ const textTool = (spec: {
     async run(input, o) { return spec.run(needText(input, spec.what), o); },
   });
 
-const report = (rows: [string, string | number][]) => rows.map(([k, v]) => `${k.padEnd(18)}${v}`).join("\n");
+const report = (rows: [string, string | number][]) => rows.map(([k, v]) => `${k.padEnd(20)}${v}`).join("\n");
 const metaOf = (rows: [string, string | number][]) => Object.fromEntries(rows);
 
 /* ---------- text statistics ---------- */

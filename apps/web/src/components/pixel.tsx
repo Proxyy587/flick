@@ -93,5 +93,5 @@ export function Dither({ rows = 12, cell = 8 }: { rows?: number; cell?: number }
 
 export function Progress({ value }: { value: number }) {
   const n = 20, on = Math.round(Math.min(1, Math.max(0, value)) * n);
-  return <div className="progress" role="progressbar" aria-valuenow={Math.round(value * 100)} aria-valuemin={0} aria-valuemax={100}>{Array.from({ length: n }, (_, i) => <i key={i} data-on={i < on} />)}</div>;
+  return <div className="progress" role="progressbar" aria-label="Progress" aria-valuenow={Math.round(value * 100)} aria-valuemin={0} aria-valuemax={100}>{Array.from({ length: n }, (_, i) => <i key={i} data-on={i < on} />)}</div>;
 }

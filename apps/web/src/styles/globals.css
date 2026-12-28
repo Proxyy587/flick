@@ -10,6 +10,7 @@
 @import "./app-v2.css";
 @import "./studio.css";
 @import "./tool-page.css";
+@import "./tool-kit.css";
 @import "./feedback.css";
 
 @custom-variant dark (&:is(.dark *));

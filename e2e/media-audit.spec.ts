@@ -1,5 +1,6 @@
 import { expect, test as base, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import * as tool from "./tool";
 
 /** The video tools had never been exercised with a real file. This makes a short WebM in the browser and runs it through each. */
 const test = base.extend({
@@ -23,14 +24,7 @@ test.beforeAll(async ({ browser }) => {
   const png = await page.evaluate(async () => { const c = document.createElement("canvas"); c.width = 800; c.height = 500; const g = c.getContext("2d")!; g.fillStyle = "#fff"; g.fillRect(0, 0, 800, 500); g.fillStyle = "#2f54ff"; g.fillRect(40, 40, 300, 60); g.fillStyle = "#222"; g.font = "28px sans-serif"; g.fillText("A screenshot to beautify", 60, 200); const b = await new Promise<Blob>((r) => c.toBlob((x) => r(x!), "image/png")); const a = new Uint8Array(await b.arrayBuffer()); let s = ""; for (const v of a) s += String.fromCharCode(v); return btoa(s); });
   shot = Buffer.from(png, "base64"); await page.close();
 });
-async function run(page: Page, id: string, name: string, type: string, buffer: Buffer, opts: Record<string, string | number | boolean> = {}) {
-  await page.goto(`/tools/${id}/`); await page.locator('input[type="file"]').last().setInputFiles({ name, mimeType: type, buffer });
-  for (const [k, v] of Object.entries(opts)) { const f = page.locator(`#opt-${k}`); if (typeof v === "boolean") { if ((await f.getAttribute("aria-checked")) !== String(v)) await f.click(); } else if (await f.evaluate((e) => e.tagName === "SELECT")) await f.selectOption(String(v)); else await f.fill(String(v)); }
-  await page.getByRole("button", { name: /^Run$/ }).click();
-  await expect(page.locator(".result")).toBeVisible({ timeout: 90_000 }); await expect(page.locator(".notice.err")).toHaveCount(0);
-  const [dl] = await Promise.all([page.waitForEvent("download"), page.locator(".result .filerow").first().getByRole("button", { name: "Save" }).click()]);
-  return { name: dl.suggestedFilename(), bytes: readFileSync((await dl.path())!) };
-}
+const run = async (page: Page, id: string, name: string, type: string, buffer: Buffer, opts: tool.Values = {}) => { await tool.run(page, id, { name, mimeType: type, buffer }, opts); return (await tool.save(page))[0]!; };
 const ascii = (b: Buffer, from: number, to: number) => b.subarray(from, to).toString("latin1");
 const isWebm = (b: Buffer) => b.subarray(0, 4).toString("hex") === "1a45dfa3", isMp4 = (b: Buffer) => ascii(b, 4, 8) === "ftyp";
 

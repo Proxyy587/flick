@@ -1,9 +1,9 @@
-import { ToolError, type Category, type OptionField, type Options, type ToolDefinition, type ToolInput, type ToolOutput } from "@flick/core";
+import { ToolError, type Category, type OptionField, type Options, type ToolDefinition, type ToolInput, type ResultView, type ToolOutput } from "@flick/core";
 import { defineTool, getText, needText, optB, optN, optS } from "../util";
 import {
   CURRENCIES, MAX_WORD_DIGITS, ageBetween, amortise, amountInWords, clock, evaluateLines, fixed, fmt, fracDecimal, fracMixed, fracOp, fracStr,
   factorize, fromRoman, gcdBig, gcdN, isPrimeBig, isoDate, money, nextPrime, numberToWords, parseCents, parseClock, parseDate, parseFrac, prevPrime,
-  PRIME_EXACT_LIMIT, r2, riegel, scheduleTable, table, toRoman, type Angle,
+  PRIME_EXACT_LIMIT, r2, riegel, scheduleRows, scheduleTable, table, toRoman, type Angle,
 } from "./utilities-a-math";
 
 /* ---------- small builders ---------- */
@@ -217,7 +217,7 @@ const loanOpts = (d: { amount: number; rate: number; term: number; unit: string;
   N("term", "Loan length", d.term, 1), SEL("unit", "Length is in", d.unit, [["years", "Years"], ["months", "Months"]]),
   SEL("sched", "Payment table", d.sched, [["none", "No table"], ["yearly", "Yearly totals"], ["monthly", "Every month"]]),
 ];
-function loanText(o: Options, label: string): { text: string; payment: number } {
+function loanText(o: Options, label: string): { text: string; payment: number; view: ResultView } {
   const amount = pos(o, "amount", "Loan amount"), rate = nonneg(o, "rate", "Interest rate"), term = pos(o, "term", "Loan length");
   const months = Math.round(term * (optS(o, "unit") === "months" ? 1 : 12));
   if (months < 1 || months > 1200) throw new ToolError("Choose a length between 1 month and 100 years.");
@@ -226,7 +226,13 @@ function loanText(o: Options, label: string): { text: string; payment: number } 
   let text = kv(rows) + "\n\nPayments are rounded to the cent, interest is rounded each month and the last payment clears the balance.";
   const s = optS(o, "sched");
   if (s !== "none") text += "\n\n" + scheduleTable(a.rows, s as "monthly" | "yearly");
-  return { text, payment: a.payment };
+  const table = s === "none" ? undefined : scheduleRows(a.rows, s as "monthly" | "yearly");
+  return { text, payment: a.payment, view: {
+    kind: "answer", label, value: money(a.payment),
+    rows: [{ label: "You borrow", value: money(amount) }, { label: "Total interest", value: money(a.totalInterest) }, { label: "Total you pay", value: money(a.totalPaid) }, { label: "Number of payments", value: String(months) }],
+    parts: [{ label: "Loan", value: amount }, { label: "Interest", value: a.totalInterest }],
+    ...(table ? { table } : {}), note: "Assumes a fixed rate and equal payments. Your bank may round differently or add fees.",
+  } };
 }
 
 export function discountSteps(price: number, pcts: number[]) {
@@ -346,7 +352,7 @@ const cagr = mk("cagr-calculator", "CAGR Calculator", "Compound annual growth ra
     return `CAGR = ${fixed(g, 2)}% per year\nTotal growth = ${fixed((e / s - 1) * 100, 2)}% over ${fmt(y)} years`;
   });
 const loan = mk("loan-calculator", "Loan Calculator", "Monthly payment, total interest and a payment table. Rounded to the cent.", ["loan", "payment", "amortisation", "amortization", "interest"], loanOpts({ amount: 20000, rate: 7, term: 5, unit: "years", sched: "yearly" }), (o) => loanText(o, "Monthly payment").text);
-const emi = mk("emi-calculator", "EMI Calculator", "Equated monthly instalment for a loan, with total interest. Rounded to the cent.", ["emi", "instalment", "installment", "loan", "monthly payment"], loanOpts({ amount: 100000, rate: 12, term: 12, unit: "months", sched: "none" }), (o) => loanText(o, "Monthly EMI").text);
+const emi = mk("emi-calculator", "EMI Calculator", "What you pay each month on a loan (its EMI), with the total interest. Rounded to the cent.", ["emi", "instalment", "installment", "loan", "monthly payment"], loanOpts({ amount: 100000, rate: 12, term: 12, unit: "months", sched: "none" }), (o) => { const r = loanText(o, "Monthly EMI"); return { text: r.text, view: r.view }; });
 const mortgage = mk("mortgage-calculator", "Mortgage Calculator", "Monthly mortgage payment with tax, insurance and fees. Rounded to the cent.", ["mortgage", "home loan", "house", "down payment", "property tax"],
   [N("price", "Home price", 300000, 0), N("down", "Down payment", 60000, 0), N("rate", "Yearly interest rate (%)", 6, 0, 100, 0.01), N("years", "Loan length (years)", 30, 1, 50), N("tax", "Property tax per year", 0, 0), N("insurance", "Home insurance per year", 0, 0), N("hoa", "Association fees per month", 0, 0), SEL("sched", "Payment table", "none", [["none", "No table"], ["yearly", "Yearly totals"], ["monthly", "Every month"]])],
   (o) => {

@@ -4,7 +4,7 @@ import { arrowHead, findPrivate, hitMark, moveMark, rectOf, stepNumber, type Fou
 import { DropZone } from "../dropzone";
 import { useApp } from "../app";
 import { SIcon } from "../studio/icons";
-import { Hero, Oops, Range, Section, Swatches, saveBlob, stem, typing, useIncoming } from "./kit";
+import { Hero, Oops, Range, Section, Swatches, TryOne, saveBlob, stem, typing, useIncoming } from "./kit";
 
 const MAX_PIXELS = 50_000_000, FONT = "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif";
 type Tool = MarkKind | "select";
@@ -103,11 +103,12 @@ export function MarkupEditor({ mode, heading, blurb }: { mode: "annotate" | "saf
 
   const out = async () => { const c = document.createElement("canvas"); c.width = img!.bmp.width; c.height = img!.bmp.height; paint(c.getContext("2d")!, img!.bmp, live.current); const jpg = /jpe?g$/i.test(img!.blob.type); return { ext: jpg ? "jpg" : "png", blob: await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("empty"))), jpg ? "image/jpeg" : "image/png", 0.94)), png: () => new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("empty"))), "image/png")) }; };
   const save = async () => { setBusy(true); try { const o = await out(); await saveBlob(`${stem(img!.name)}-${safe ? "safe" : "marked"}.${o.ext}`, o.blob); } catch { toast("Could not save the picture"); } finally { setBusy(false); } };
-  const copy = async () => { setBusy(true); try { await navigator.clipboard.write([new ClipboardItem({ "image/png": out().then((o) => o.png()) })]); toast("Copied"); } catch { toast("Copying a picture was blocked. Use Save instead."); } finally { setBusy(false); } };
+  const copy = async () => { setBusy(true); try { await navigator.clipboard.write([new ClipboardItem({ "image/png": out().then((o) => o.png()) })]); toast("Copied"); } catch { toast("Copying a picture was blocked. Use Download instead."); } finally { setBusy(false); } };
 
   if (!img) return (
     <Hero title={heading ?? (safe ? "Share Safely" : "Annotate Image")} error={error} blurb={blurb ?? (safe ? "Drop a screenshot. Emails, phone, card and ID numbers are found and covered before you share it. The picture never leaves your device." : "Point at things, number the steps, add a note, or cover something. The picture never leaves your device.")}>
       <DropZone accept="image/*" multiple={false} title={safe ? "Drop a screenshot to check" : "Drop a picture to mark up"} hint="PNG · JPG · WebP, or paste one" onFiles={(f) => void open(f)} />
+      <TryOne make={() => import("@/lib/example-art").then((m) => m.sampleChat())} use={(f) => void open([f])}>{safe ? "Try it with a sample chat" : "Try it with a sample screenshot"}</TryOne>
     </Hero>
   );
   const cur = marks.find((m) => m.id === sel), found = marks.filter((m) => m.found), ed = marks.find((m) => m.id === edit), W = img.bmp.width, H = img.bmp.height, shade = cur ? cur.kind === "cover" : tool === "cover";
@@ -138,8 +139,8 @@ export function MarkupEditor({ mode, heading, blurb }: { mode: "annotate" | "saf
             {(tool === "pixel" || cur?.kind === "pixel") && <p className="muted bgr-note">Pixelated text can sometimes be guessed. Use Cover for anything secret.</p>}
             {cur && <div className="row-flex">{cur.kind === "text" && <button className="btn btn-secondary btn-sm" onClick={() => setEdit(cur.id)}>Edit text</button>}<button className="btn btn-ghost btn-sm" onClick={() => remove(cur.id)}>Delete</button></div>}
           </Section>
-          <Section title="Save" hint={safe ? "The saved copy is a new picture: covers are part of it, and hidden data such as location is gone." : undefined}>
-            <button className="btn btn-primary" disabled={busy || scan.state === "reading"} onClick={() => void save()}>Save picture</button>
+          <Section title="Keep it" hint={safe ? "The download is a new picture: covers are part of it, and hidden data such as location is gone." : undefined}>
+            <button className="btn btn-primary" disabled={busy || scan.state === "reading"} onClick={() => void save()}>Download picture</button>
             <button className="btn btn-secondary" disabled={busy || scan.state === "reading"} onClick={() => void copy()}>Copy picture</button>
           </Section>
         </aside>

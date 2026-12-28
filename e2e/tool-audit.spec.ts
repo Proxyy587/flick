@@ -1,7 +1,7 @@
 import { expect, test as base, type Page } from "@playwright/test";
 import { PDFDocument } from "pdf-lib";
-import { unzipSync } from "fflate";
 import { existsSync, readFileSync } from "node:fs";
+import * as tool from "./tool";
 
 /** Most-used tools, driven through the real page with realistic files, checking what actually comes out. */
 const test = base.extend({
@@ -31,43 +31,28 @@ test.beforeAll(async ({ browser }) => {
 });
 
 const add = (page: Page, files: { name: string; type: string; buffer: Buffer }[]) => page.locator('input[type="file"]').last().setInputFiles(files.map((f) => ({ name: f.name, mimeType: f.type, buffer: f.buffer })));
-async function run(page: Page, id: string, files: { name: string; type: string; buffer: Buffer }[], opts: Record<string, string | number | boolean> = {}) {
-  await page.goto(`/tools/${id}/`);
-  await add(page, files);
-  for (const [k, v] of Object.entries(opts)) {
-    const field = page.locator(`#opt-${k}`);
-    if (typeof v === "boolean") { if ((await field.getAttribute("aria-checked")) !== String(v)) await field.click(); }
-    else if (await field.evaluate((e) => e.tagName === "SELECT")) await field.selectOption(String(v)); else await field.fill(String(v));
-  }
-  await page.getByRole("button", { name: /^Run$/ }).click();
-  await expect(page.locator(".result")).toBeVisible({ timeout: 60_000 });
-  await expect(page.locator(".notice.err")).toHaveCount(0);
-}
-/** Saves every result file (unzipping when the tool packs them) and returns name + bytes. */
-async function save(page: Page): Promise<{ name: string; bytes: Uint8Array }[]> {
-  const rows = page.locator(".result .filerow");
-  const n = await rows.count(), out: { name: string; bytes: Uint8Array }[] = [];
-  for (let i = 0; i < n; i++) {
-    const [dl] = await Promise.all([page.waitForEvent("download"), rows.nth(i).getByRole("button", { name: "Save" }).click()]);
-    const bytes = new Uint8Array(readFileSync((await dl.path())!)), name = dl.suggestedFilename();
-    if (/\.zip$/i.test(name)) for (const [n2, b] of Object.entries(unzipSync(bytes))) out.push({ name: n2, bytes: b }); else out.push({ name, bytes });
-  }
-  return out;
-}
+const run = (page: Page, id: string, files: { name: string; type: string; buffer: Buffer }[], opts: tool.Values = {}) => tool.run(page, id, files.map((f) => ({ name: f.name, mimeType: f.type, buffer: f.buffer })), opts);
+const save = tool.save;
 const head = (b: Uint8Array, n = 4) => [...b.subarray(0, n)].map((x) => x.toString(16).padStart(2, "0")).join("");
 const isJpeg = (b: Uint8Array) => head(b, 3) === "ffd8ff", isPng = (b: Uint8Array) => head(b) === "89504e47", isWebp = (b: Uint8Array) => Buffer.from(b.subarray(0, 4)).toString() === "RIFF" && Buffer.from(b.subarray(8, 12)).toString() === "WEBP";
 const dims = (page: Page, b: Uint8Array, type: string) => page.evaluate(async ([arr, type]) => { const bmp = await createImageBitmap(new Blob([new Uint8Array(arr as number[])], { type: type as string })); return [bmp.width, bmp.height]; }, [[...b], type] as const);
 const jpg = (name = "photo.jpg") => ({ name, type: "image/jpeg", buffer: photo });
 
+/** Tools with the new page: named fields and buttons, one Download. */
+async function compress(page: Page, quality: number, maxWidth?: number) {
+  await page.goto("/tools/image-compressor/"); await add(page, [jpg()]); await page.getByLabel("Quality", { exact: true }).fill(String(quality));
+  if (maxWidth) { await page.locator("summary", { hasText: "More settings" }).click(); await page.getByLabel("Shrink pictures wider than").fill(String(maxWidth)); }
+  await page.getByRole("button", { name: "Compress images" }).click();
+  const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), page.getByRole("button", { name: "Download", exact: true }).click({ timeout: 60_000 })]);
+  return new Uint8Array(readFileSync((await dl.path())!));
+}
 test("Image Compressor makes a big photo much smaller and keeps it a picture", async ({ page }) => {
-  await run(page, "image-compressor", [jpg()], { quality: 60 });
-  const [f] = await save(page);
-  expect(isJpeg(f!.bytes)).toBe(true); expect(f!.bytes.length).toBeLessThan(photo.length * 0.8);
-  expect(await dims(page, f!.bytes, "image/jpeg")).toEqual([4000, 3000]);
+  const f = await compress(page, 60);
+  expect(isJpeg(f)).toBe(true); expect(f.length).toBeLessThan(photo.length * 0.8);
+  expect(await dims(page, f, "image/jpeg")).toEqual([4000, 3000]);
 });
 test("Image Compressor can also shrink the dimensions", async ({ page }) => {
-  await run(page, "image-compressor", [jpg()], { quality: 70, maxWidth: 1600 });
-  const [f] = await save(page); expect(await dims(page, f!.bytes, "image/jpeg")).toEqual([1600, 1200]);
+  const f = await compress(page, 70, 1600); expect(await dims(page, f, "image/jpeg")).toEqual([1600, 1200]);
 });
 test("Image Resizer sets the width and keeps the proportions", async ({ page }) => {
   await run(page, "image-resizer", [jpg()], { width: 1000 });
@@ -124,12 +109,23 @@ test("Image to ICO writes a real icon file and SVG to PNG renders", async ({ pag
 });
 test("QR Code Generator makes a scannable image for a URL", async ({ page }) => {
   await page.goto("/tools/qr-code-generator/");
-  await page.getByLabel("Input text").fill("https://useflick.site");
-  await page.getByRole("button", { name: /^Run$/ }).click();
-  await expect(page.locator(".result")).toBeVisible(); await expect(page.locator(".notice.err")).toHaveCount(0);
+  await tool.type(page, "https://useflick.site"); await tool.done(page);
   const [f] = await save(page); expect(f!.bytes.length).toBeGreaterThan(300);
 });
 test("Exif Remover strips the metadata but keeps the picture", async ({ page }) => {
   await run(page, "exif-remover", [jpg()], {});
   const [f] = await save(page); expect(isJpeg(f!.bytes)).toBe(true); expect(await dims(page, f!.bytes, "image/jpeg")).toEqual([4000, 3000]);
+});
+
+test("PDF pages drawn in the background keep the document's own fonts", async ({ page, browser }) => {
+  const html = "<style>@page{size:400px 200px;margin:0}body{margin:20px;background:#fff}h1{font:700 32px sans-serif;margin:0}p{font:24px serif}</style><h1>Embedded font 456</h1><p>Second line of text</p>";
+  const src = await browser.newPage({ viewport: { width: 400, height: 200 } }); await src.setContent(html);
+  const shot = await src.screenshot(), pdf = await src.pdf({ preferCSSPageSize: true, printBackground: true }); await src.close();
+  await page.goto("/tools/pdf-to-images/"); await page.locator('input[type="file"]').first().setInputFiles({ name: "own-font.pdf", mimeType: "application/pdf", buffer: pdf });
+  await tool.done(page); const got = (await save(page))[0]!.bytes;
+  const apart = await page.evaluate(async ([a, b]) => {
+    const px = async (u: string) => { const i = new Image(); i.src = `data:image/png;base64,${u}`; await i.decode(); const c = document.createElement("canvas"); c.width = 200; c.height = 100; const x = c.getContext("2d")!; x.imageSmoothingQuality = "high"; x.drawImage(i, 0, 0, 200, 100); return x.getImageData(0, 0, 200, 100).data; };
+    const [p, q] = [await px(a!), await px(b!)]; let ink = 0, off = 0; for (let i = 0; i < p.length; i += 4) { ink += 255 - p[i]!; off += Math.abs(p[i]! - q[i]!); } return off / ink;
+  }, [shot.toString("base64"), got.toString("base64")]);
+  expect(apart).toBeLessThan(0.35);   // the wrong letters differ by more than half the ink
 });

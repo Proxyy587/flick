@@ -1,5 +1,6 @@
 import { expect, test as base, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import * as tool from "./tool";
 
 const test = base.extend({
   page: async ({ page }, use) => {
@@ -22,14 +23,13 @@ const smooth = (page: Page, w = 1000, h = 1000) => page.evaluate(([w, h]) => {
   return c.toDataURL("image/png").split(",")[1]!;
 }, [w, h]).then((b) => Buffer.from(b, "base64"));
 const input = (page: Page) => page.locator('input[type="file"]').last();
-const saveFirst = async (page: Page) => { const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save" }).first().click()]); return { name: dl.suggestedFilename(), bytes: readFileSync((await dl.path())!) }; };
+const saveFirst = async (page: Page) => (await tool.save(page))[0]!;
 const dims = (page: Page, b: Buffer) => page.evaluate(async (b64) => { const bmp = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))])); return [bmp.width, bmp.height]; }, b.toString("base64"));
 
 test("Compress Image to KB gets a noisy photo under the limit", async ({ page }) => {
   await page.goto("/compress-image-to-20kb/");
   await input(page).setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: await noisy(page) });
-  await page.getByRole("button", { name: /^Run$/ }).click();
-  await expect(page.locator(".result")).toBeVisible({ timeout: 60_000 });
+  await tool.done(page);
   const f = await saveFirst(page);
   expect(f.name).toBe("photo-20kb.jpg");
   expect(f.bytes.length).toBeLessThanOrEqual(20 * 1024);
@@ -40,14 +40,10 @@ test("Compress Image to KB gets a noisy photo under the limit", async ({ page })
 test("Passport Photo Resizer makes exactly 35x45 mm at 300 DPI and can cap the size", async ({ page }) => {
   await page.goto("/passport-size-photo-maker/");
   await input(page).setInputFiles({ name: "me.png", mimeType: "image/png", buffer: await smooth(page) });
-  await page.getByRole("button", { name: /^Run$/ }).click();
-  await expect(page.locator(".result")).toBeVisible({ timeout: 60_000 });
+  await tool.done(page);
   const a = await saveFirst(page);
   expect(await dims(page, a.bytes)).toEqual([413, 531]);
-  const before = await page.locator(".result .meta").innerText();
-  await page.locator("#opt-maxKb").fill("30");
-  await page.getByRole("button", { name: /^Run$/ }).click();
-  await expect(page.locator(".result .meta")).not.toHaveText(before, { timeout: 60_000 });
+  await tool.set(page, { maxKb: 30 }); await tool.done(page);
   const b = await saveFirst(page);
   expect(b.bytes.length).toBeLessThanOrEqual(30 * 1024);
   expect(await dims(page, b.bytes)).toEqual([413, 531]); // the size in mm is never traded for KB
@@ -55,27 +51,21 @@ test("Passport Photo Resizer makes exactly 35x45 mm at 300 DPI and can cap the s
 
 test("text and validator tools work from their keyword pages", async ({ page }) => {
   await page.goto("/remove-line-breaks/");
-  await page.getByLabel("Input text").fill("one\ntwo\nthree");
-  await page.getByRole("button", { name: /^Run$/ }).click();
-  await expect(page.locator(".result")).toContainText("one two three");
+  await tool.type(page, "one\ntwo\nthree");
+  await expect(page.locator(".tk")).toContainText("one two three");
 
   await page.goto("/gstin-validator/");
-  await page.getByLabel("Input text").fill("27AAPFU0939F1ZV\n27AAPFU0939F1ZX");
-  await page.getByRole("button", { name: /^Run$/ }).click();
-  await expect(page.locator(".result")).toContainText("Maharashtra");
-  await expect(page.locator(".result")).toContainText("INVALID");
+  await tool.type(page, "27AAPFU0939F1ZV\n27AAPFU0939F1ZX");
+  await expect(page.locator(".tk")).toContainText("Maharashtra");
+  await expect(page.locator(".tk")).toContainText(/invalid/i);
 
   await page.goto("/gst-calculator/");
-  await page.getByRole("button", { name: /^Generate$/ }).click();
-  await expect(page.locator(".result")).toContainText("CGST @ 9%");
+  await expect(page.locator(".tk")).toContainText("CGST @ 9%");
 });
 
 test("daily tool: lines to comma list makes a SQL IN list", async ({ page }) => {
   await page.goto("/tools/lines-to-comma-list/");
-  await page.getByRole("textbox").first().fill("a\nb\nb");
-  await page.getByLabel("Wrap each item in").selectOption("single");
-  await page.getByLabel("Wrap the whole list in").selectOption("()");
-  await page.getByLabel("Remove duplicates (lines → list)").check();
-  await page.getByRole("button", { name: /^Run/ }).click();
+  await tool.type(page, "a\nb\nb");
+  await tool.set(page, { quote: "single", wrap: "()", dedupe: true });
   await expect(page.getByText("('a', 'b')")).toBeVisible();
 });

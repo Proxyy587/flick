@@ -5,7 +5,7 @@ import { takeHandoff } from "@/lib/native";
 import { setPending } from "@/lib/files";
 import { useEffect, useState, type ReactNode } from "react";
 import { AppProvider, useApp } from "./app";
-import { openSupport } from "@/lib/support";
+import { CoffeeButton } from "./coffee";
 import { openFeedback } from "@/lib/feedback";
 import { Palette } from "./palette";
 import { PixelIcon } from "./pixel";
@@ -93,9 +93,10 @@ export function Shell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <div className="sidebar-foot">
-            <div className="private"><i />Runs on this device<button className="side-feedback" aria-label="Send feedback" onClick={() => { setMenu(false); openFeedback(); }}><PixelIcon name="chat" size={16} />Feedback</button></div>
+            <CoffeeButton />
+            <button className="side-feedback" onClick={() => { setMenu(false); openFeedback(); }}><PixelIcon name="chat" size={16} />Send feedback</button>
+            <div className="private"><i />Runs on this device</div>
             <Link className="icon-btn" href="/settings/" aria-label="Settings"><PixelIcon name="settings" /></Link>
-            <button className="icon-btn" aria-label="Buy me a coffee" title="Buy me a coffee" onClick={() => void openSupport()}><PixelIcon name="coffee" /></button>
             <button className="icon-btn" aria-label={dark ? "Switch to light theme" : "Switch to dark theme"} onClick={() => { themeStore.set(dark ? "light" : "dark"); applyTheme(); }}><PixelIcon name={dark ? "sun" : "moon"} /></button>
             <span className="grow" />
             <Link className="web-only get-app" data-web-only href="/download/"><PixelIcon name="download" size={16} />Get desktop app</Link>
@@ -108,6 +109,8 @@ export function Shell({ children }: { children: ReactNode }) {
             <button className="search-field" onClick={() => setPal(true)} aria-label="Search tools">
               <PixelIcon name="search" size={18} /><span>Search</span><kbd className="kbd">{mod}K</kbd>
             </button>
+            <button className="top-feedback" onClick={() => openFeedback()}><PixelIcon name="chat" size={16} /><span>Feedback</span></button>
+            <CoffeeButton compact />
           </div>
           <main id="main">{children}</main>
         </div>

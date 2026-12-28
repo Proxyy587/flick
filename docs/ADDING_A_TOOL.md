@@ -31,6 +31,9 @@ export const reverseText = defineTool({
 
 **Workflow compatibility** is derived: text tools hand text on; file-only tools hand files on. If your tool is a report (not a new file), add its id to `REPORT_ONLY` in `packages/workflows/src/engine.ts`.
 
+## Its page
+Every tool needs an entry in `packages/tools/src/ui/<category>.ts` and a place in `packages/tools/src/ui/layouts.ts`; `ui.test.ts` fails without them. The entry gives the layout, the name of the button, the words for the input, better labels and controls, and what sits under More settings. `docs/DESIGN.md` has the rules and `docs/TOOLS_UX.md` the layout of every tool. Then run `pnpm --filter @flick/tools gen:manifest`. The how-to steps on the page are written from the entry (`apps/web/src/lib/seo/steps.ts`); the intro and questions go in `apps/web/src/lib/seo/pages-new/<category>.ts`.
+
 ## A tool with its own editor (a studio)
 Some tools are a whole screen, not an options form (OCR, Background Remover, Screen Recorder, Resume, Invoice, Flashcards, PDF and LaTeX editors).
 1. Define it in `packages/tools/src/more/studio.ts` with `studio: true` and a `run` that only throws a friendly error, then `pnpm --filter @flick/tools gen:manifest`.

@@ -70,7 +70,7 @@ export const httpHeadersReference = defineTool({
   async run(input, o) {
     const hits = lookupHeaders(getText(input), optS(o, "type"));
     if (!hits.length) throw new ToolError("No header matches that. Try a name like cache, or a word like cors, cookie or security.");
-    return { text: hits.map((h) => `${h.name} (${h.type})\n  ${h.desc}\n  Example: ${h.example}`).join("\n\n"), meta: { headers: hits.length } };
+    return { text: hits.map((h) => `${h.name} (${h.type})\n  ${h.desc}\n  Example: ${h.example}`).join("\n\n"), meta: { headers: hits.length }, view: { kind: "entries", items: hits.map((h) => ({ title: h.name, detail: `${h.desc} ${h.type === "both" ? "Used in requests and responses." : h.type === "request" ? "Sent in requests." : "Sent in responses."}`, code: h.example })) } };
   },
 });
 
@@ -131,7 +131,7 @@ export const gitCommandReference = defineTool({
   async run(input) {
     const hits = lookupGit(getText(input));
     if (!hits.length) throw new ToolError("No command matches that. Try words like undo, branch, stash or push.");
-    return { text: hits.map((g) => `${g.title}\n  ${g.cmd}\n  ${g.desc}${g.undo ? `\n  Undo: ${g.undo}` : ""}`).join("\n\n"), meta: { commands: hits.length } };
+    return { text: hits.map((g) => `${g.title}\n  ${g.cmd}\n  ${g.desc}${g.undo ? `\n  Undo: ${g.undo}` : ""}`).join("\n\n"), meta: { commands: hits.length }, view: { kind: "entries", items: hits.map((g) => ({ title: g.title, detail: `${g.desc}${g.undo ? ` To undo: ${g.undo}` : ""}`, code: g.cmd })) } };
   },
 });
 
@@ -156,7 +156,9 @@ export const asciiTable = defineTool({
     const text = optS(o, "format") === "csv"
       ? [head, ...rows].map((r) => r.map((c) => (c.includes(",") || c.includes('"') ? `"${c.replace(/"/g, '""')}"` : c)).join(",")).join("\n")
       : [head, ...rows].map((r) => r.map((c, i) => c.padEnd([4, 4, 4, 9, 0][i]!)).join(" ").trimEnd()).join("\n");
-    return { text, meta: { characters: rows.length } };
+    // CSV is wanted as one piece of text to copy, so it gets no entries.
+    if (optS(o, "format") === "csv") return { text, meta: { characters: rows.length } };
+    return { text, meta: { characters: rows.length }, view: { kind: "entries", items: rows.map((r, i) => { const n = codes[i]!; return { title: r[4]!, detail: `${n < 32 || n === 127 ? "Control character. " : n === 32 ? "Space. " : ""}Hex ${r[1]}, octal ${r[2]}, binary ${r[3]}`, code: r[0] }; }) } };
   },
 });
 

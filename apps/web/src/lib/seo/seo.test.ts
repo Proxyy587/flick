@@ -22,6 +22,9 @@ describe("seo data", () => {
   it("has complete copy", () => {
     for (const p of pages) { expect(p.steps.length).toBeGreaterThanOrEqual(3); expect(p.steps.length).toBeLessThanOrEqual(5); expect(p.faq.length).toBeGreaterThanOrEqual(3); expect(p.faq.length).toBeLessThanOrEqual(5); expect(p.intro.length).toBeGreaterThan(80); }
   });
+  it("never sends anyone to a Run button, which no page has", () => {
+    const old: string[] = []; for (const p of pages) for (const st of [p.intro, ...p.steps, ...p.faq.flat()]) if (/\b(press|click|hit) \W?run\b|\brun (the tool|the converter|the conversion|it (and|again|with|once|on))\b|^run it\b/i.test(st)) old.push(`${p.title}: ${st}`); expect(old).toEqual([]);
+  });
   it("references only real tools or landing pages", () => {
     for (const p of pages) for (const id of p.related) expect(relatedLink(id), `${p.title}: ${id}`).toBeTruthy();
     for (const l of LANDINGS) expect(ids.has(l.tool), l.slug).toBe(true);

@@ -21,7 +21,7 @@ const fakeScreen = () => {
 test("records, pauses, stops, and offers a playable download with a known length", async ({ page }) => {
   await page.addInitScript(fakeScreen);
   await page.goto("/tools/screen-recorder/");
-  await page.getByLabel("Countdown").selectOption("0");
+  await page.getByText("More settings").click(); await page.getByLabel("Countdown").selectOption("0");
   await page.getByLabel("Computer audio", { exact: false }).uncheck();
   await page.getByRole("button", { name: "Start recording" }).click();
   await expect(page.getByText("Recording", { exact: true })).toBeVisible();
@@ -53,7 +53,7 @@ const fakeDevices = () => {
 test("a webcam bubble lands in the chosen corner and the size cap applies", async ({ page }) => {
   await page.addInitScript(fakeDevices);
   await page.goto("/record-screen-and-webcam/");
-  await page.getByLabel("Countdown").selectOption("0"); await page.getByLabel("Computer audio", { exact: false }).uncheck();
+  await page.getByText("More settings").click(); await page.getByLabel("Countdown").selectOption("0"); await page.getByLabel("Computer audio", { exact: false }).uncheck();
   await page.getByLabel("Microphone").check(); await page.getByLabel("Show my face in a bubble").check();
   await page.getByRole("button", { name: "Top right" }).click(); await page.locator(".rec-selects select").nth(1).selectOption("360");
   await page.getByRole("button", { name: "Start recording" }).click(); await expect(page.getByText("Recording", { exact: true })).toBeVisible();
@@ -82,7 +82,7 @@ test("cancelling while the browser asks what to share returns to the setup", asy
 test("discarding a recording returns to the setup, and the settings are remembered", async ({ page }) => {
   await page.addInitScript(fakeScreen);
   await page.goto("/screen-recorder/");
-  await page.getByLabel("Countdown").selectOption("0"); await page.getByRole("button", { name: "Small file" }).click();
+  await page.getByText("More settings").click(); await page.getByLabel("Countdown").selectOption("0"); await page.getByRole("button", { name: "Small file" }).click();
   await page.getByRole("button", { name: "Start recording" }).click(); await expect(page.getByText("Recording", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Discard" }).click(); await expect(page.getByRole("button", { name: "Start recording" })).toBeVisible();
   await page.reload(); await page.waitForSelector("html[data-ready]", { state: "attached" });

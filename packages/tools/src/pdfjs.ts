@@ -35,12 +35,24 @@ export class NoopFilterFactory {
   destroy() {}
 }
 
+/** pdf.js's own loader asks `document` where it is, which fails in a Worker, so the fonts it ships with were never found there. */
+export class FetchDataFactory {
+  constructor(private urls: { cMapUrl?: string | null; standardFontDataUrl?: string | null; wasmUrl?: string | null }) {}
+  async fetch({ kind, filename }: { kind: "cMapUrl" | "standardFontDataUrl" | "wasmUrl"; filename: string }) {
+    const base = this.urls[kind]; if (!base) throw new Error(`${kind} is not set`);
+    const r = await fetch(`${base}${filename}`); if (!r.ok) throw new Error(`Could not load ${filename}`);
+    return new Uint8Array(await r.arrayBuffer());
+  }
+}
+
 export async function openPdf(bytes: Uint8Array, name: string, canvas = false) {
   const pdfjs = await loadPdfJs();
   try {
     // Standard-14 font files are shipped with the app (copied to /pdfjs/standard_fonts at build) so un-embedded Helvetica etc. render offline.
     const fonts = typeof location !== "undefined" && /^(https?|tauri):/.test(location.protocol) ? { standardFontDataUrl: `${location.origin}/pdfjs/standard_fonts/` } : {};
-    return await pdfjs.getDocument({ data: bytes.slice(), useSystemFonts: false, ...fonts, ...(canvas ? { CanvasFactory: OffscreenCanvasFactory as never, FilterFactory: NoopFilterFactory as never } : {}) }).promise;
+    return await pdfjs.getDocument({ data: bytes.slice(), useSystemFonts: false, ...fonts, ...(canvas ? {
+      // A Worker has no page to register a PDF's own fonts with. Drawing letters as shapes needs none; without this, embedded fonts come out as the wrong letters.
+      disableFontFace: typeof document === "undefined", BinaryDataFactory: FetchDataFactory as never, CanvasFactory: OffscreenCanvasFactory as never, FilterFactory: NoopFilterFactory as never } : {}) }).promise;
   } catch (e) {
     const m = (e as Error).name;
     if (m === "PasswordException") throw new ToolError(`${name} is password-protected. Run it through Unlock PDF first, then try again.`);

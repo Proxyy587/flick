@@ -163,11 +163,11 @@ export function letterIcon(size: number, o: { text: string; background: RGBA; co
   const fs = size * (n === 1 ? 0.62 : n === 2 ? 0.46 : 0.34);
   return { bitmap: b, radius: r, texts: [{ text: g.join(""), x: size / 2, y: size / 2 + fs * 0.04, size: fs, color: o.color, weight: "700", align: "center", baseline: "middle" }] };
 }
-export function letterIconSvg(o: { text: string; background: string; color: string; shape: IconShape }): string {
+export function letterIconSvg(o: { text: string; background: string; color: string; shape: IconShape; font?: string }): string {
   const g = graphemes(o.text, 3), n = g.length;
   if (!n) throw new ToolError("Type a letter, initials or an emoji first.");
   const fs = 64 * (n === 1 ? 0.62 : n === 2 ? 0.46 : 0.34), shape = o.shape === "circle" ? `<circle cx="32" cy="32" r="32" fill="${esc(o.background)}"/>` : `<rect width="64" height="64" rx="${o.shape === "rounded" ? 14 : 0}" fill="${esc(o.background)}"/>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">${shape}<text x="32" y="33" text-anchor="middle" dominant-baseline="central" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-weight="700" font-size="${+fs.toFixed(1)}" fill="${esc(o.color)}">${esc(g.join(""))}</text></svg>\n`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">${shape}<text x="32" y="33" text-anchor="middle" dominant-baseline="central" font-family="${{ serif: "Georgia, 'Times New Roman', serif", mono: "ui-monospace, Menlo, Consolas, monospace" }[o.font ?? ""] ?? "system-ui, -apple-system, 'Segoe UI', sans-serif"}" font-weight="700" font-size="${+fs.toFixed(1)}" fill="${esc(o.color)}">${esc(g.join(""))}</text></svg>\n`;
 }
 
 export const IOS_ICONS: { idiom: string; size: number; scale: number }[] = [

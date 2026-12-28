@@ -5,6 +5,7 @@ import { DropZone } from "../dropzone";
 import { runTool } from "@/lib/runner";
 import { Oops, Range, Section, useIncoming } from "./kit";
 
+const SAMPLE = "Good morning. This is a short example, read by a voice that is already on your device.\n\nPress Next to skip a sentence, or press any sentence to start from there. The words being read are highlighted, so you can follow along.";
 /** Uses only voices that live on the device. Browsers also list voices that send your text to a server; those are left out on purpose. */
 export function ReadAloud({ heading, blurb }: { heading?: string; blurb?: string }) {
   const [text, setText] = useState(""), [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]), [voice, setVoice] = useState(""), [rate, setRate] = useState(1), [state, setState] = useState<"idle" | "playing" | "paused">("idle"), [at, setAt] = useState(0), [error, setError] = useState<string | null>(null), [busy, setBusy] = useState(false), [ok, setOk] = useState(true);
@@ -36,6 +37,7 @@ export function ReadAloud({ heading, blurb }: { heading?: string; blurb?: string
         <div className="row-flex">
           {state === "playing" ? <button className="btn btn-primary" onClick={() => { speechSynthesis.pause(); setState("paused"); }}>Pause</button> : <button className="btn btn-primary" disabled={!parts.length || !voices.length || busy} onClick={() => { if (state === "paused") { speechSynthesis.resume(); setState("playing"); } else say(Math.min(at, parts.length - 1)); }}>{state === "paused" ? "Continue" : "Read aloud"}</button>}
           {active && <><button className="btn btn-secondary" disabled={at === 0} onClick={() => say(at - 1)}>Back</button><button className="btn btn-secondary" disabled={at >= parts.length - 1} onClick={() => say(at + 1)}>Next</button><button className="btn btn-ghost" onClick={() => { halt(); setState("idle"); }}>Stop</button><span className="muted bgr-note" role="status">{at + 1} of {parts.length}</span></>}
+          {!text && !busy && <button className="btn btn-secondary" onClick={() => setText(SAMPLE)}>Try an example</button>}
         </div>
       </div>
       <div className="mini-two">

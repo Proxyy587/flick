@@ -123,7 +123,11 @@ export const passwordChecker = defineTool({
     return guard(() => {
       const s = passwordStrength(pw);
       const text = [`${s.label} (${s.score + 1} of 5)`, `About ${s.bits} bits of strength. An attacker with a fast offline rig would need ${s.crackTime}.`, "", ...(s.issues.length ? ["Problems", ...s.issues.map((x) => `  - ${x}`), ""] : []), "What to do", ...s.tips.map((x) => `  - ${x}`), "", "This is an estimate. It cannot know if the password leaked in a breach."].join("\n");
-      return { text, meta: { strength: s.label, bits: s.bits, "crack time": s.crackTime } };
+      return { text, meta: { strength: s.label, bits: s.bits, "crack time": s.crackTime }, view: {
+        kind: "verdict", tone: s.score < 2 ? "bad" : s.score === 2 ? "ok" : "good", title: s.label, score: { value: s.score + 1, max: 5 },
+        detail: s.crackTime === "instantly" ? "A fast computer could guess it instantly." : `A fast computer would need ${s.crackTime} to guess it.`, points: s.issues.map((text) => ({ tone: "bad" as const, text })), tips: s.tips,
+        note: "This is an estimate. It can't know whether the password has already leaked.",
+      } };
     });
   },
 });

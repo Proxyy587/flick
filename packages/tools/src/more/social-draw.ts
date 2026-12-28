@@ -44,7 +44,9 @@ export function wrapText(text: string, maxWidth: number, measure: (s: string) =>
 /** Largest font size (between min and max) whose wrapped text fits the box. */
 export function fitText(text: string, boxW: number, boxH: number, measure: (s: string, size: number) => number, maxSize: number, minSize: number, lineHeight = 1.15): { size: number; lines: string[] } {
   let size = maxSize, lines = wrapText(text, boxW, (s) => measure(s, size));
-  while (size > minSize && lines.length * size * lineHeight > boxH) {
+  // Shrink before breaking a word in two: only one that cannot fit at the smallest size is ever cut.
+  const words = text.split(/\s+/).filter(Boolean), split = () => words.some((w) => measure(w, size) > boxW);
+  while (size > minSize && (split() || lines.length * size * lineHeight > boxH)) {
     size = Math.max(minSize, Math.floor(size * 0.94));
     lines = wrapText(text, boxW, (s) => measure(s, size));
   }

@@ -24,6 +24,7 @@ describe("draw maths", () => {
   it("containRect letterboxes", () => {
     expect(containRect(2000, 1000, 100, 100)).toEqual({ x: 0, y: 25, w: 100, h: 50 });
   });
+  it("fitText shrinks rather than cutting a word in two", () => { const r = fitText("Your headline here", 80, 400, (x, size) => x.length * size, 40, 5); expect(r.lines.join(" ")).toBe("Your headline here"); expect(r.size).toBeLessThanOrEqual(10); });
   it("wrapText wraps with a fake measure, keeps breaks, breaks long words", () => {
     const m = (s: string) => s.length;
     expect(wrapText("aa bb cc dd", 5, m)).toEqual(["aa bb", "cc dd"]);

@@ -48,10 +48,10 @@ export const compressToSizeTool = defineTool({
     const meta = { before: formatDecimal(f.size), after: formatDecimal(r.bytes.length), target: formatDecimal(target), fits: r.fits ? "Yes" : "No" };
     if (r.fits) {
       const how = r.rung === 0 ? "by tidying the file alone, so every picture is untouched" : `by shrinking pictures (step ${r.rung} of ${r.rungs}, the gentlest that fits)`;
-      return { text: `Done: ${formatDecimal(f.size)} down to ${formatDecimal(r.bytes.length)}, under your ${formatDecimal(target)} limit, ${how}.`, files: [pdfOut(f.name, "-compressed", r.bytes)], meta };
+      return { text: `Done: ${formatDecimal(f.size)} down to ${formatDecimal(r.bytes.length)}, under your ${formatDecimal(target)} limit, ${how}.`, files: [pdfOut(f.name, "-compressed", r.bytes)], meta, view: { kind: "headline", title: `${formatDecimal(r.bytes.length)}, under your limit`, detail: `It was ${formatDecimal(f.size)}. Done ${how}.` } };
     }
     const why = !codec ? "This environment cannot re-encode pictures, so only the file structure was tidied." : r.stats.images === 0 ? "This PDF has no pictures to shrink: its size comes from text, fonts and page content." : r.stats.recompressed === 0 ? `Its ${r.stats.images} picture${r.stats.images === 1 ? " is" : "s are"} already compact, so re-encoding them would not save space.` : "Even the smallest picture setting is above your limit.";
-    return { text: `Could not reach ${formatDecimal(target)}. The smallest version is ${formatDecimal(r.bytes.length)} (from ${formatDecimal(f.size)}). ${why}\nTry a higher limit, or split the PDF with Split PDF by Size.`, files: [pdfOut(f.name, "-smallest", r.bytes)], meta };
+    return { text: `Could not reach ${formatDecimal(target)}. The smallest version is ${formatDecimal(r.bytes.length)} (from ${formatDecimal(f.size)}). ${why}\nTry a higher limit, or split the PDF with Split PDF by Size.`, files: [pdfOut(f.name, "-smallest", r.bytes)], meta, view: { kind: "headline", title: `Could not reach ${formatDecimal(target)}`, detail: `The smallest it gets is ${formatDecimal(r.bytes.length)}, from ${formatDecimal(f.size)}. ${why} Try a higher limit, or split it with Split PDF by Size.` } };
   },
 });
 

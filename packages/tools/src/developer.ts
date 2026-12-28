@@ -72,7 +72,7 @@ export const jsonFormatter = defineTool({
     if (optB(o, "sort")) v = guardDepth(() => sortKeys(v));
     const mode = optS(o, "mode");
     const kind = Array.isArray(v) ? `array of ${v.length}` : v && typeof v === "object" ? `object with ${Object.keys(v).length} keys` : bigDigits(v) ? "number" : typeof v;
-    if (mode === "validate") return { text: "Valid JSON.", meta: { type: kind } as Record<string, string | number> };
+    if (mode === "validate") return { text: "Valid JSON.", meta: { type: kind } as Record<string, string | number>, view: { kind: "verdict", tone: "good", title: "This JSON is valid", detail: `It is ${/^(array|object)/.test(kind) ? `an ${kind}` : `a ${kind}`}.` } };
     const indent = optS(o, "indent") === "tab" ? "\t" : Number(optS(o, "indent"));
     const text = guardDepth(() => toJson(v, mode === "minify" ? undefined : indent));
     return { text, meta: { type: kind, size: `${text.length} chars` } as Record<string, string | number> };

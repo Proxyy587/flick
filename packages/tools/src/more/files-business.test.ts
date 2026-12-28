@@ -151,7 +151,7 @@ describe("calculators", () => {
   it("break-even", () => { expect(calc.breakEven(5000, 25, 10).units).toBe(334); });
   it("revenue", async () => {
     expect(calc.revenue(100, 10, 3).list.map((x) => Math.round(x))).toEqual([100, 110, 121]);
-    expect((await run("revenue-calculator", {}, { months: 3 })).text).toContain("Month  3");
+    expect((await run("revenue-calculator", {}, { months: 3 })).text).toContain("Month 3 ");
   });
   it("commission", () => { expect(calc.commission(10000, 5, 1000, 8000, 10)).toMatchObject({ basic: 500, bonus: 200, total: 1700 }); });
   it("salary both ways", () => {

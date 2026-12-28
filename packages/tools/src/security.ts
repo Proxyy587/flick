@@ -28,7 +28,8 @@ export const passwordGenerator = defineTool({
       for (let j = c.length - 1; j > 0; j--) { const k = randInt(j + 1); [c[j], c[k]] = [c[k]!, c[j]!]; }
       out.push(c.join(""));
     }
-    return { text: out.join("\n"), meta: { "entropy (bits)": Math.round(len * Math.log2(all.length)) } };
+    const bits = Math.round(len * Math.log2(all.length)), [tone, word] = bits < 50 ? ["bad", "Weak. Make it longer."] as const : bits < 75 ? ["ok", "Good for most accounts."] as const : ["good", "Very strong."] as const;
+    return { text: out.join("\n"), meta: { "entropy (bits)": bits }, view: { kind: "list", items: out, tone, note: word } };
   },
 });
 

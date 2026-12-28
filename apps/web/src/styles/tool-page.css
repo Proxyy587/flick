@@ -73,7 +73,7 @@ html .app-ui input[type="text"], html .app-ui input[type="number"], html .app-ui
 @media (prefers-reduced-motion: reduce) { .tool-out { scroll-behavior: auto; } }
 
 /* ---- Resume builder and invoice generator: more air, clearer hierarchy ---- */
-.doc-body { grid-template-columns: minmax(400px, 540px) minmax(0, 1fr); }
+@container (min-width: 861px) { .doc-body { grid-template-columns: minmax(400px, 540px) minmax(0, 1fr); } }
 .doc-form { padding: 28px 28px 56px; gap: 16px; scroll-padding-top: 24px; }
 .doc-view { padding: 36px 32px 64px; gap: 20px; background: color-mix(in srgb, var(--ink) 5%, var(--app)); }
 .doc-pages { gap: 28px; }
@@ -142,3 +142,5 @@ html .app-ui .doc-sec > summary, html .doc-sec > summary, html .doc-review summa
 .move-found span { font-size: var(--t-xs); opacity: .65; }
 .move-found p { font-size: var(--t-sm); padding: 4px 12px; margin: 0; }
 .move-remove { width: 26px; height: 26px; }
+.doc-sec-body, .doc-card { grid-template-columns: minmax(0, 1fr); } .doc-card-bar { min-width: 0; } .doc-card-bar b { min-width: 0; }
+@media (max-width: 480px) { .doc-grid { grid-template-columns: minmax(0, 1fr); } .doc-card-bar { flex-wrap: wrap; } }

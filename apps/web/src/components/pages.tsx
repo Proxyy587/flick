@@ -123,7 +123,7 @@ export function Settings() {
         {ctxMsg && <div className="notice" role="status"><span>{ctxMsg}</span></div>}
       </section>}
       {canHaptic && <section className="card stack gap-3"><div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 500 }}>Haptic feedback</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Feels the wheel on your trackpad.</div></div><button role="switch" aria-checked={haptics} className="switch" aria-label="Haptic feedback" onClick={() => hapticsStore.set(!haptics)} /></div></section>}
-      <section className="card stack gap-3"><div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 500 }}>Feedback</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Tell us what broke or what you’d like next. You can add screenshots.</div></div><button className="btn btn-secondary" onClick={openFeedback}>Send feedback</button></div></section>
+      <section className="card stack gap-3"><div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 500 }}>Feedback</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Tell us what broke or what you’d like next. You can add screenshots.</div></div><button className="btn btn-secondary" onClick={() => openFeedback()}>Send feedback</button></div></section>
       <section className="card stack gap-3">
         <div style={{ fontWeight: 500 }}>Your data</div>
         <p className="muted" style={{ fontSize: "var(--t-sm)" }}>Favorites, recent tools, saved workflows and these settings are stored in this browser only. Files you open are processed in memory and are never saved or sent anywhere. Feedback is sent only when you press Send.</p>

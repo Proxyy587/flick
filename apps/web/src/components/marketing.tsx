@@ -1,5 +1,6 @@
 "use client";
 import { openFeedback } from "@/lib/feedback";
+import { CoffeeButton } from "./coffee";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Reveal } from "./reveal";
@@ -58,7 +59,8 @@ export function SiteNav({ current }: { current?: "download" | "tools" }) {
         <Link href="/download/" aria-current={current === "download" ? "page" : undefined}>download</Link>
         <Link href="/tools/" aria-current={current === "tools" ? "page" : undefined}>tools</Link>
         <Link href="/workflows/">workflows</Link>
-        <button type="button" className="l-feedback" onClick={openFeedback}><PixelIcon name="chat" size={16} /><span>feedback</span></button>
+        <button type="button" className="l-feedback" onClick={() => openFeedback()}><PixelIcon name="chat" size={16} /><span>feedback</span></button>
+        <CoffeeButton compact />
         <ThemeToggle />
         <Link href="/home/" className="l-pill-dark">open app<PixelIcon name="arrowUpRight" size={14} /></Link>
       </nav>
@@ -79,7 +81,7 @@ export function SiteFooter() {
         </div>
         <div className="lf-col"><h4>product</h4><Link href="/download/">download</Link><Link href="/home/">open on the web</Link><Link href="/tools/">all tools</Link><Link href="/workflows/">workflows</Link></div>
         <div className="lf-col lf-cats"><h4>tools</h4>{cats.map((c) => <Link key={c} href={`/c/${c}/`}>{CATEGORY_META[c].name.toLowerCase()}</Link>)}</div>
-        <div className="lf-col"><h4>project</h4><Link href={repo} target="_blank" rel="noopener noreferrer">star on github</Link><Link href={BRAND.support} target="_blank" rel="noopener noreferrer">buy me a coffee</Link><button type="button" onClick={openFeedback}>send feedback</button><span>MIT licensed</span><Link href="/#privacy">privacy</Link><Link href="/settings/">settings</Link></div>
+        <div className="lf-col"><h4>project</h4><Link href={repo} target="_blank" rel="noopener noreferrer">star on github</Link><Link href={BRAND.support} target="_blank" rel="noopener noreferrer">buy me a coffee</Link><button type="button" onClick={() => openFeedback()}>send feedback</button><span>MIT licensed</span><Link href="/#privacy">privacy</Link><Link href="/settings/">settings</Link></div>
       </div>
       <p className="lf-fine">MIT licensed. Files you open are processed on your device and never uploaded. The website counts page views with Umami: no cookies, no file data.</p>
     </footer>

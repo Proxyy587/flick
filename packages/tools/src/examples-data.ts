@@ -225,6 +225,7 @@ for (const id of ["instagram-post-maker", "instagram-story-maker", "x-post-image
 E["code-to-image"] = t("function greet(name) {\n  return `Hello, ${name}!`;\n}\nconsole.log(greet(\"Ada\"));", { lang: "js" });
 E["passphrase-generator"] = {};
 E["password-generator"] = {};
+E["image-compressor"] = { file: "jpeg-photo" };
 E["text-binary-converter"] = t("Hi!");
 
 import type { ExampleFileKind, ToolDefinition } from "@flick/core";

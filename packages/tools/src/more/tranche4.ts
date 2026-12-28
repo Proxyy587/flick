@@ -66,7 +66,7 @@ export const posBillTool = defineTool({
       ctx.onProgress(0.4, "Drawing the bill");
       const page = layoutBill(inp, lines, t, fonts.measure), r = await pdfBytes([page], `Bill ${inp.billNo}`, "Counter bill");
       const text = [`${lines.length} item${lines.length === 1 ? "" : "s"}, total ${fmtMoney(t.total, inp.currency)} (${amountInWords(t.total, inp.currency)}).`, ...(t.tax ? [`Tax ${fmtMoney(t.tax, inp.currency)}${mode === "inclusive" ? " (already in the prices)" : ""}.`] : []), ...(r.missing.length ? [`Some characters are not in the font and show as "?": ${r.missing.join(" ")}`] : []), "", "Page is 80 mm wide and as tall as the bill. In the print dialog choose 'Actual size' and your roll printer."].join("\n");
-      return { text, files: [{ name: `bill-${inp.billNo.trim().replace(/[^\w-]+/g, "") || "1"}.pdf`, mime: "application/pdf", bytes: r.bytes }], meta: { items: lines.length, total: fmtMoney(t.total, inp.currency), "page height": `${Math.round((page.h / 72) * 25.4)} mm` } };
+      return { text, files: [{ name: `bill-${inp.billNo.trim().replace(/[^\w-]+/g, "") || "1"}.pdf`, mime: "application/pdf", bytes: r.bytes }], meta: { items: lines.length, total: fmtMoney(t.total, inp.currency), "page height": `${Math.round((page.h / 72) * 25.4)} mm` }, view: { kind: "headline", title: `Total ${fmtMoney(t.total, inp.currency)}`, detail: `${t.round ? `Rounded from ${fmtMoney(t.total - t.round, inp.currency)} · ` : ""}${lines.length} ${lines.length === 1 ? "line" : "lines"} · 80 mm paper` } };
     });
   },
 });

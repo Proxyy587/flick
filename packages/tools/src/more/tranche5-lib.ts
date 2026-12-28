@@ -1,5 +1,5 @@
 /** Pure logic for tranche 5: XML and JSON, group-by and joins on tables, accents, HMAC, colour harmony, image box maths and hidden-text detection. */
-import { isNum } from "./data-lib";
+import { isNum, parseJson } from "./data-lib";
 
 // ============================================================ XML <-> JSON
 export interface XNode { name: string; attrs: [string, string][]; children: (XNode | string)[] }
@@ -90,7 +90,7 @@ export function valueToXml(name: string, v: unknown, prefix: string, depth = 0, 
   return `${open}>${text ? "\n" + pad + indent + text : ""}\n${kids.join("\n")}\n${pad}</${name}>`;
 }
 export function jsonToXml(src: string, rootName: string, prefix: string, declaration: boolean): string {
-  let v: unknown; try { v = JSON.parse(src); } catch (e) { throw new Error(`That is not valid JSON: ${(e as Error).message}`); }
+  const v = parseJson(src);
   const keys = v && typeof v === "object" && !Array.isArray(v) ? Object.keys(v) : [];
   const only = keys.length === 1 ? (v as Record<string, unknown>)[keys[0]!] : undefined;
   // A list under the only key would give several root elements, which is not XML.

@@ -49,7 +49,7 @@ const save = (d: PDFDocument) => { dropUnreachable(d); return d.save(); };
 
 export const pdfMerge = defineTool({
   id: "pdf-merge", name: "Merge PDF", category: "pdf",
-  description: "Combine several PDFs into one, in the order you add them.", keywords: ["merge", "combine", "join", "pdf"],
+  description: "Combine several PDFs into one, in the order you choose.", keywords: ["merge", "combine", "join", "pdf"],
   accepts: { ...PDF, min: 2, max: 50 }, processing: "local", options: [],
   async run(input, _o, ctx) {
     const fs = files(input, 2, 50);
@@ -62,7 +62,7 @@ export const pdfMerge = defineTool({
       ctx.onProgress((i + 1) / fs.length, `Added ${f.name}`);
     }
     const bytes = await save(out);
-    return { files: [{ name: "merged.pdf", mime: "application/pdf", bytes }], meta: { pages, size: formatBytes(bytes.length) } };
+    return { files: [{ name: "merged.pdf", mime: "application/pdf", bytes }], meta: { pages, size: formatBytes(bytes.length) }, view: { kind: "headline", title: `${fs.length} PDFs are now one`, detail: `${pages} ${pages === 1 ? "page" : "pages"} · ${formatBytes(bytes.length)}` } };
   },
 });
 
@@ -192,7 +192,8 @@ export const pdfToImages = defineTool({
     const f = files(input)[0]!;
     if (f.size > MAX_PDF_BYTES) throw new ToolError(`${f.name} is larger than 200 MB.`);
     const doc = await openPdf(f.bytes, f.name, true);
-    const idx = optS(o, "pages").trim() ? [...new Set(parseRanges(optS(o, "pages"), doc.numPages))] : Array.from({ length: doc.numPages }, (_, i) => i);
+    // `first` is for previews: up to that many pages, however short the document is.
+    const idx = optS(o, "pages").trim() ? [...new Set(parseRanges(optS(o, "pages"), doc.numPages))] : Array.from({ length: Math.min(doc.numPages, optN(o, "first") || Infinity) }, (_, i) => i);
     if (idx.length > 200) throw new ToolError("That is more than 200 pages. Pick a range.");
     const mime = optS(o, "format") === "image/jpeg" ? "image/jpeg" : "image/png", base = f.name.replace(/\.pdf$/i, "");
     const out = [];

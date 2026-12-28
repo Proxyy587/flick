@@ -1,5 +1,6 @@
 import { ToolError, type ToolDefinition } from "@flick/core";
 import { base64ToBytes, defineTool, needText, optB, optN, optS } from "../util";
+import { parseJson } from "./data-lib";
 import { unsafeNumber } from "../developer";
 import { devBCurlTools } from "./dev-b-curl";
 import { devBMarkupTools } from "./dev-b-markup";
@@ -68,8 +69,7 @@ export const jwtSigner = defineTool({
   ],
   async run(input, o) {
     const src = needText(input, "a JSON payload");
-    let payload: unknown;
-    try { payload = JSON.parse(src); } catch (e) { throw new ToolError(`The payload is not valid JSON: ${(e as Error).message}`); }
+    const payload = parseJson(src);
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new ToolError('The payload must be a JSON object, like {"sub":"123"}.');
     const big = unsafeNumber(src);
     if (big) throw new ToolError(`${big.slice(0, 30)} is too large to keep exactly, so the token would carry a different number. Put it in quotes.`);

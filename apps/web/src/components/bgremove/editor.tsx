@@ -1,13 +1,18 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { zipOutputs } from "@flick/tools/src/files";
-import { BG_MODES, DEFAULT_REFINE, GRADIENTS, PaintLayer, SWATCHES, exportSize, mergeAlpha, refineAlpha, stemOf, subjectBounds, workSize, isMode, type BgMode, type Choice, type Refine } from "@flick/tools/src/bgremove/bg-lib";
+import { BG_MODES, DEFAULT_REFINE, GRADIENTS, PaintLayer, SWATCHES, exportSize, mergeAlpha, refineAlpha, stemOf, subjectBounds, workSize, isMode, type BgMode, type BgModel, type Choice, type Refine } from "@flick/tools/src/bgremove/bg-lib";
 import { DropZone } from "../dropzone";
 import { useApp } from "../app";
 import { SIcon } from "../studio/icons";
 import { platform } from "@/lib/platform";
 import { takePending } from "@/lib/files";
-import { CANCELLED, cutOut, forgetFailures, readDevice, shutdown, type Loading } from "./engine";
+import { DidItWork } from "../tool/after";
+import { PixelIcon, Progress } from "../pixel";
+import { getTool } from "@/lib/catalog";
+import { openFeedback, scrubError } from "@/lib/feedback";
+import { examplePicture } from "./example";
+import { CANCELLED, bigDownload, cutOut, forgetFailures, readDevice, shutdown, type Loading } from "./engine";
 import { cleanPicture, drawScene, paintMask, type Bg, type Scene } from "./compose";
 
 const MAX_IMAGES = 40, MAX_BYTES = 60 * 1024 * 1024, MAX_EXPORT_PIXELS = 64_000_000;
@@ -22,7 +27,28 @@ const LS = "gb:bg:v2";
 const readMode = (): BgMode => { try { const v = localStorage.getItem(LS); if (isMode(v)) return v; } catch { /* blocked */ } return "auto"; };
 const toBlob = (c: HTMLCanvasElement, type: string, q?: number) => new Promise<Blob | null>((r) => c.toBlob(r, type, q));
 
-export function BgEditor({ heading, blurb }: { heading?: string; blurb?: string }) {
+/** The three versions as a person would compare them. Sizes come from the models themselves where they are known. */
+const VERSIONS: Record<Exclude<BgMode, "auto">, { name: string; good: string; mb: number }> = {
+  small: { name: "Quick", good: "Fine for products and clear shapes.", mb: 42 },
+  lite: { name: "Better edges", good: "Keeps hair, fur and fine detail.", mb: 94 },
+  full: { name: "Finest edges", good: "The most detail. Needs a fast computer.", mb: 451 },
+};
+const idMode = (m: BgModel): Exclude<BgMode, "auto"> => (m.id === "full" ? "full" : m.id === "lite" ? "lite" : "small");
+/** Nothing large is fetched until someone chose it. The version their device can handle is picked for them, or the quick one when they asked their browser to save data. */
+function DownloadChoice({ ask, onPick }: { ask: BgModel; onPick: (m: Exclude<BgMode, "auto">) => void }) {
+  const best = idMode(ask), [v, setV] = useState<Exclude<BgMode, "auto">>(() => ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData ? "small" : best));
+  const list = (best === "full" ? ["full", "lite", "small"] : ["lite", "small"]) as Exclude<BgMode, "auto">[];
+  return (
+    <form className="bgr-ask" onSubmit={(e) => { e.preventDefault(); onPick(v); }}>
+      <fieldset><legend>How good should the edges be?</legend>
+        {list.map((m) => <label key={m} data-on={v === m}><input type="radio" name="bgr-version" value={m} checked={v === m} onChange={() => setV(m)} /><span><b>{VERSIONS[m].name}{m === best && <i>Suggested</i>}</b>{VERSIONS[m].good}</span><span className="num">{VERSIONS[m].mb} MB</span></label>)}</fieldset>
+      <button className="btn btn-primary tk-main" data-main-action>Remove background</button>
+      <p>Downloads {VERSIONS[v].mb} MB, once. After that it works offline. Your photo stays on this device.</p>
+    </form>
+  );
+}
+
+export function BgEditor({ heading }: { heading?: string; blurb?: string }) {
   const { toast } = useApp();
   const [items, setItems] = useState<Item[]>([]), [cur, setCur] = useState(0), [error, setError] = useState<string | null>(null);
   const [mode, setModeState] = useState<BgMode>("auto"), [dl, setDl] = useState<Loading | null>(null), [phone, setPhone] = useState(false), modeRef = useRef(mode), fellBack = useRef(false);
@@ -31,6 +57,8 @@ export function BgEditor({ heading, blurb }: { heading?: string; blurb?: string 
   const [fmt, setFmt] = useState<Fmt>("png"), [quality, setQuality] = useState(92), [maxSide, setMaxSide] = useState(0);
   const [tool, setTool] = useState<"erase" | "restore" | null>(null), [brush, setBrush] = useState(36), [hard, setHard] = useState(0.6), [zoom, setZoom] = useState(1), [compare, setCompare] = useState(false);
   const [, bump] = useState(0), [busy, setBusy] = useState<string | null>(null), [cursor, setCursor] = useState<{ x: number; y: number } | null>(null);
+  /** A big model that is not on this device yet waits for a yes; how far the before/after line is from the left. */
+  const [ask, setAsk] = useState<BgModel | null>(null), agreed = useRef(false), [split, setSplit] = useState(45), original = useRef<HTMLCanvasElement>(null);
   const heavy = useRef(new Map<number, Heavy>()), canvas = useRef<HTMLCanvasElement>(null), raf = useRef(0), drawing = useRef<{ x: number; y: number } | null>(null), queue = useRef<number[]>([]), running = useRef(false), itemsRef = useRef(items);
   itemsRef.current = items;
   const it = items[cur] ?? items[0], hv = it ? heavy.current.get(it.id) : undefined;
@@ -53,7 +81,7 @@ export function BgEditor({ heading, blurb }: { heading?: string; blurb?: string 
 
   const redraw = useCallback(() => {
     cancelAnimationFrame(raf.current);
-    raf.current = requestAnimationFrame(() => { const h = itemsRef.current[cur] && heavy.current.get(itemsRef.current[cur]!.id), c = canvas.current; if (!h || !c) return; const s = scene(h, null); if (s) drawScene(c, compare ? { ...s, src: h.src } : s, compare); });
+    raf.current = requestAnimationFrame(() => { const h = itemsRef.current[cur] && heavy.current.get(itemsRef.current[cur]!.id), c = canvas.current; if (!h || !c) return; const s = scene(h, null); if (!s) return; drawScene(c, s); if (original.current) drawScene(original.current, { ...s, src: h.src }, true); });
   }, [cur, scene, compare]);
   useEffect(() => { redraw(); }, [redraw, bg, items, refineKey, tool]);
 
@@ -67,6 +95,7 @@ export function BgEditor({ heading, blurb }: { heading?: string; blurb?: string 
   const runQueue = useCallback(async () => {
     if (running.current) return; running.current = true;
     try {
+      if (!agreed.current && queue.current.length) { const big = await bigDownload(modeRef.current); if (big) { setAsk(big); return; } }
       while (queue.current.length) {
         const id = queue.current.shift()!, h = heavy.current.get(id); if (!h) continue;
         try {
@@ -74,7 +103,7 @@ export function BgEditor({ heading, blurb }: { heading?: string; blurb?: string 
           const { alpha, used } = await cutOut(h.src, h.w, h.h, modeRef.current, (l) => { setDl(l); patch(id, { state: l ? "loading" : "running" }); });
           if (!heavy.current.has(id)) continue;
           h.raw = alpha; h.paint ??= new PaintLayer(h.w, h.h); rebuildRef.current(h);   // brush strokes survive a change of mode
-          patch(id, { state: "done", used }); if (used.model.id === "compact" && !fellBack.current && !(await readDevice()).phone) { fellBack.current = true; toast("The better model could not be used, so a small one did this. Pick a mode to try again."); }
+          patch(id, { state: "done", used }); if (used.model.id === "compact" && modeRef.current !== "small" && !fellBack.current && !(await readDevice()).phone) { fellBack.current = true; toast("The better version could not be downloaded, so a smaller one did this. To try again, open More settings and choose a Quality."); }
         } catch (e) {
           setDl(null); if ((e as Error).message === CANCELLED) { if (queue.current.includes(id)) continue; }
           patch(id, h.raw ? { state: "done" } : { state: "error", error: friendly(e) }); if (h.raw) toast(friendly(e));
@@ -84,7 +113,7 @@ export function BgEditor({ heading, blurb }: { heading?: string; blurb?: string 
   }, [patch, toast]);
   /** A new mode redoes the picture on screen and everything still waiting. Finished pictures keep what they have. */
   const setMode = (m: BgMode) => {
-    const small = (i?: Item) => !phone && i?.used?.model.id === "compact"; if (m === modeRef.current && !small(it)) return; forgetFailures(); fellBack.current = false; modeRef.current = m; setModeState(m); try { localStorage.setItem(LS, m); } catch { /* blocked */ }
+    const small = (i?: Item) => !phone && modeRef.current !== "small" && i?.used?.model.id === "compact"; if (m === modeRef.current && !small(it)) return; forgetFailures(); fellBack.current = false; agreed.current = true; setAsk(null); setDl(null); modeRef.current = m; setModeState(m); try { localStorage.setItem(LS, m); } catch { /* blocked */ }
     const again = itemsRef.current.filter((i, n) => n === cur || i.state !== "done").map((i) => i.id); if (!again.length) return;
     queue.current = again; again.forEach((id) => patch(id, { state: "idle", error: undefined })); shutdown(); void runQueue();
   };
@@ -157,113 +186,133 @@ export function BgEditor({ heading, blurb }: { heading?: string; blurb?: string 
       if (!out.length) { toast("Nothing is ready yet"); return; } await platform.saveFile("flick-no-background.zip", "application/zip", zipOutputs(out));
     } catch { toast("Could not build the ZIP"); } finally { setBusy(null); }
   };
-  const pickPhoto = async (f?: File) => { if (!f) return; try { setPhoto(await createImageBitmap(f)); setKind("image"); } catch { toast("That picture could not be opened"); } };
+  const pickPhoto = async (f?: File) => { if (!f) return; try { setPhoto(await createImageBitmap(f)); setKind("image"); setSplit(0); } catch { toast("That picture could not be opened"); } };
 
-  const ready = it?.state === "done";
+  const ready = it?.state === "done", fixing = tool !== null, doneCount = items.filter((i) => i.state === "done").length, opened = items.some((i) => i.used);   // the choices stay put while a picture is redone
+  const pick = (k: Kind) => { if (k === "image" && !photo) { document.getElementById("bgr-photo")?.click(); return; } setKind(k); setSplit(0); };
+  const startOver = () => { queue.current = []; shutdown(); setAsk(null); setDl(null); for (const i of items) URL.revokeObjectURL(i.thumb); heavy.current.clear(); itemsRef.current = []; setItems([]); setCur(0); setTool(null); setError(null); setSplit(45); };
+  const problem = error && <div className="tk-warn" role="alert"><span style={{ whiteSpace: "pre-wrap" }}>{error}</span><button className="btn btn-secondary btn-sm" onClick={() => setError(null)}>OK</button></div>;
   if (!items.length) return (
     <div className="st st-empty">
-      <div className="st-hero">
-        <h1 className="page-title">{heading ?? "Background Remover"}</h1>
-        <p className="muted">{blurb ?? "Cut the background out of a photo in one click. It runs on your device, so your pictures are never uploaded."}</p>
-        <DropZone accept="image/*" title="Drop pictures to remove the background" hint="JPG · PNG · WebP" onFiles={(f) => void add(f)} />
-        <ModePick mode={mode} setMode={setMode} phone={phone} />
-        <p className="ocr-tip"><kbd className="kbd">{/Mac/.test(navigator.platform) ? "⌘" : "Ctrl"}</kbd> <kbd className="kbd">V</kbd> pastes a picture from your clipboard.</p>
-        {error && <div className="notice err" role="alert"><div><div style={{ fontWeight: 500 }}>That didn’t work</div><pre>{error}</pre></div></div>}
+      <div className="st-hero bgr-start tk">
+        <h1 className="page-title">{heading ?? "Remove the background from a picture"}</h1>
+        <p className="muted">Add a photo and get it back without its background. It never leaves your device.</p>
+        {problem}
+        <DropZone accept="image/*" title="Drop a photo here" hint="JPG, PNG or WebP" onFiles={(f) => void add(f)} />
+        <button type="button" className="bgr-try" onClick={() => void examplePicture().then((f) => add([f]))}><ExampleThumb /><span><b>No photo at hand?</b>Try it with this one</span></button>
       </div>
     </div>
   );
 
-  const many = items.filter((i) => i.state === "done").length > 1;
   const s0 = hv && ready ? scene(hv, null) : null, shown = s0 ? { w: s0.outW, h: s0.outH } : { w: hv?.w ?? 1, h: hv?.h ?? 1 };
+  const smaller: BgMode | null = !ask && !dl ? null : (ask ?? dl!.choice.model).id === "full" ? "lite" : (ask ?? dl!.choice.model).id === "lite" ? "small" : null, smallerSize = smaller === "lite" ? "94 MB" : "42 MB";
+  const cursorSize = canvas.current && cursor ? (brush * canvas.current.getBoundingClientRect().width) / shown.w : 0;
   return (
-    <div className="st bgr">
-      <div className="st-bar ocr-bar">
-        <ModePick mode={mode} setMode={setMode} phone={phone} compact />
-        {ready && it?.used && <span className="bgr-used" title={it.used.provider === "webgpu" ? "Made on your graphics card" : "Made on your processor"}>{it.used.model.name} model</span>}
-        <span className="ocr-sp" />
-        <button className="icon-btn" aria-label="Undo" title="Undo (Ctrl Z)" disabled={!hv?.paint?.canUndo} onClick={() => undo()}><SIcon name="undo" /></button>
-        <button className="icon-btn" aria-label="Redo" title="Redo (Ctrl Shift Z)" disabled={!hv?.paint?.canRedo} onClick={() => undo(true)}><SIcon name="redo" /></button>
-        <button className="btn btn-secondary btn-sm" aria-pressed={compare} disabled={!ready} onPointerDown={() => setCompare(true)} onPointerUp={() => setCompare(false)} onPointerLeave={() => setCompare(false)} onKeyDown={(e) => e.key === " " && setCompare(true)} onKeyUp={() => setCompare(false)} title="Hold to see the original">Hold to compare</button>
-        <label className="ocr-field"><span>Zoom</span><select className="select" value={zoom} onChange={(e) => setZoom(+e.target.value)}>{[1, 1.5, 2, 3, 4].map((z) => <option key={z} value={z}>{z === 1 ? "Fit" : `${z * 100}%`}</option>)}</select></label>
-        <button className="btn btn-ghost btn-sm" onClick={() => { queue.current = []; shutdown(); for (const i of items) URL.revokeObjectURL(i.thumb); heavy.current.clear(); itemsRef.current = []; setItems([]); setCur(0); setTool(null); }}>Start over</button>
-      </div>
-      {dl && <div className="ocr-note" role="status"><span>{dl.status ?? `Downloading the ${dl.choice.model.name} model once, ${Math.round(dl.choice.model.bytes / 1048576)} MB. Your pictures stay here.`}</span><div className="progress" aria-hidden="true"><i style={{ width: `${Math.round(dl.fraction * 100)}%` }} /></div><small>{Math.round(dl.fraction * 100)}%</small>{dl.choice.model.id === "full" && !dl.status && <button className="btn btn-ghost btn-sm" onClick={() => setMode("lite")}>Use Lite instead</button>}</div>}
-      {error && <div className="notice err st-err" role="alert"><div><pre>{error}</pre></div><button className="btn btn-ghost btn-sm" onClick={() => setError(null)}>Dismiss</button></div>}
-      <div className="bgr-body">
-        <aside className="ocr-pages" aria-label="Pictures">
-          {items.map((i, n) => <button key={i.id} className="ocr-thumb" aria-current={n === cur} onClick={() => setCur(n)} title={i.name}><img src={i.thumb} alt="" draggable={false} /><span className="ocr-thumb-n"><b>{n + 1}</b><i data-state={i.state} aria-label={i.state} /></span></button>)}
-          <label className="ocr-add" title="Add more pictures">+<input type="file" hidden multiple accept="image/*" onChange={(e) => { void add([...(e.target.files ?? [])]); e.target.value = ""; }} /></label>
-        </aside>
+    <div className="st bgr tk">
+      <h1 className="sr-only">{heading ?? "Background Remover"}</h1>
+      <div className="bgr-body" data-alone={!opened}>
         <section className="bgr-view" aria-label="Picture">
-          <div className="bgr-vbar"><span className="mono-name" title={it?.name}>{it?.name}</span><span className="ocr-sp" />
-            <button className="icon-btn danger" aria-label="Remove this picture" title="Remove this picture" onClick={() => { if (!it) return; URL.revokeObjectURL(it.thumb); heavy.current.delete(it.id); const next = items.filter((x) => x.id !== it.id); setItems(next); setCur(Math.max(0, Math.min(cur, next.length - 1))); }}><SIcon name="trash" /></button></div>
+          {problem}
           <div className="bgr-stage">
             {ready ? (
-              <div className="bgr-canvaswrap" data-transparent={bg.kind === "transparent" || compare ? "" : undefined} style={{ aspectRatio: `${shown.w} / ${shown.h}`, width: `${zoom * 100}%`, maxHeight: zoom === 1 ? "100%" : undefined }}>
-                <canvas ref={canvas} className="bgr-canvas" aria-label="Result" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={() => { setCursor(null); up(); }} style={{ cursor: tool ? "none" : "default", touchAction: tool ? "none" : "auto" }} />
-                {tool && cursor && canvas.current && <span className="bgr-cursor" aria-hidden="true" style={{ left: cursor.x, top: cursor.y, width: (brush * canvas.current.getBoundingClientRect().width) / shown.w, height: (brush * canvas.current.getBoundingClientRect().width) / shown.w }} />}
+              <div className="bgr-canvaswrap" data-transparent={bg.kind === "transparent" ? "" : undefined} style={{ aspectRatio: `${shown.w} / ${shown.h}`, ["--r" as string]: shown.w / shown.h, ["--zoom" as string]: fixing ? zoom : 1, ["--x" as string]: `${split}%` }}>
+                <canvas ref={canvas} className="bgr-canvas" aria-label="Your picture without its background" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={() => { setCursor(null); up(); }} style={{ cursor: tool ? "none" : "default", touchAction: tool ? "none" : "auto" }} />
+                {!fixing && <><canvas ref={original} className="bgr-orig" aria-hidden="true" />{split > 12 && <span className="pv-tag l">Before</span>}{split < 88 && <span className="pv-tag r">After</span>}<span className="pv-handle" aria-hidden="true"><i /></span>
+                  <input className="bgr-split" type="range" min={0} max={100} value={split} aria-label="Compare before and after" onChange={(e) => setSplit(+e.target.value)} /></>}
+                {fixing && compare && <canvas ref={original} className="bgr-orig bgr-whole" aria-hidden="true" />}
+                {fixing && cursor && <span className="bgr-cursor" aria-hidden="true" style={{ left: cursor.x, top: cursor.y, width: cursorSize, height: cursorSize }} />}
               </div>
             ) : (
-              <div className="bgr-wait" role="status">
-                {it?.state === "error" ? <div className="notice err"><div><div style={{ fontWeight: 500 }}>This picture could not be processed</div><pre>{it.error}</pre></div></div>
-                  : <><img src={it?.thumb} alt={it?.name} className="bgr-preview" /><p className="muted">{it?.state === "running" ? "Finding the subject…" : dl ? "Getting the model ready…" : "Waiting…"}</p></>}
-                {it?.state === "error" && <button className="btn btn-secondary btn-sm" onClick={() => { queue.current.push(it.id); void runQueue(); }}>Try again</button>}
+              <div className="bgr-wait">
+                <img src={it?.thumb} alt={it?.name} className="bgr-preview" />
+                {it?.state === "error" ? (
+                  <div className="tk-error" role="alert"><div><strong>This picture didn’t work</strong><p>{it.error}</p><div className="row-flex gap-2 wrap"><button className="btn btn-primary" onClick={() => { queue.current.push(it.id); void runQueue(); }}>Try again</button><button className="btn btn-secondary" onClick={() => openFeedback({ tool: "Background Remover", error: scrubError(it.error ?? "", [], [it.name]) })}>Tell us what happened</button></div></div></div>
+                ) : ask ? (
+                  <DownloadChoice ask={ask} onPick={(m) => { if (m !== idMode(ask)) { setMode(m); return; } agreed.current = true; setAsk(null); setDl({ choice: { model: ask, provider: "wasm" }, fraction: 0 }); void runQueue(); }} />
+                ) : (
+                  <div className="bgr-busy" role="status"><strong>{it?.state === "running" ? "Removing the background" : dl && !dl.status ? "Getting ready, first time only" : dl ? "Almost ready" : "Waiting its turn"}</strong>
+                    <Progress value={dl && !dl.status ? dl.fraction : 0} />
+                    <p>{dl && !dl.status ? `${Math.round(dl.fraction * mb(dl.choice.model))} of ${mb(dl.choice.model)} MB. Your photo stays on this device.` : "This takes a few seconds, longer on older devices."}</p>
+                    {dl && !dl.status && smaller && <button className="btn btn-secondary" onClick={() => setMode(smaller)}>Use a smaller one instead ({smallerSize})</button>}</div>
+                )}
               </div>
             )}
           </div>
+          <div className="bgr-strip" aria-label="Pictures" role="group">
+            {items.map((i, n) => <button key={i.id} className="ocr-thumb" aria-current={n === cur} aria-label={`Picture ${n + 1}, ${i.name}, ${WORD[i.state]}`} onClick={() => setCur(n)} title={i.name}><img src={i.thumb} alt="" draggable={false} /><span className="ocr-thumb-n"><b>{n + 1}</b><i data-state={i.state} /></span></button>)}
+            <label className="bgr-add"><PixelIcon name="plus" size={16} />Add photos<input type="file" className="sr-only" multiple accept="image/*" onChange={(e) => { void add([...(e.target.files ?? [])]); e.target.value = ""; }} /></label>
+            {!opened && <button className="btn btn-ghost btn-sm" onClick={startOver}>Start over</button>}
+          </div>
         </section>
-        <aside className="bgr-side" aria-label="Options">
-          <Section title="Background">
-            <div className="seg" role="tablist" aria-label="Background type">{([["transparent", "None"], ["color", "Color"], ["gradient", "Gradient"], ["blur", "Blur"], ["image", "Photo"]] as [Kind, string][]).map(([k, n]) => <button key={k} role="tab" aria-selected={kind === k} onClick={() => k === "image" && !photo ? document.getElementById("bgr-photo")?.click() : setKind(k)}>{n}</button>)}</div>
-            <input id="bgr-photo" type="file" hidden accept="image/*" onChange={(e) => { void pickPhoto(e.target.files?.[0]); e.target.value = ""; }} />
-            {kind === "color" && <div className="bgr-sw">{SWATCHES.map((c) => <button key={c} className="pp-sw" aria-label={c} aria-pressed={color === c} style={{ background: c }} onClick={() => setColor(c)} />)}<label className="pp-sw custom" data-active={!SWATCHES.includes(color)} title="Any color"><input type="color" value={color} onChange={(e) => setColor(e.target.value)} aria-label="Custom color" /></label></div>}
-            {kind === "gradient" && <div className="bgr-sw">{GRADIENTS.map((g) => <button key={g.id} className="pp-sw" aria-label={g.name} title={g.name} aria-pressed={grad === g.id} style={{ background: `linear-gradient(${g.angle}deg, ${g.stops[0]}, ${g.stops[1]})` }} onClick={() => setGrad(g.id)} />)}</div>}
-            {kind === "blur" && <Range label="Blur" value={blur} min={5} max={100} step={1} onChange={setBlur} />}
-            {kind === "image" && <button className="btn btn-secondary btn-sm" onClick={() => document.getElementById("bgr-photo")?.click()}>Choose another photo</button>}
-            <label className="checkrow"><input type="checkbox" checked={shadow} onChange={(e) => setShadow(e.target.checked)} />Soft shadow</label>
-          </Section>
-          <Section title="Touch up" hint="Erase leftovers or bring back parts that were cut by mistake.">
-            <div className="seg" role="group" aria-label="Brush"><button aria-pressed={tool === "erase"} onClick={() => setTool(tool === "erase" ? null : "erase")} disabled={!ready}>Erase (E)</button><button aria-pressed={tool === "restore"} onClick={() => setTool(tool === "restore" ? null : "restore")} disabled={!ready}>Restore (R)</button></div>
-            <Range label="Brush size" value={brush} min={4} max={200} step={2} onChange={setBrush} suffix=" px" />
-            <Range label="Edge softness" value={Math.round((1 - hard) * 100)} min={0} max={100} step={5} onChange={(v) => setHard(1 - v / 100)} suffix="%" />
-          </Section>
-          <Section title="Edges">
-            <Range label="Cutoff" value={Math.round(refine.cutoff * 100)} min={10} max={90} step={1} onChange={(v) => setRefine({ ...refine, cutoff: v / 100 })} suffix="%" />
-            <Range label="Softness" value={Math.round(refine.softness * 100)} min={0} max={100} step={1} onChange={(v) => setRefine({ ...refine, softness: v / 100 })} suffix="%" />
-            <Range label="Grow or shrink" value={refine.shift} min={-6} max={6} step={1} onChange={(v) => setRefine({ ...refine, shift: v })} suffix=" px" />
-            <label className="checkrow" title="Takes the old background’s tint out of hair and soft edges"><input type="checkbox" checked={tidy} onChange={(e) => setTidy(e.target.checked)} />Clean edge colour</label>
-            <button className="btn btn-ghost btn-sm" onClick={() => { setRefine(DEFAULT_REFINE); setTidy(true); }}>Reset edges</button>
-          </Section>
-          <Section title="Save">
-            <label className="checkrow"><input type="checkbox" checked={crop} onChange={(e) => setCrop(e.target.checked)} />Crop to the subject</label>
-            {crop && <Range label="Space around" value={pad} min={0} max={40} step={1} onChange={setPad} suffix="%" />}
-            <label className="ocr-field"><span>Format</span><select className="select" value={fmt} onChange={(e) => setFmt(e.target.value as Fmt)}><option value="png">PNG (keeps transparency)</option><option value="webp">WebP</option><option value="jpeg">JPG (no transparency)</option></select></label>
-            {fmt !== "png" && <Range label="Quality" value={quality} min={40} max={100} step={1} onChange={setQuality} suffix="%" />}
-            <label className="ocr-field"><span>Size</span><select className="select" value={maxSide} onChange={(e) => setMaxSide(+e.target.value)}><option value={0}>Original</option><option value={4096}>Up to 4096 px</option><option value={2048}>Up to 2048 px</option><option value={1024}>Up to 1024 px</option><option value={512}>Up to 512 px</option></select></label>
-            {fmt === "jpeg" && bg.kind === "transparent" && <p className="muted bgr-note">JPG cannot be transparent, so the background will be white.</p>}
-            <button className="btn btn-primary" disabled={!ready || busy !== null} onClick={() => void download()}>{busy === "Saving" ? "Saving…" : "Download"}</button>
-            <div className="row-flex"><button className="btn btn-secondary btn-sm" disabled={!ready || busy !== null} onClick={() => void copy()}>Copy image</button>{many && <button className="btn btn-secondary btn-sm" disabled={busy !== null} onClick={() => void downloadAll()}>Download all (ZIP)</button>}</div>
-          </Section>
-        </aside>
+        {opened && <aside className="bgr-side" aria-label={fixing ? "Fix the edges" : "Your result"}>
+          {fixing ? <>
+            <div className="bgr-sec"><h2>Fix the edges</h2><p className="tk-help">Paint over the picture. Erase what should go, or bring back what is missing.</p>
+              <div className="tk-seg" role="group" aria-label="Brush"><button aria-pressed={tool === "erase"} onClick={() => setTool("erase")}>Erase</button><button aria-pressed={tool === "restore"} onClick={() => setTool("restore")}>Bring back</button></div>
+              <Range label="Brush size" value={brush} min={4} max={200} step={2} onChange={setBrush} suffix=" px" />
+              <Range label="Soft brush" value={Math.round((1 - hard) * 100)} min={0} max={100} step={5} onChange={(v) => setHard(1 - v / 100)} suffix="%" />
+              <div className="row-flex gap-2 wrap"><button className="btn btn-secondary" title="Undo (Ctrl Z)" disabled={!hv?.paint?.canUndo} onClick={() => undo()}><SIcon name="undo" />Undo</button><button className="btn btn-secondary" title="Redo (Ctrl Shift Z)" disabled={!hv?.paint?.canRedo} onClick={() => undo(true)}><SIcon name="redo" />Redo</button>
+                <button className="btn btn-secondary" aria-pressed={compare} onPointerDown={() => setCompare(true)} onPointerUp={() => setCompare(false)} onPointerLeave={() => setCompare(false)} onKeyDown={(e) => e.key === " " && setCompare(true)} onKeyUp={() => setCompare(false)}>Hold to see the original</button></div>
+              <label className="ocr-field"><span>Zoom</span><select className="select" value={zoom} onChange={(e) => setZoom(+e.target.value)}>{[1, 1.5, 2, 3, 4].map((z) => <option key={z} value={z}>{z === 1 ? "Fit" : `${z * 100}%`}</option>)}</select></label></div>
+            <button className="btn btn-primary tk-main" data-main-action onClick={() => setTool(null)}>Done fixing</button>
+          </> : <>
+            <div className="bgr-sec"><button className="btn btn-primary tk-main" data-main-action disabled={!ready || busy !== null} onClick={() => void download()}><PixelIcon name="download" size={18} />{busy === "Saving" ? "Saving…" : "Download"}</button>
+              {doneCount > 1 && <button className="btn btn-secondary tk-main" disabled={busy !== null} onClick={() => void downloadAll()}>Download all {doneCount} as a ZIP</button>}
+              {fmt === "jpeg" && bg.kind === "transparent" && <p className="tk-help">JPG can’t be see-through, so the background will be white.</p>}</div>
+            <fieldset className="bgr-sec" disabled={!ready}><legend>New background</legend>
+              <div className="bgr-bgs" role="group" aria-label="New background">{([["transparent", "None"], ["color", "Colour"], ["image", "Photo"]] as [Kind, string][]).map(([k, n]) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => pick(k)}><i data-k={k} style={k === "color" ? { background: color } : undefined}>{k === "image" && <PixelIcon name="images" size={20} />}</i>{n}</button>)}</div>
+              <input id="bgr-photo" type="file" hidden accept="image/*" onChange={(e) => { void pickPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+              {kind === "color" && <div className="bgr-sw">{SWATCHES.map((c) => <button key={c} type="button" className="pp-sw" aria-label={`Colour ${c}`} aria-pressed={color === c} style={{ background: c }} onClick={() => setColor(c)} />)}<label className="pp-sw custom" data-active={!SWATCHES.includes(color)} title="Any colour"><input type="color" value={color} onChange={(e) => setColor(e.target.value)} aria-label="Any colour" /></label></div>}
+              {kind === "image" && <button type="button" className="btn btn-secondary btn-sm" onClick={() => document.getElementById("bgr-photo")?.click()}>Choose another photo</button>}</fieldset>
+            <button className="btn btn-secondary bgr-fix" disabled={!ready} onClick={() => { setTool("erase"); setCompare(false); }}><PixelIcon name="pencil" size={18} /><span>Fix the edges<small>Something missing or left over?</small></span></button>
+            {ready && mode === "small" && !phone && it?.used?.model.id === "compact" && <button className="btn btn-secondary bgr-fix" onClick={() => setMode("lite")}><PixelIcon name="download" size={18} /><span>Get better edges<small>{VERSIONS.lite.mb} MB, once. Best for hair and fur.</small></span></button>}
+            <details className="tk-more bgr-more"><summary><PixelIcon name="chevron" size={16} /><span>More settings<small>File type, size, edges, quality</small></span></summary>
+              <Section title="File">
+                <label className="ocr-field"><span>Type</span><select className="select" value={fmt} onChange={(e) => setFmt(e.target.value as Fmt)}><option value="png">PNG, see-through</option><option value="webp">WebP, smaller</option><option value="jpeg">JPG, filled in</option></select></label>
+                {fmt !== "png" && <Range label="Picture quality" value={quality} min={40} max={100} step={1} onChange={setQuality} suffix="%" />}
+                <label className="ocr-field"><span>Size</span><select className="select" value={maxSide} onChange={(e) => setMaxSide(+e.target.value)}><option value={0}>Same as the photo</option><option value={4096}>Up to 4096 px</option><option value={2048}>Up to 2048 px</option><option value={1024}>Up to 1024 px</option><option value={512}>Up to 512 px</option></select></label>
+                <label className="checkrow"><input type="checkbox" checked={crop} onChange={(e) => setCrop(e.target.checked)} />Trim empty space around it</label>
+                {crop && <Range label="Space to leave" value={pad} min={0} max={40} step={1} onChange={setPad} suffix="%" />}
+                <button className="btn btn-secondary btn-sm" disabled={!ready || busy !== null} onClick={() => void copy()}>Copy picture</button>
+              </Section>
+              <Section title="Other backgrounds">
+                <div className="tk-seg" role="group" aria-label="Other backgrounds"><button aria-pressed={kind === "gradient"} onClick={() => pick("gradient")}>Gradient</button><button aria-pressed={kind === "blur"} onClick={() => pick("blur")}>Blur the original</button></div>
+                {kind === "gradient" && <div className="bgr-sw">{GRADIENTS.map((g) => <button key={g.id} className="pp-sw" aria-label={g.name} title={g.name} aria-pressed={grad === g.id} style={{ background: `linear-gradient(${g.angle}deg, ${g.stops[0]}, ${g.stops[1]})` }} onClick={() => setGrad(g.id)} />)}</div>}
+                {kind === "blur" && <Range label="How blurry" value={blur} min={5} max={100} step={1} onChange={setBlur} />}
+                <label className="checkrow"><input type="checkbox" checked={shadow} onChange={(e) => setShadow(e.target.checked)} />Soft shadow</label>
+              </Section>
+              <Section title="Outline">
+                <Range label="Cut closer" value={Math.round(refine.cutoff * 100)} min={10} max={90} step={1} onChange={(v) => setRefine({ ...refine, cutoff: v / 100 })} suffix="%" />
+                <Range label="Softness" value={Math.round(refine.softness * 100)} min={0} max={100} step={1} onChange={(v) => setRefine({ ...refine, softness: v / 100 })} suffix="%" />
+                <Range label="Grow or shrink" value={refine.shift} min={-6} max={6} step={1} onChange={(v) => setRefine({ ...refine, shift: v })} suffix=" px" />
+                <label className="checkrow"><input type="checkbox" checked={tidy} onChange={(e) => setTidy(e.target.checked)} />Remove old background colour from the edge</label>
+                <button className="btn btn-ghost btn-sm" onClick={() => { setRefine(DEFAULT_REFINE); setTidy(true); }}>Reset the outline</button>
+              </Section>
+              <Section title="Cut-out quality"><ModePick mode={mode} setMode={setMode} phone={phone} />{ready && it?.used && <p className="tk-help bgr-used">This picture used the {it.used.model.name} version.</p>}</Section>
+            </details>
+            <div className="bgr-end">{ready && <DidItWork tool={getTool("background-remover")!} />}<div className="row-flex gap-2 wrap"><button className="btn btn-ghost btn-sm" onClick={startOver}>Start over</button>{items.length > 1 && <button className="btn btn-ghost btn-sm" onClick={() => { if (!it) return; URL.revokeObjectURL(it.thumb); heavy.current.delete(it.id); const next = items.filter((x) => x.id !== it.id); setItems(next); setCur(Math.max(0, Math.min(cur, next.length - 1))); }}>Remove this picture</button>}</div></div>
+          </>}
+        </aside>}
       </div>
     </div>
   );
 }
+/** Sizes as the rest of the site states them. */
+const mb = (m: BgModel) => ({ full: 451, lite: 94, compact: 42 })[m.id];
+const WORD: Record<State, string> = { idle: "waiting", loading: "getting ready", running: "working", done: "done", error: "did not work" };
 
 /** Applies the brush layer on top of the refined mask. */
 function mergeInto(h: Heavy) { if (!h.refined || !h.final || !h.paint) return; for (let i = 0; i < h.final.length; i++) h.final[i] = Math.max(0, Math.min(255, h.refined[i]! + h.paint.data[i]!)); }
 function friendly(e: unknown) { const m = (e as Error)?.message ?? ""; return /Cancelled/.test(m) ? "Cancelled." : m || "Something went wrong."; }
 
-function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) { return <section className="bgr-sec"><h2>{title}</h2>{hint && <p className="muted bgr-note">{hint}</p>}{children}</section>; }
+function Section({ title, children }: { title: string; children: React.ReactNode }) { return <section className="bgr-sec"><h3>{title}</h3>{children}</section>; }
 function Range({ label, value, min, max, step, onChange, suffix = "" }: { label: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void; suffix?: string }) {
-  return <label className="bgr-range"><span>{label}<b className="mono">{value}{suffix}</b></span><input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(+e.target.value)} /></label>;
+  return <label className="bgr-range"><span>{label}<b>{value}{suffix}</b></span><input type="range" className="tk-range" style={{ ["--fill" as string]: `${((value - min) / (max - min)) * 100}%` }} min={min} max={max} step={step} value={value} onChange={(e) => onChange(+e.target.value)} /></label>;
 }
-function ModePick({ mode, setMode, phone, compact }: { mode: BgMode; setMode: (m: BgMode) => void; phone: boolean; compact?: boolean }) {
-  if (phone) return compact ? null : <p className="muted bgr-note">Phones use a small 42 MB model. On a computer you get finer edges.</p>;
-  return (
-    <div className="bgr-model">
-      <div className="seg" role="group" aria-label="Quality">{BG_MODES.map((x) => <button key={x.id} title={x.blurb} aria-pressed={mode === x.id} onClick={() => setMode(x.id)}>{x.name}</button>)}</div>
-      {!compact && <p className="muted bgr-note">{BG_MODES.find((x) => x.id === mode)!.blurb}</p>}
-    </div>
-  );
+function ModePick({ mode, setMode, phone }: { mode: BgMode; setMode: (m: BgMode) => void; phone: boolean }) {
+  if (phone) return <p className="tk-help">Phones use the Quick version, 42 MB. On a computer you get finer edges.</p>;
+  return <><div className="tk-seg" role="group" aria-label="Quality">{BG_MODES.map((x) => <button key={x.id} aria-pressed={mode === x.id} onClick={() => setMode(x.id)}>{x.name}</button>)}</div><p className="tk-help bgr-note">{BG_MODES.find((x) => x.id === mode)!.blurb}</p></>;
+}
+function ExampleThumb() {
+  const [url, setUrl] = useState(""); useEffect(() => { let u = "", off = false; void examplePicture().then((f) => { if (!off) setUrl(u = URL.createObjectURL(f)); }); return () => { off = true; URL.revokeObjectURL(u); }; }, []);
+  return url ? <img src={url} alt="" /> : <i />;
 }

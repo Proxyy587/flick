@@ -3,12 +3,13 @@ import { writeFileSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { MODULES } from "./modules";
 import { withExamples } from "./examples-data";
+import { withUi } from "./ui";
 import type { ToolDefinition } from "@flick/core";
 
 const OUT = fileURLToPath(new URL("./manifest.generated.ts", import.meta.url));
 async function build() {
   const rows: Record<string, unknown>[] = [], seen = new Set<string>();
-  for (const [module, load] of Object.entries(MODULES)) for (const t of withExamples((await load()) as ToolDefinition[])) {
+  for (const [module, load] of Object.entries(MODULES)) for (const t of withUi(withExamples((await load()) as ToolDefinition[]))) {
     if (seen.has(t.id)) throw new Error(`duplicate id ${t.id}`); seen.add(t.id);
     const { run: _r, ...meta } = t; rows.push({ ...meta, module });
   }

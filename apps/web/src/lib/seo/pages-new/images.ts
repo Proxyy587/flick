@@ -1,0 +1,126 @@
+import type { PageCopy } from "../types";
+
+const PRIVATE: [string, string] = ["Are my pictures uploaded?", "No. The work is done on your own device, and your originals are not changed."];
+type Words = Partial<PageCopy>;
+
+/** Words around the tool pages in this category. Each entry replaces those parts of the older copy, so they always match what is really on the page. */
+export const images: Record<string, Words> = {
+  "image-resizer": { faq: [["Will it stretch my picture?", "Fit a size and By percent keep its shape. Exact size uses the width and height you type, so it can stretch."], ["Can it make a picture larger?", "Yes. Use By percent above 100, or turn off Never make it larger under More settings. Enlarging does not add detail."], ["Can I resize several at once?", "Yes, up to 50. You see one at a time, and the download holds them all."], PRIVATE] },
+  "image-cropper": {
+    intro: "Crop a picture to a set shape such as square or 16:9, or draw the part you want to keep. You can add several pictures and get them all back. It runs on your device.",
+    faq: [["Can I draw the part I want to keep?", "Yes. Choose Draw it, then drag on the picture. Drag the corners to adjust the box."], ["Which set shapes are there?", "1:1, 4:3, 3:2, 16:9, 9:16, 4:5 and 2:1, cut from the middle of the picture."], ["What if I add several pictures?", "They all get the same crop. A box you draw uses the same position in pixels on each one, so it suits pictures of the same size."], PRIVATE],
+  },
+  "image-metadata": { faq: [["Why remove hidden details?", "Photos can carry camera details and a GPS location. Removing them avoids sharing those by accident."], ["Can I check several photos at once?", "No, one photo at a time. To clean many, use Remove Metadata."], ["Does the clean copy look different?", "It looks the same, but it is saved again as a JPG or PNG. Remove Metadata cleans a photo without saving the picture again."], ["Is my photo uploaded?", "No. It is read on your device."]] },
+  "image-optimizer": { faq: [["What file type do I get back?", "Usually WebP. If your browser cannot save WebP you get JPG. A picture that would only get bigger is given back as it was."], ["Will it make small pictures bigger?", "No. It only shrinks pictures wider than your limit."], ["How is this different from the Image Compressor?", "This one is a quick choice for web pages: WebP and a width limit. The Image Compressor keeps your file type and lets you choose another."], PRIVATE] },
+  "batch-image-resize": { faq: [["Will my pictures be stretched?", "Only with Exact size. Fit a size keeps the shape, and a side you leave empty is worked out for you."], ["What do I get back?", "One ZIP with all the resized pictures. Each file name ends with its new size."], ["Can it make pictures larger?", "Yes. Turn off Never make them larger under More settings, or use By percent above 100."], ["How many can I add?", "Up to 100 at once."], PRIVATE] },
+  "blur-redact-image": {
+    intro: "Cover names, numbers, faces or anything else you would rather not share. Draw a box over each area and choose a solid box or a blur. A solid box cannot be undone, while a blur can sometimes be partly reversed, so use the box for anything truly secret. It all runs on your device.",
+    faq: [["How do I choose what to hide?", "Drag on the picture to draw a box. You can move it, change its size, or remove it with its cross."], ["Is blur safe for passwords or card numbers?", "Use the solid box. A blur can sometimes be partly undone."], ["Can I hide several areas?", "Yes. Draw as many boxes as you need."], ["Is the original changed or uploaded?", "No. You get a new file, made on your device."]],
+  },
+  "pixelate-region": {
+    intro: "Draw a box over a face, a name or a number plate and that area turns into chunky blocks. Remove every box and the whole picture is pixelated instead. You choose the block size, and the picture never leaves your device.",
+    faq: [["Is this safe for hiding text?", "Small blocks on large text can sometimes be guessed. For passwords or card numbers, use a solid box in Blur & Redact instead."], ["How do I pixelate the whole picture?", "Remove all the boxes, or use Pixelate Image."], ["How large should the blocks be?", "Large enough that you can no longer read or recognise what is under them."], PRIVATE],
+  },
+  "image-compare": { faq: [["What if the pictures have different sizes?", "The second is stretched to match the first, and you are told so. Pictures of the same size give exact results."], ["Why are parts marked that look the same?", "Saving a JPG again changes pixels slightly. Raise Ignore small differences and they are left out."], ["What do I get?", "A PNG with the differences in red, and the percent of pixels that changed."], PRIVATE] },
+  "image-watermark": { faq: [["Can I use a logo instead of text?", "No. This tool adds text only."], ["Can I mark many photos at once?", "Yes. Add several pictures and each gets the same watermark."], ["Will a watermark stop someone copying my picture?", "It discourages it, but a mark in the corner can be cropped off. All over is harder to remove."], PRIVATE] },
+  "image-effects": {
+    intro: "Pick an effect from one list, such as two colours, comic dots, pencil sketch, outlines or blur, and see it on your picture at once. Most effects have a Strength slider, and two of them let you choose the colours. Everything runs on your device.",
+    faq: [["Which effects are there?", "Two colours, comic dots, pencil sketch, raised relief, outlines, poster, blocks, pure black and white, partly negative, greyscale, old photo, negative, dark edges, film grain, blur, sharpen, tint and shifted colours."], ["Why does the Strength slider disappear?", "Some effects, such as greyscale or negative, are either on or off."], ["Are there tools with more control?", "Yes. Several effects also have a page of their own with finer settings."], PRIVATE],
+  },
+  "duotone-effect": { intro: "A duotone paints the dark parts of a picture in one colour and the light parts in another, with smooth blends between. Pick the two colours and see that poster-like style at once. It runs on your device." },
+  "image-threshold-bw": { faq: [["How is this different from grayscale?", "Grayscale keeps shades of grey. This leaves only black and white."], ["Where should I put the Balance slider?", "Start in the middle. Move it left if too much is black, and right if too much is white."], ["Why save as PNG?", "JPG adds grey fuzz around sharp edges, so PNG keeps the result clean."], PRIVATE] },
+  "edge-detection": { intro: "This finds where a picture changes sharply from light to dark and shows those outlines as bright lines on black. One slider decides how much detail appears. It runs on your device, so nothing is uploaded.", faq: [["How does it find the outlines?", "It uses a Sobel filter, which measures how fast the brightness changes across the picture."], ["Is this good for tracing?", "It makes a useful base, but the result is a picture made of pixels, not a vector drawing."], ["Why do I see too little or too much?", "Move How many lines to the right for faint outlines, or to the left if noise fills the picture."], PRIVATE] },
+  "sharpen-image": { faq: [["Can it fix a very blurry photo?", "No. It brings out detail that is already there. It cannot invent what is missing."], ["Why does my picture look noisy or have bright edges?", "Sharpness is too high. Move the slider to the left."], ["Does it change the size?", "No. The width and height stay the same."], PRIVATE] },
+  "blur-image": { faq: [["Can I blur just one area?", "Not here. This blurs everything. Use Blur & Redact to draw boxes over chosen areas."], ["How much blur should I use?", "Around 4 to 8 px softens gently. Large photos need more for the same look."], ["Is it a true Gaussian blur?", "It is a smooth box-style blur, which looks similar on most pictures."], PRIVATE] },
+  "solarize-image": { intro: "Solarizing flips only the brighter tones of a picture and leaves the darker ones alone, a look that began as an accident in film darkrooms. One slider decides how much is flipped, and the work is done on your device.", faq: [["What does the slider change?", "To the left most of the picture is flipped. To the right only the brightest parts are."], ["How is this different from a negative?", "A negative flips every tone. Solarizing flips only the light ones, which gives the partly negative look."], ["Does it work on black and white photos?", "Yes. It works on any picture."], PRIVATE] },
+  "color-blindness-simulator": { faq: [["Can I test colours without a picture?", "Yes. Paste HEX codes and each one is listed with the colour it turns into."], ["Can I test a picture and colours together?", "Do them one after the other. When a picture is added, the page shows the picture."], ["Does it show all types at once?", "No, one at a time. Color Blindness Check (Image) shows four types beside the original."], ["How exact is it?", "It is a good guide for spotting colours that look alike, but not an exact copy of any one person's sight."], PRIVATE] },
+  "circle-crop": { faq: [["Which part of the picture is kept?", "The circle is taken from the middle, so keep your subject there or crop the picture first."], ["Why is the file a PNG?", "A PNG can have see-through corners, so the circle sits cleanly on any background. A JPG cannot."], ["How large can the circle be?", "Up to 4000 px. Leave Width empty for the largest circle that fits your picture."], PRIVATE] },
+  "stitch-screenshots-vertical": { faq: [["Does it find overlapping parts by itself?", "No. It places the pictures under each other as they are. Crop off any overlap first."], ["What if my screenshots have different widths?", "They are made the same width. Turn off Make them all the same width to keep their sizes, then choose how to line them up."], ["What order are they joined in?", "The order you add them, top one first."], ["What do I get?", "One PNG picture."], PRIVATE] },
+  "favicon-generator": {
+    intro: "Drop your logo or type a letter and get a ZIP with favicon.ico, PNG icons, an Apple icon, a web app manifest and the HTML tags to add. Everything is made on your device, so your logo is not uploaded.",
+    faq: [["What is in the ZIP?", "A favicon.ico, PNG icons, an Apple icon, web app icons and a site.webmanifest, plus a note with the HTML to paste."], ["How large should my logo be?", "A square picture of 512 × 512 pixels or more works best. Other shapes are fitted inside a square."], ["Where do the files go?", "In the main folder of your website. Then paste the HTML tags into the head of your pages."], ["Can I make one from just a letter?", "Yes. Open Use a letter instead of a logo, type a letter or initials, then choose the colours."], ["Is my logo uploaded?", "No."]],
+  },
+  "remove-solid-background": { faq: [["Does it work on busy photos?", "No. It is made for one flat colour. For photos, use Background Remover."], ["Why use this instead of Remove White Background?", "This one starts at the edges, so white inside your subject, such as in letters, is kept."], ["What if some background is left?", "Move How much to remove to the right, or pick the background colour yourself."], ["What file do I get?", "A PNG with a see-through background."], PRIVATE] },
+  "remove-white-background": { faq: [["Will it remove white inside my design too?", "Yes. All nearly white parts go, wherever they are. To remove only the white around the outside, use Remove Solid Background."], ["How do I get rid of a white edge?", "Move How much to remove and Soft edges a little to the right."], ["What file do I get?", "A PNG, because it can be see-through."], PRIVATE] },
+  "green-screen-remover": {
+    intro: "Take a photo in front of a green or blue screen and this tool makes the screen see-through. You choose how much to remove, and can clean up the edges under More settings. It works on photos and runs on your device.",
+    faq: [["Does it work on video?", "No, only on photos and other still pictures."], ["Why is there a green glow on the edges?", "Light bounces from the screen onto your subject. Raise Take the screen's glow off the edges under More settings."], ["How do I get a cleaner result?", "Light the screen evenly. Lower How much to remove if parts of your subject vanish, or raise it if some of the screen is left."], PRIVATE],
+  },
+  "image-to-ascii-art": { faq: [["Which style should I pick?", "Letters and signs work almost anywhere. Shaded blocks look smoother but need a font that has them. Coloured (HTML) keeps the colours for web pages."], ["Why do light and dark look swapped?", "Light text on a dark page reads the other way round. Turn on For a dark background when you will paste it somewhere dark."], ["How wide can it be?", "Between 10 and 300 characters per line. Around 80 to 120 suits most windows."], ["Can I do several pictures at once?", "No, one at a time."], PRIVATE] },
+  "sprite-sheet-generator": { faq: [["What files do I get?", "Three: sprites.png (the sheet), sprites.css (one class for each icon) and sprites.json (the name, place and size of each icon)."], ["Where do the class names come from?", "From your file names, with the start you choose in front."], ["Are my pictures resized?", "PNG, JPG and other pictures keep their size. SVG files are drawn with their longest side at 256 pixels."], ["Which arrangement makes the smaller sheet?", "As small as fits usually does. Even grid is easier for animation frames of the same size."], PRIVATE] },
+  "batch-image-processor": { faq: [["Will it enlarge small pictures?", "No. Pictures are only made smaller to fit your limits."], ["What does Same type do?", "A JPG stays JPG and everything else becomes PNG. Choose WebP or JPG for smaller files."], ["Does Quality change a PNG?", "No. It is for JPG and WebP only."], ["What if one file is damaged?", "It is left out and named in a note. The rest are still done."], PRIVATE] },
+  "svg-to-png": { faq: [["Will the PNG be see-through?", "Yes, unless you choose a Background colour."], ["Can I make a larger, sharper PNG?", "Yes. Type a Width, or raise Times larger. An SVG stays sharp at any size."], ["What is the largest size?", "100 megapixels. Beyond that you are asked for a smaller size."], ["Do linked pictures or web fonts show up?", "Not always. Put pictures inside the SVG and turn text into outlines for the best result."], ["Is my drawing uploaded?", "No."]] },
+
+  "compress-image-to-kb": {
+    keyword: "compress photo to a set size", more: ["photo size limit for forms", "reduce photo to 50kb", "make photo under 100kb", "photo too large to upload"],
+    title: "Fit a Photo Under a KB Limit for Any Form", desc: "Type the size limit of your form, drop your photo and get a copy that fits under it. Up to 20 photos at once, on your own device.",
+    h1: "Make a photo fit a size limit",
+    intro: "Many forms refuse photos above a certain size. Type the limit and your photo is saved at the best quality that fits. If that is not enough, it is also made smaller in pixels.",
+    faq: [["Will the result always be under my limit?", "Almost always. If a photo cannot get that small, you are told and get the smallest one that could be made."], ["Will my photo lose quality?", "Some, but only as much as the limit needs. The quality is lowered first, then the width and height."], ["JPG or WebP?", "Choose JPG for forms. WebP can look better at the same size, but not every site accepts it."], ["Is my photo uploaded?", "No. It is made smaller on your own device."]],
+    related: ["image-compressor", "image-resizer", "passport-photo-maker", "images-to-pdf"],
+  },
+  "passport-photo-maker": {
+    keyword: "passport photo resizer", more: ["35x45 mm photo", "2x2 inch photo", "visa photo size", "id photo crop"],
+    title: "Passport Photo Resizer: 35 × 45 mm and 2 × 2 Inch", desc: "Crop a portrait to passport, visa or ID size in millimetres, ready to print or upload. You can set a size limit in KB too. Works on your device.",
+    h1: "Crop a photo to passport size",
+    intro: "Drop a portrait, choose a size and get a JPG with the right width and height for printing. The tool crops and resizes only. It does not change the background or check the official rules.",
+    faq: [["Which sizes are there?", "35 × 45 mm for India, the UK, Schengen and Australia, 2 × 2 inches for the US, small ID, stamp and square sizes, or any size you type."], ["Will my photo be accepted?", "The tool cannot tell. Check the background, pose and size with the office you apply to."], ["Can it make the background white?", "No. Use Background Remover first, or take the photo in front of a plain wall."], ["What if the form has a KB limit?", "Open More settings and type it under Largest size allowed. Then check the size shown under the photo, as a very low limit may not be reached."], ["Is my photo uploaded?", "No. It is cropped on your own device."]],
+    related: ["compress-image-to-kb", "background-remover", "image-cropper", "image-resizer"],
+  },
+  "find-duplicate-images": {
+    keyword: "find duplicate images", more: ["find duplicate photos", "same photo twice", "clean up photo folder", "similar pictures"],
+    title: "Find Duplicate Images and Keep the Best Copy", desc: "Drop up to 500 pictures and see which ones are the same, even if a copy was resized. The best copy is named, and nothing is deleted.",
+    h1: "Find pictures you have more than once",
+    intro: "Drop a set of pictures and see which are the same, also when a copy was made smaller or saved again. Each group names the best copy to keep. You can also get a ZIP with one of each.",
+    faq: [["Does it delete anything?", "No. It only tells you what it found. You decide which copies to remove."], ["Can it find copies that were resized?", "Yes. Same picture, also if resized is already chosen. Only identical files is stricter."], ["What does Pictures that look alike do?", "It also groups pictures with small edits. Check those groups yourself, because different shots of one scene can match."], ["Are my pictures uploaded?", "No. They are compared on your own device."]],
+    related: ["duplicate-file-finder", "image-compare", "contact-sheet", "batch-image-compressor"],
+  },
+  "crop-to-square": {
+    keyword: "crop image to square", more: ["square photo crop", "1:1 crop", "profile picture crop", "square picture maker"],
+    title: "Crop a Picture to a Square and Choose What Stays", desc: "Turn any picture into a square for a profile or a grid. Keep the middle, top, bottom or a side, and do up to 100 pictures at once on your device.",
+    h1: "Crop pictures to a square",
+    intro: "Drop a picture and see it as a square at once. Choose which part to keep, so a face at the top is not cut off. Several pictures get the same crop and download together.",
+    faq: [["Will my picture be stretched?", "No. The edges that do not fit are cut off."], ["What if I do not want to lose anything?", "Use Pad Image to Square. It adds bars instead of cutting."], ["Which width should I choose?", "1080 px suits most profiles and posts. Keep every pixel leaves the crop at its full size."], ["Are my pictures uploaded?", "No. They are cropped on your own device."]],
+    related: ["pad-to-square", "circle-crop", "crop-to-portrait", "image-cropper"],
+  },
+  "crop-to-story": {
+    keyword: "crop photo to story size", more: ["9:16 crop", "crop for reels", "vertical photo crop", "story size 1080x1920"],
+    title: "Crop a Photo to Story Size, 1080 × 1920", desc: "Crop photos to the tall 9:16 shape of Stories, Reels and Shorts. Choose which part to keep and download up to 1080 × 1920 pixels.",
+    h1: "Crop a photo for a story or reel",
+    intro: "Stories, Reels and Shorts fill the whole phone screen, which is a tall 9:16 shape. Drop a photo to see that crop at once, and choose which part of it to keep.",
+    faq: [["What size do I get?", "1080 × 1920 pixels unless you choose another width. A smaller photo is not made larger, so it keeps its own size."], ["Can I use a wide photo?", "Yes, but much of its width is cut off. Choose Left or Right if your subject is not in the middle."], ["Can I add text?", "Not here. Download the picture, then use Add Text to Image."], ["Are my photos uploaded?", "No. They are cropped on your own device."]],
+    related: ["crop-to-portrait", "crop-to-square", "instagram-story-maker", "add-text-to-image"],
+  },
+  "crop-to-portrait": {
+    keyword: "crop photo to 4:5", more: ["4:5 crop", "portrait crop for feed", "1080x1350 photo", "upright post size"],
+    title: "Crop a Photo to 4:5 Portrait, 1080 × 1350", desc: "Crop photos to the upright 4:5 shape of a feed post. Choose which part to keep and download them at up to 1080 × 1350 pixels, 100 at once.",
+    h1: "Crop a photo to 4:5 portrait",
+    intro: "An upright 4:5 picture takes up more of the screen in a feed than a square does. Drop a photo to see the crop at once, and choose which part to keep.",
+    faq: [["What size do I get?", "1080 × 1350 pixels unless you choose another width or your photo is smaller."], ["Will a small photo be made larger?", "No. If the crop is narrower than the width you choose, it keeps its own size."], ["Can I crop several photos?", "Yes, up to 100. They all keep the same part."], ["Are my photos uploaded?", "No. They are cropped on your own device."]],
+    related: ["crop-to-square", "crop-to-story", "carousel-splitter", "image-cropper"],
+  },
+  "crop-to-widescreen": {
+    keyword: "crop image to 16:9", more: ["16:9 crop", "widescreen crop", "video thumbnail size", "crop picture for slides"],
+    title: "Crop a Picture to 16:9 Widescreen", desc: "Crop pictures to the wide 16:9 shape of video covers, slides and screens. Choose which part to keep and pick 1920, 1280 or 854 pixels wide.",
+    h1: "Crop a picture to 16:9 widescreen",
+    intro: "Video covers, slides and most screens use a wide 16:9 shape. Drop a picture to see that crop at once, and choose which part of it to keep.",
+    faq: [["Which width should I choose?", "1280 × 720 suits a video thumbnail. 1920 × 1080 fills a full HD screen or slide."], ["Can I use an upright photo?", "Yes, but much of its height is cut off. Choose Top if there is a face in it."], ["Will my picture be stretched?", "No. The edges that do not fit are cut off."], ["Are my pictures uploaded?", "No. They are cropped on your own device."]],
+    related: ["youtube-thumbnail-maker", "crop-to-square", "crop-to-story", "image-cropper"],
+  },
+  "photo-collage-maker": {
+    keyword: "photo collage maker", more: ["photo grid", "combine photos into one", "picture collage", "collage from photos"],
+    title: "Photo Collage Maker: 2 to 25 Photos in a Grid", desc: "Put 2 to 25 photos in a neat grid with gaps and round corners, and save it as one PNG or JPG. Made on your device, with no watermark.",
+    h1: "Make a photo collage",
+    intro: "Drop your photos and they are laid out in a neat grid straight away. Choose how many go in a row, their shape, the gap and the background, then download one picture.",
+    faq: [["In what order do the photos appear?", "In the order you add them, from left to right and then down."], ["Are my photos cut off?", "Each photo fills its place in the grid, so its edges may be trimmed. Nothing is stretched."], ["Can I make one photo larger than the others?", "No. All photos in the grid have the same size."], ["Is there a watermark?", "No. The collage holds only your photos."], ["Are my photos uploaded?", "No. The collage is made on your own device."]],
+    related: ["contact-sheet", "image-combiner", "stitch-images-side-by-side", "crop-to-square"],
+  },
+  "pad-to-square": {
+    keyword: "make image square without cropping", more: ["add bars to photo", "square photo no crop", "fit photo in square", "square canvas"],
+    title: "Make a Picture Square Without Cropping It", desc: "Fit a whole picture in a square by adding white, black, see-through or matching bars. Nothing is cut off, and it is done on your device.",
+    h1: "Make a picture square without cropping",
+    intro: "Some places only take square pictures. This tool adds bars at the sides, so your whole picture still shows. The bars can be white, black, see-through or a colour that matches the picture.",
+    faq: [["Is anything cut off?", "No. The whole picture stays, with bars where it does not fill the square."], ["Where does the matching colour come from?", "It is the average colour of your picture."], ["What file type do I get?", "The same type for JPG, PNG and WebP. With See-through bars you always get a PNG."], ["Are my pictures uploaded?", "No. The bars are added on your own device."]],
+    related: ["crop-to-square", "image-background", "add-border-frame", "circle-crop"],
+  },
+};

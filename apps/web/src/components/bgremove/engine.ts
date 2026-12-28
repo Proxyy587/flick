@@ -1,5 +1,5 @@
 "use client";
-import { COMPACT_REFINE, chooseModels, focusCrop, hasSubject, pasteAlpha, refineAlpha, resizeAlpha, scoresToAlpha, toAlpha, toTensor, type BgMode, type Choice, type Device } from "@flick/tools/src/bgremove/bg-lib";
+import { COMPACT_REFINE, chooseModels, focusCrop, hasSubject, pasteAlpha, refineAlpha, resizeAlpha, scoresToAlpha, toAlpha, toTensor, type BgMode, type BgModel, type Choice, type Device } from "@flick/tools/src/bgremove/bg-lib";
 
 /** Client for the background-removal worker: one model loaded at a time, one picture at a time. When a model will not download, start or give a sane answer, the next one on the list takes over. */
 export interface Loading { choice: Choice; fraction: number; status?: string }
@@ -66,6 +66,16 @@ export async function cutOut(src: CanvasImageSource, w: number, h: number, mode:
     }
   }
   broken = new Set(); throw last;   // "Try again" starts from the top
+}
+
+/** The big model this device would have to download before it can start, or null when nothing big is missing. */
+export async function bigDownload(mode: BgMode): Promise<BgModel | null> {
+  const model = chooseModels(mode, await readDevice()).find((c) => !broken.has(key(c)))?.model; if (!model || model.id === "compact") return null;
+  const have = await new Promise<boolean>((ok) => {
+    try { const r = indexedDB.open("flick-models", 1); r.onupgradeneeded = () => r.result.createObjectStore("files"); r.onerror = r.onblocked = () => ok(false);
+      r.onsuccess = () => { const d = r.result; try { const q = d.transaction("files").objectStore("files").count(model.sha256); q.onsuccess = () => { d.close(); ok(q.result > 0); }; q.onerror = () => { d.close(); ok(false); }; } catch { d.close(); ok(false); } }; } catch { ok(false); }
+  });
+  return have ? null : model;
 }
 
 /** Gives models that failed before another chance. */

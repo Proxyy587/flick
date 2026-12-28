@@ -1,6 +1,6 @@
 "use client";
 /** Parts shared by the small editors (annotate, share safely, scan, subtitles, read aloud, voice recorder). */
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { FileInput } from "@flick/core";
 import { takePending } from "@/lib/files";
 import { platform } from "@/lib/platform";
@@ -14,6 +14,11 @@ export function Hero({ title, blurb, error, children }: { title: string; blurb: 
 }
 export function Oops({ error, onClose }: { error?: string | null; onClose?: () => void }) {
   return error ? <div className={`notice err${onClose ? " st-err" : ""}`} role="alert"><div><div style={{ fontWeight: 500 }}>That didn’t work</div><pre>{error}</pre></div>{onClose && <button className="btn btn-ghost btn-sm" onClick={onClose}>Dismiss</button>}</div> : null;
+}
+/** "Try an example" under an editor's drop area. The sample is made on the spot, so nothing is downloaded. */
+export function TryOne({ make, use, children = "Try an example" }: { make: () => Promise<File>; use: (f: File) => void; children?: ReactNode }) {
+  const [busy, setBusy] = useState(false);
+  return <div className="st-try"><button className="btn btn-secondary btn-sm" disabled={busy} onClick={() => { setBusy(true); void make().then(use).finally(() => setBusy(false)); }}>{children}</button></div>;
 }
 export const COLOURS = ["#2f54ff", "#e5334b", "#f5a400", "#1f9d55", "#111111", "#ffffff"];
 const NAMES: Record<string, string> = { "#2f54ff": "Blue", "#e5334b": "Red", "#f5a400": "Amber", "#1f9d55": "Green", "#111111": "Black", "#ffffff": "White" };

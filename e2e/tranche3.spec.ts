@@ -1,6 +1,6 @@
 import { expect, test as base, type Page } from "@playwright/test";
 import { PDFDocument, StandardFonts } from "pdf-lib";
-import { readFileSync } from "node:fs";
+import * as tool from "./tool";
 
 const test = base.extend({
   page: async ({ page }, use) => {
@@ -10,11 +10,8 @@ const test = base.extend({
   },
 });
 const addFiles = (page: Page, files: { name: string; mimeType: string; buffer: Buffer }[]) => page.locator('input[type="file"]').last().setInputFiles(files);
-async function save(page: Page, index = 0) {
-  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save" }).nth(index).click()]);
-  return { name: dl.suggestedFilename(), bytes: new Uint8Array(readFileSync((await dl.path())!)) };
-}
-const run = (page: Page) => page.getByRole("button", { name: /^Run$/ }).click();
+const save = async (page: Page, index = 0) => (await tool.save(page))[index]!;
+const run = (page: Page) => tool.done(page);
 /** A busy picture drawn in the page, as PNG or JPEG bytes. `scene` picks a different composition. */
 async function picture(page: Page, w: number, h: number, type: "image/png" | "image/jpeg", scene = 0, quality = 0.92, noise = false): Promise<Buffer> {
   const bytes = await page.evaluate(async ([w, h, type, scene, quality, noise]) => {
@@ -38,9 +35,9 @@ test("Compress PDF to Size shrinks pictures only as far as the limit needs", asy
   const source = Buffer.from(await d.save());
   expect(source.length).toBeGreaterThan(1_000_000);
   await addFiles(page, [{ name: "scan.pdf", mimeType: "application/pdf", buffer: source }]);
-  await page.getByLabel("Largest size").fill("300");
+  await tool.set(page, { size: 300 });
   await run(page);
-  await expect(page.getByText(/Done: /)).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText(/under your limit/)).toBeVisible({ timeout: 60_000 });
   const out = await save(page);
   expect(out.name).toBe("scan-compressed.pdf");
   expect(out.bytes.length).toBeLessThanOrEqual(300_000);
@@ -54,7 +51,7 @@ test("Compress PDF to Size says so when the limit cannot be reached", async ({ p
   for (let i = 0; i < 40; i++) d.addPage([300, 400]).drawText(`Page ${i + 1} with some words on it`, { x: 20, y: 300, size: 14, font: f });
   const src = Buffer.from(await d.save({ useObjectStreams: false }));
   await addFiles(page, [{ name: "text.pdf", mimeType: "application/pdf", buffer: src }]);
-  await page.getByLabel("Largest size").fill("1");
+  await tool.set(page, { size: 1 });
   await run(page);
   await expect(page.getByText(/Could not reach/)).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/no pictures to shrink/)).toBeVisible();
@@ -84,8 +81,8 @@ test("Find Duplicate Images groups a resized, recompressed copy with its origina
   await addFiles(page, [{ name: "holiday.png", mimeType: "image/png", buffer: original }, { name: "holiday-small.jpg", mimeType: "image/jpeg", buffer: copy }, { name: "different.png", mimeType: "image/png", buffer: other }]);
   await run(page);
   await expect(page.getByText(/1 group of the same picture in 3 pictures/)).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText(/keep\s+holiday\.png/)).toBeVisible();
-  await expect(page.getByText(/same\s+holiday-small\.jpg/)).toBeVisible();
+  await expect(page.getByRole("row", { name: /^keep holiday\.png/ })).toBeVisible();
+  await expect(page.getByRole("row", { name: /^same holiday-small\.jpg/ })).toBeVisible();
   await expect(page.getByText(/Group 1 \(2 files\)/)).toBeVisible();      // the different picture is not in any group
   await expect(page.getByText(/Group 2/)).toHaveCount(0);
 });

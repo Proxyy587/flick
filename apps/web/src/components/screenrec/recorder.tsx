@@ -147,7 +147,7 @@ export function Recorder({ heading, blurb }: { heading?: string; blurb?: string 
         <div className="card rec-card">
           <fieldset className="rec-grid" disabled={phase === "starting"}>
             <legend className="section-label">Sound</legend>
-            <label className="checkrow"><input type="checkbox" checked={prefs.sys} onChange={(e) => set("sys", e.target.checked)} />Computer audio <small className="muted">(choose “Share audio” in the picker)</small></label>
+            <label className="checkrow"><input type="checkbox" checked={prefs.sys} onChange={(e) => set("sys", e.target.checked)} />Computer audio <small className="muted">(tick “Share audio” when your browser asks)</small></label>
             <label className="checkrow"><input type="checkbox" checked={prefs.mic} onChange={(e) => set("mic", e.target.checked)} />Microphone</label>
           </fieldset>
           <fieldset className="rec-grid" disabled={phase === "starting"}>
@@ -161,12 +161,12 @@ export function Recorder({ heading, blurb }: { heading?: string; blurb?: string 
           <fieldset className="rec-grid" disabled={phase === "starting"}>
             <legend className="section-label">Quality</legend>
             <div className="seg" role="group" aria-label="Quality">{QUALITIES.map((q) => <button key={q.id} aria-pressed={prefs.quality === q.id} title={q.hint} onClick={() => set("quality", q.id)}>{q.label}</button>)}</div>
-            <div className="rec-selects">
+            <details className="tk-more rec-more"><summary><span>More settings<small>{prefs.fps} fps, {prefs.cap ? `up to ${prefs.cap}p` : "size as shared"}, {fmt?.label}, {prefs.count ? `${prefs.count} second countdown` : "no countdown"}</small></span></summary><div className="rec-selects">
               <label className="ocr-field"><span>Frame rate</span><select className="select" value={prefs.fps} onChange={(e) => set("fps", +e.target.value)}>{[15, 24, 30, 60].map((f) => <option key={f} value={f}>{f} fps</option>)}</select></label>
               <label className="ocr-field"><span>Size</span><select className="select" value={prefs.cap} onChange={(e) => set("cap", +e.target.value)}><option value={0}>As shared</option><option value={1080}>Up to 1080p</option><option value={720}>Up to 720p</option><option value={480}>Up to 480p</option><option value={360}>Up to 360p</option></select></label>
               <label className="ocr-field"><span>Format</span><select className="select" value={fmt?.ext ?? ""} onChange={(e) => set("ext", e.target.value)}>{formats.map((f) => <option key={f.ext} value={f.ext}>{f.label}</option>)}</select></label>
               <label className="ocr-field"><span>Countdown</span><select className="select" value={prefs.count} onChange={(e) => set("count", +e.target.value)}><option value={0}>None</option><option value={3}>3 seconds</option><option value={5}>5 seconds</option></select></label>
-            </div>
+            </div></details>
           </fieldset>
           <button className="btn btn-primary rec-start" disabled={phase === "starting" || !fmt} onClick={() => void start()}><span className="rec-dot" aria-hidden="true" />{phase === "starting" ? "Waiting for you to choose…" : "Start recording"}</button>
           {phase === "starting" && <button className="btn btn-ghost btn-sm rec-cancel" onClick={cancelStart}>Cancel</button>}

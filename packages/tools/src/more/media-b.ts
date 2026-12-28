@@ -112,7 +112,7 @@ async function transcode(f: FileInput, o: TranscodeOpts, ctx: ToolContext): Prom
       if (o.overlay) { g.setTransform(1, 0, 0, 1, 0, 0); o.overlay(g, video.currentTime, plan.outW, plan.outH); }
     };
     rec.start(1000);
-    try { await video.play(); } catch { rec.stop(); throw new ToolError("The browser would not start playing the video. Click Run again, and keep this tab open and in front."); }
+    try { await video.play(); } catch { rec.stop(); throw new ToolError("The browser would not start playing the video. Press the button again, and keep this tab open and in front."); }
     startSound();
     const rvfc = (video as HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number }).requestVideoFrameCallback?.bind(video);
     const schedule = (fn: () => void) => (rvfc ? rvfc(fn) : requestAnimationFrame(fn));
@@ -180,7 +180,7 @@ export const videoMetadata = mk({
       await seekTo(op.video, clampSeek(at ?? op.duration * 0.1, op.duration));
       const w = Math.min(op.width, 960), h = Math.max(1, Math.round((w * op.height) / op.width));
       const png = await blobBytes(grab(op.video, w, h), "image/png");
-      const text = [`File        ${f.name}`, `Size        ${formatBytes(f.size)}`, `Length      ${formatTime(op.duration)} (${op.duration.toFixed(2)} s)`, `Picture     ${op.width} x ${op.height} (${d.aspect}, ${d.megapixels} MP)`, `Avg bitrate ${d.kbps} kbit/s (file size / length, includes sound)`, "", "Codec and frame rate are not exposed by the browser, so they are not shown."].join("\n");
+      const text = [`File        ${f.name}`, `Size        ${formatBytes(f.size)}`, `Length      ${formatTime(op.duration)} (${op.duration.toFixed(2)} s)`, `Picture     ${op.width} x ${op.height} (${d.aspect}, ${d.megapixels} MP)`, `Avg bitrate  ${d.kbps} kbit/s (file size / length, includes sound)`, "", "Codec and frame rate are not exposed by the browser, so they are not shown."].join("\n");
       return { text, files: [{ name: `${stem(f.name)}-preview.png`, mime: "image/png", bytes: png }], meta: { length: formatTime(op.duration), resolution: `${op.width}x${op.height}`, bitrate: `${d.kbps} kbps` } };
     } finally { op.dispose(); }
   },
@@ -398,7 +398,7 @@ export const videoJoiner = mk({
         try {
           if (ac && dest) { node = ac.createMediaElementSource(video); node.connect(dest); }
           const draw = () => { g.fillRect(0, 0, W, H); g.drawImage(video, (W - w) / 2, (H - h) / 2, w, h); };
-          draw(); try { await video.play(); } catch { throw new ToolError("The browser would not start playing the video. Click Run again, and keep this tab open and in front."); }
+          draw(); try { await video.play(); } catch { throw new ToolError("The browser would not start playing the video. Press the button again, and keep this tab open and in front."); }
           if (rec.state === "inactive") rec.start(1000); else rec.resume();
           await new Promise<void>((res) => { const over = () => ctx.signal.aborted || video.ended || video.currentTime >= v.duration - 0.02, finished = () => { clearInterval(watch); res(); }, watch = setInterval(() => { if (over()) finished(); }, 100); const tick = () => { if (over()) return finished(); draw(); ctx.onProgress(Math.min(0.99, (done + video.currentTime) / all), `Video ${i + 1} of ${fs.length}`); requestAnimationFrame(tick); }; tick(); });
           rec.pause(); done += v.duration;

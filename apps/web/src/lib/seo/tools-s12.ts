@@ -185,7 +185,7 @@ export const TOOL_SEO_S12: Record<string, PageCopy> = {
   "instagram-post-maker": {
     keyword: "instagram post maker", more: ["instagram post generator", "square instagram image 1080x1080", "make an instagram post online", "instagram quote post", "instagram post size"],
     title: "Instagram Post Maker: 1080 x 1080 Square Image", desc: "Make a square 1080 x 1080 Instagram post from a headline and an optional photo, then save a PNG. Free, and your photo stays on your device.",
-    h1: "design a square instagram post",
+    h1: "design a square Instagram post",
     intro: "Type a headline and, if you want, add a photo. You get a 1080 x 1080 pixel square image sized for the Instagram feed. Pick colors, a gradient and a font, and it saves a PNG. It runs on your device and needs a recent browser.",
     steps: ["Type your headline. Optionally add a photo.", "Choose the Background colour, a Second colour for a gradient, the Text colour and the Font.", "Set Text alignment and Text position. With a photo, set Photo fit and Darken photo behind text.", "Run the tool and download the PNG."],
     faq: [["What size is the image?", "1080 x 1080 pixels, a 1:1 square."], ["Can I post a photo without text?", "Yes. Add only a photo and leave the headline empty."], ["Does it post to Instagram for me?", "No. It makes the PNG. You upload it yourself."], ["Is my photo sent anywhere?", "No. It is processed in your browser."]],
@@ -203,7 +203,7 @@ export const TOOL_SEO_S12: Record<string, PageCopy> = {
   "x-post-image-maker": {
     keyword: "twitter post image maker", more: ["x post image 1600x900", "tweet image generator", "twitter image size", "make an image for x post", "twitter card image maker"],
     title: "X (Twitter) Post Image Maker: 1600 x 900 PNG", desc: "Make a 1600 x 900 image for an X post from a headline and an optional photo. Pick colors and a font. Free, and it runs on your device.",
-    h1: "make an image to go with your x post",
+    h1: "make an image to go with your X post",
     intro: "Add a headline, and a photo if you like, and get a 16:9 image at 1600 x 900 pixels for an X, formerly Twitter, post. You set the colors, font and text position, and the tool saves a PNG. The work happens on your device.",
     steps: ["Type your headline and optionally add a photo.", "Choose the Background colour and Second colour, the Text colour and the Font.", "Set Text alignment and Text position, and Darken photo behind text if you use a photo.", "Run it and download the PNG."],
     faq: [["What size is the image?", "1600 x 900 pixels, a 16:9 landscape image."], ["Can I make the header too?", "That is a separate tool, the X header maker, which uses 1500 x 500."], ["Does it post for me?", "No. You download the PNG and attach it yourself."], ["Does it need an internet connection?", "The image is drawn in your browser, so your photo is not uploaded."]],
@@ -212,7 +212,7 @@ export const TOOL_SEO_S12: Record<string, PageCopy> = {
   "x-header-maker": {
     keyword: "twitter header maker", more: ["x header image 1500x500", "twitter banner maker", "twitter cover photo size", "make a twitter header", "x profile banner"],
     title: "X (Twitter) Header Maker: 1500 x 500 Banner", desc: "Make a 1500 x 500 X profile header with an approximate avatar overlap guide so your text is not hidden. Free, and it runs on your device.",
-    h1: "make a profile header for x",
+    h1: "make a profile header for X",
     intro: "Type a headline, add a photo if you wish, and get a 1500 x 500 pixel profile header. A preview guide shows roughly where your round avatar will sit, so you can keep text clear of it. It is drawn on your device.",
     steps: ["Type your headline and optionally add a photo.", "Choose colors, a gradient, the Font, Text alignment and Text position.", "Turn on Draw avatar overlap guide to preview where your profile picture will cover the image.", "Turn the guide off, run it and download the PNG."],
     faq: [["How accurate is the avatar guide?", "It is approximate. The label says so, because the exact position changes with screen size."], ["Is the guide saved in the image?", "Only if you leave it on. It is meant for the preview, so turn it off first."], ["What size is the header?", "1500 x 500 pixels."], ["Is my photo uploaded?", "No. It stays in your browser."]],
@@ -221,7 +221,7 @@ export const TOOL_SEO_S12: Record<string, PageCopy> = {
   "linkedin-post-image-maker": {
     keyword: "linkedin post image maker", more: ["linkedin image size 1200x627", "linkedin post graphic", "make an image for linkedin", "linkedin share image", "linkedin quote image"],
     title: "LinkedIn Post Image Maker: 1200 x 627 Graphic", desc: "Make a 1200 x 627 image for a LinkedIn post from a headline and optional photo. Choose colors and a font. Free, and it runs on your device.",
-    h1: "create an image for a linkedin post",
+    h1: "create an image for a LinkedIn post",
     intro: "Write your headline, add a photo if you have one, and get a 1200 x 627 pixel image sized for a LinkedIn post. It starts in a blue gradient, and you can change every color. The PNG is made on your device.",
     steps: ["Type your headline and optionally add a photo.", "Adjust the Background colour, Second colour, Text colour and Font.", "Set Text alignment and Text position, then Photo fit and Darken photo behind text if you use a photo.", "Run the tool and download the PNG."],
     faq: [["What size is the image?", "1200 x 627 pixels."], ["Can I use my brand colors?", "Yes. Type a hex code such as #0a66c2 into the color boxes."], ["Can it make a profile banner?", "Use the LinkedIn banner maker for the 1584 x 396 profile banner."], ["Is anything uploaded?", "No."]],
@@ -230,7 +230,7 @@ export const TOOL_SEO_S12: Record<string, PageCopy> = {
   "linkedin-banner-maker": {
     keyword: "linkedin banner maker", more: ["linkedin banner size 1584x396", "linkedin cover photo maker", "linkedin background banner", "make a linkedin banner online", "linkedin profile banner"],
     title: "LinkedIn Banner Maker: 1584 x 396 Profile Cover", desc: "Make a 1584 x 396 LinkedIn profile banner from a headline and a photo, with colors, gradient and font options. Free, and on your device.",
-    h1: "make a banner for your linkedin profile",
+    h1: "make a banner for your LinkedIn profile",
     intro: "Add a short headline and a background photo, or just use colors, and get a 1584 x 396 pixel banner for your LinkedIn profile. It saves as a PNG and is created on your device, so your photo is not uploaded.",
     steps: ["Type a short headline. Add a photo if you want one behind it.", "Choose the Background colour, Second colour and Text colour, and the Font.", "Set Text alignment and Text position. Leave room on the left, since your profile photo overlaps part of a banner.", "Run the tool and download the PNG."],
     faq: [["What size is a LinkedIn banner?", "This tool makes 1584 x 396 pixels."], ["Will my profile picture cover the text?", "Possibly on the left side. There is no guide in this tool, so keep the headline short, or use Text alignment to move it."], ["What if my photo is the wrong shape?", "Choose Fill the image to crop it, or Show the whole photo to keep everything."], ["Is the photo sent to a server?", "No."]],
@@ -239,7 +239,7 @@ export const TOOL_SEO_S12: Record<string, PageCopy> = {
   "youtube-thumbnail-maker": {
     keyword: "youtube thumbnail maker", more: ["youtube thumbnail size 1280x720", "make a youtube thumbnail", "thumbnail generator", "youtube thumbnail with text", "free thumbnail maker"],
     title: "YouTube Thumbnail Maker: 1280 x 720 With Big Text", desc: "Make a 1280 x 720 YouTube thumbnail with large outlined text over a photo or bright color. Free, no sign-up, and it runs on your device.",
-    h1: "make a youtube thumbnail with bold text",
+    h1: "make a YouTube thumbnail with bold text",
     intro: "Type a few words, add a frame from your video or any photo, and get a 1280 x 720 pixel thumbnail. The text is heavy and outlined, so it stays readable when the thumbnail is small. It runs on your device.",
     steps: ["Type your thumbnail text and add a photo.", "Choose the Background colour and Second colour, which show when you have no photo, plus the Text colour and Font.", "Set Text alignment and Text position, and Darken photo behind text.", "Run the tool and download the PNG."],
     faq: [["What size is a YouTube thumbnail?", "This tool makes 1280 x 720 pixels, a 16:9 image."], ["Why is the text outlined?", "The outline keeps words readable over busy photos at small sizes."], ["Does it upload to YouTube?", "No. You download the PNG and upload it in YouTube Studio."], ["Is there a file size check?", "No. The tool does not check the size of the PNG, so check YouTube's current limit."]],
@@ -248,7 +248,7 @@ export const TOOL_SEO_S12: Record<string, PageCopy> = {
   "youtube-banner-maker": {
     keyword: "youtube banner maker", more: ["youtube channel art size 2560x1440", "youtube banner template", "make a youtube channel banner", "youtube banner safe area", "channel art maker"],
     title: "YouTube Banner Maker: 2560 x 1440 Channel Art", desc: "Make a 2560 x 1440 YouTube channel banner with a safe-area guide so text shows on every device. Free, and it runs on your device.",
-    h1: "make youtube channel art with a safe area guide",
+    h1: "make YouTube channel art with a safe area guide",
     intro: "Enter your channel name or tagline, add a photo if you like, and get a 2560 x 1440 pixel banner. A preview guide marks the 1546 x 423 area that is shown on every device. It is all made on your device.",
     steps: ["Type your headline and optionally add a photo.", "Choose colors, a gradient, the Font, Text alignment and Text position.", "Turn on Draw the safe area to see the central box where your text should sit.", "Turn the guide off, run it and download the PNG."],
     faq: [["What is the safe area?", "A central 1546 x 423 pixel box that stays visible on phones, desktops and TVs. The rest may be cropped on smaller screens."], ["Is the guide saved in my banner?", "Only if you leave it on. Turn it off before uploading."], ["What size is the banner?", "2560 x 1440 pixels."], ["Is my photo uploaded?", "No, it stays in your browser."]],
@@ -257,7 +257,7 @@ export const TOOL_SEO_S12: Record<string, PageCopy> = {
   "open-graph-image-maker": {
     keyword: "open graph image generator", more: ["og image maker", "link preview image 1200x630", "social share image generator", "twitter card image", "meta image for website"],
     title: "Open Graph Image Generator: 1200 x 630 OG Image", desc: "Make a 1200 x 630 Open Graph image, the preview shown when your link is shared. Add a headline and photo. Free, and on your device.",
-    h1: "make an og image for your website links",
+    h1: "make an OG image for your website links",
     intro: "An Open Graph image is the picture shown when someone shares your page link on social sites or in chat. Type a headline, add a photo if you like, and get a 1200 x 630 pixel PNG to point your og:image tag at. It is made on your device.",
     steps: ["Type the title you want shown, and add a photo if you have one.", "Choose the Background colour, Second colour, Text colour and Font.", "Set Text alignment and Text position, and Darken photo behind text.", "Run the tool, download the PNG and host it on your site, then reference it in your og:image tag."],
     faq: [["What size should an OG image be?", "1200 x 630 pixels is the common size, and it is what this tool makes."], ["How do I use the image?", "Upload it to your site and add a meta tag with property og:image that points to its URL."], ["Does it work for Twitter cards?", "A 1200 x 630 image generally works as a large-image card, but check the platform's current rules."], ["Is my content uploaded?", "No. It is drawn on your device."]],
@@ -284,7 +284,7 @@ export const TOOL_SEO_S12: Record<string, PageCopy> = {
   "caption-formatter": {
     keyword: "instagram caption formatter", more: ["instagram line break generator", "instagram caption spacing", "instagram caption with blank lines", "move hashtags to end of caption", "instagram caption cleaner"],
     title: "Instagram Caption Formatter: Keep Line Breaks", desc: "Keep blank lines in an Instagram caption, move hashtags to the end and remove repeats, with a warning for too many tags. Free, on your device.",
-    h1: "format an instagram caption with spacing that sticks",
+    h1: "format an Instagram caption with spacing that sticks",
     intro: "Paste a caption and this tool holds its blank lines with an invisible character so Instagram does not squash them. It can also gather your hashtags at the end, drop repeats and warn you when there are too many. It works on your device.",
     steps: ["Paste your caption into the input box.", "Under Blank lines, choose to hold them with an invisible character or a dot, or leave them as they are.", "Under Hashtags, move them to the end and remove repeats, or leave them where they are.", "Set Warn above this many hashtags, then run it and copy the whole result."],
     faq: [["Why do my line breaks disappear on Instagram?", "Some apps trim empty lines. A line holding an invisible character is not empty, so it stays."], ["Which should I pick, invisible or dot?", "Invisible looks cleaner. A dot is visible, but is a fallback if the invisible one shows oddly."], ["How many hashtags are allowed?", "The tool warns above 30 by default, and you can change the number, or set 0 for no warning."], ["Do I need to copy the whole output?", "Yes. The invisible characters are part of the text."]],

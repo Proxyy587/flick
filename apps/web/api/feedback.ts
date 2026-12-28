@@ -67,7 +67,7 @@ export async function POST(req: Request): Promise<Response> {
 
   // Tags one person, set by the owner. What people write sits in the embed, which can never ping.
   const id = (process.env.DISCORD_FEEDBACK_USER_ID ?? "").trim(), owner = /^\d{17,20}$/.test(id) ? id : "";
-  const fields = [["Email", email], ["Page", oneLine(form.get("page"), 200)], ["Using", oneLine(form.get("system"), 300)]].filter(([, v]) => v).map(([name, v]) => ({ name, value: plain(v!), inline: name !== "Using" }));
+  const fields = [["Email", email], ["Tool", oneLine(form.get("tool"), 100)], ["Message shown", oneLine(form.get("error"), 300)], ["Page", oneLine(form.get("page"), 200)], ["Using", oneLine(form.get("system"), 300)]].filter(([, v]) => v).map(([name, v]) => ({ name, value: plain(v!), inline: name !== "Using" && name !== "Message shown" }));
   out.append("payload_json", JSON.stringify({ username: "Flick feedback", ...(owner ? { content: `<@${owner}>` } : {}), allowed_mentions: { parse: [], users: owner ? [owner] : [] }, embeds: [{ title: kind.title, description: plain(message), color: kind.color, fields, timestamp: new Date().toISOString() }] }));
   try {
     const r = await fetch(`${hook}?wait=true`, { method: "POST", body: out, signal: AbortSignal.timeout(15_000) });

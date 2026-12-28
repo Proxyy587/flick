@@ -50,7 +50,7 @@ export const TOOL_SEO_S13: Record<string, PageCopy> = {
   "token-inspector": {
     keyword: "jwt expiration checker", more: ["check jwt expiry", "is my jwt expired", "inspect bearer token", "jwt claims viewer", "jwt not before nbf check"],
     title: "JWT Expiration Checker: Is Your Token Still Valid?", desc: "Paste a JWT to see its claims and whether it is expired, not yet valid or unsigned. Test any time and allow for clock drift. Runs on your device.",
-    h1: "check if a jwt is expired or valid yet",
+    h1: "check if a JWT is expired or valid yet",
     intro: "Paste a JSON Web Token and see its header and claims in plain language, with a clear status: valid, expired, not yet valid, or no expiry. Times are shown as dates and as how long ago or from now. Decoding happens on your device, so your token is not sent to any server.",
     steps: ["Paste the token. A leading Bearer or Authorization: prefix is fine.", "Leave Check at this time blank to test against now, or enter a date or Unix seconds to test another moment.", "Set Allowed clock difference (seconds) if your servers can drift a little.", "Read the status line, the claims and any warnings."],
     faq: [["Does it verify the signature?", "No. It does not have your key, so it says so in the output. It checks the time claims and flags tokens with algorithm none or an empty signature."], ["Which claims are checked?", "exp (expiry) and nbf (not before) decide the status. iat (issued at) is used for warnings, such as a time in the future or a lifetime over a year."], ["Is it safe to paste a real token?", "The token is decoded locally and not uploaded. Even so, treat live production tokens with care and prefer ones that have expired or are for testing."], ["What does it do with a token that has no exp?", "It reports no expiry and warns that the token never expires on its own."]],
@@ -68,7 +68,7 @@ export const TOOL_SEO_S13: Record<string, PageCopy> = {
   "random-base64-key-generator": {
     keyword: "random base64 key generator", more: ["generate random api key", "base64 secret generator", "random 256 bit key", "base64url token generator", "generate secret key base64"],
     title: "Random Base64 Key Generator: API Keys and Secrets", desc: "Generate random keys of 1 to 1,024 bytes as Base64, Base64URL or hex, with optional padding. Handy for secrets and API tokens. Runs on your device.",
-    h1: "generate random keys and secrets in base64",
+    h1: "generate random keys and secrets in Base64",
     intro: "Pick a key size in bytes and a format, and get random keys ready to paste into an environment file or config. The default of 32 bytes is a 256-bit key. The bytes come from your browser's secure random generator and are not sent anywhere.",
     steps: ["Set Key size in bytes. 32 gives a 256-bit key.", "Set How many keys to create, up to 100.", "Choose a Format: Base64, Base64URL (safe in links) or Hex.", "For plain Base64, decide whether to keep the = padding, then copy the keys."],
     faq: [["What is the difference between Base64 and Base64URL?", "Base64URL swaps + and / for - and _ and drops the = padding, so the key can sit in a URL or a filename without escaping."], ["How many bytes should I use?", "32 bytes (256 bits) is a common size for symmetric keys and signing secrets. Use what your library's documentation asks for."], ["Are the keys stored anywhere?", "No. They are made on your device and gone when you close the page."]],
@@ -77,7 +77,7 @@ export const TOOL_SEO_S13: Record<string, PageCopy> = {
   "pin-generator": {
     keyword: "random pin generator", more: ["pin number generator", "generate random pin code", "6 digit pin generator", "4 digit pin generator", "random passcode generator"],
     title: "Random PIN Generator: 3 to 16 Digit Numeric Codes", desc: "Generate random numeric PINs from 3 to 16 digits and skip easy ones like 1234, 1111 or 0000. Free, and made on your device.",
-    h1: "generate a random pin code",
+    h1: "generate a random PIN code",
     intro: "Get a random PIN of the length you need, from a 4-digit phone unlock to a longer code. By default it throws away easy-to-guess PINs such as repeats, straight runs and repeated pairs. Digits come from your browser's secure random source, and nothing leaves your device.",
     steps: ["Set Digits, from 3 to 16.", "Set How many PINs you want, up to 50.", "Keep Skip easy-to-guess PINs switched on to avoid 1234, 1111 or 1212. Turn it off for a plain random draw.", "Copy the PIN you want. The page shows how many possible PINs exist for that length."],
     faq: [["Can a PIN start with zero?", "Yes. Every digit is chosen independently, so 0482 is as likely as 5821."], ["Which PINs count as easy to guess?", "All the same digit, straight runs up or down such as 1234 or 8765, and repeated blocks such as 1212 or 123123."], ["Is a PIN as safe as a password?", "No. A 4-digit PIN has only 10,000 possibilities, so it is only safe where the number of tries is limited, like a phone lock or bank card."]],
@@ -104,7 +104,7 @@ export const TOOL_SEO_S13: Record<string, PageCopy> = {
   "totp-generator": {
     keyword: "totp generator", more: ["2fa code generator", "online authenticator", "generate otp from secret", "totp code from otpauth link", "two factor code generator"],
     title: "TOTP Generator: Get 2FA Codes from a Secret Key", desc: "Make the current 2FA code from a base32 secret or an otpauth link. Choose 6 to 8 digits, 10 to 120 seconds and SHA-1, 256 or 512. Runs on your device.",
-    h1: "generate a 2fa code from a secret key",
+    h1: "generate a 2FA code from a secret key",
     intro: "Paste a base32 secret or an otpauth:// link and see the six-digit code your authenticator app would show right now, with the seconds left and the neighboring codes. It follows the standard time-based one-time password method (RFC 6238). It is handy for testing a login flow. The secret stays on your device.",
     steps: ["Paste the base32 secret key, or the full otpauth:// link, into the input.", "If you used a plain secret, set Digits, Seconds per code and Algorithm to match your service. A link sets them for you.", "To test a different moment, fill in Use this time instead of now.", "Read the current code, the time left, and the previous and next codes."],
     faq: [["Where do I find the secret?", "When you set up 2FA, many sites show a QR code and a text secret beside it. The text is the base32 secret. The QR code holds an otpauth link."], ["Should I use this instead of an authenticator app?", "For testing and development, yes. For everyday logins a dedicated app on a separate device is safer, because a secret on the same computer weakens the second factor."], ["Why does my code not match?", "Check the digits, period and algorithm, and make sure your computer clock is correct. Most services use 6 digits, 30 seconds and SHA-1."], ["Does it support counter-based HOTP links?", "No. Only time-based totp links are accepted."]],
@@ -122,7 +122,7 @@ export const TOOL_SEO_S13: Record<string, PageCopy> = {
   "ssh-key-generator": {
     keyword: "ssh key generator", more: ["generate ssh key online", "ed25519 ssh key", "id_ed25519 generator", "ssh key for github", "create ssh keypair"],
     title: "SSH Key Generator: Make an Ed25519 Key Pair Online", desc: "Create an Ed25519 SSH key pair as id_ed25519 and id_ed25519.pub, with a fingerprint, for logins and Git. Generated on your device, never uploaded.",
-    h1: "create an ssh key pair for logins and git",
+    h1: "create an SSH key pair for logins and Git",
     intro: "This makes an Ed25519 SSH key pair in the OpenSSH format and shows the one-line public key and its fingerprint. You can download the two files with the usual names, id_ed25519 and id_ed25519.pub. The key is generated on your device. The private key has no passphrase, so protect the file.",
     steps: ["Optionally type a Comment, such as you@laptop. It appears at the end of the public key.", "Run the tool. Your browser creates the key pair.", "Save the private key as id_ed25519 and the one-line key as id_ed25519.pub, or download both files.", "On your computer, restrict the private key with chmod 600, and add the public key to GitHub or to authorized_keys."],
     faq: [["Does the key have a passphrase?", "No. The private key is unencrypted, so keep it private. You can add a passphrase later with ssh-keygen -p -f id_ed25519."], ["Why not generate keys in the terminal?", "The terminal is the safer default when you have one. This is for when you cannot run ssh-keygen. For a long-lived key, generating it locally is better."], ["Which key type does it make?", "Only Ed25519. For RSA, use the RSA Key Generator, which gives PEM files."], ["Why did generation fail?", "The browser must support Ed25519. If it does not, update it."]],
@@ -131,7 +131,7 @@ export const TOOL_SEO_S13: Record<string, PageCopy> = {
   "rsa-key-generator": {
     keyword: "rsa key generator", more: ["generate rsa key pair online", "rsa 2048 key generator", "rsa private key pem", "pkcs1 pkcs8 rsa keys", "openssl rsa key alternative"],
     title: "RSA Key Generator: 2048, 3072 and 4096-bit PEM Keys", desc: "Generate an RSA key pair in 2048, 3072 or 4096 bits, as PKCS#8 or PKCS#1 PEM. Public exponent 65537, made on your device and never uploaded.",
-    h1: "generate an rsa key pair in pem format",
+    h1: "generate an RSA key pair in PEM format",
     intro: "Pick a key size and a PEM style and get an RSA private key and its public key, ready to paste into a config or test. PKCS#8 gives BEGIN PRIVATE KEY blocks, and PKCS#1 gives the older BEGIN RSA PRIVATE KEY form some tools still expect. The keys are generated on your device.",
     steps: ["Choose a Key size: 2048, 3072 or 4096 bits.", "Choose a PEM style: PKCS#8 / SPKI or PKCS#1.", "Run the tool. 4096 bits can take a few seconds.", "Copy both blocks and store the private key somewhere safe."],
     faq: [["Which key size should I pick?", "2048 bits is the usual minimum today. 3072 or 4096 gives a larger margin and is slower to create and use."], ["What is the difference between PKCS#1 and PKCS#8?", "PKCS#8 is a general private key wrapper that names the algorithm. PKCS#1 is RSA-only and shows as BEGIN RSA PRIVATE KEY. Some older software wants that one."], ["Is the private key protected with a passphrase?", "No, it is not encrypted. Keep it private, and encrypt it yourself if you need to store it."], ["Is it safe to use for production?", "The key comes from your browser's crypto engine, but a private key created in a web page should be treated with care. For production, many teams prefer generating keys on the machine that will use them."]],
@@ -140,7 +140,7 @@ export const TOOL_SEO_S13: Record<string, PageCopy> = {
   "zip-extractor": {
     keyword: "unzip files online", more: ["zip extractor", "extract zip file", "open zip file online", "unzip without uploading", "extract only some files from zip"],
     title: "Unzip Files Online: Extract a ZIP, All or Selected", desc: "Open a ZIP and extract everything or only the files you name, with * wildcards. Get separate files or a new ZIP. Done on your device, no upload.",
-    h1: "open a zip and take out the files you need",
+    h1: "open a ZIP and take out the files you need",
     intro: "Drop a ZIP and pull out all of its files, or only the ones that match names you type, such as *.png. You can receive them one by one or repackaged into a smaller ZIP. The archive is opened on your device, so it is never uploaded.",
     steps: ["Drop one ZIP file onto the tool.", "To extract only some files, enter patterns in Only extract these, one per line. Plain text matches part of a name, and * or ? work as wildcards.", "Under Give me, choose Separate files or One new ZIP of the selection.", "Run the tool and download the results."],
     faq: [["Can it open password-protected ZIPs?", "No. A ZIP that needs a password cannot be read, and the tool will say so."], ["Are there size limits?", "Up to 5,000 entries and 500 MB unpacked. Archives that expand by an extreme ratio are refused as a safety measure against zip bombs."], ["Does it open RAR or 7z files?", "No, only ZIP archives."], ["What if there are hundreds of files?", "Over 200 files cannot be handed over one by one, so choose One new ZIP or narrow the selection."]],
@@ -149,7 +149,7 @@ export const TOOL_SEO_S13: Record<string, PageCopy> = {
   "archive-browser": {
     keyword: "view zip contents", more: ["list files in zip", "zip file viewer", "see what is inside a zip", "zip contents without extracting", "preview zip archive"],
     title: "View ZIP Contents: List Files Without Extracting", desc: "See every file and folder inside a ZIP with its size and how much compression saved, without unpacking. Runs on your device, nothing is uploaded.",
-    h1: "see what is inside a zip without unzipping it",
+    h1: "see what is inside a ZIP without unzipping it",
     intro: "Drop a ZIP and get a table of everything in it: each name, its unpacked size and the percentage saved by compression, plus totals for files and folders. Nothing is extracted or written. The archive is read on your device and never leaves it.",
     steps: ["Drop one ZIP file onto the tool.", "Read the table of names, sizes and Saved percentages.", "Check the totals line for the number of files, folders and the unpacked size.", "If you need some of the files, open ZIP Extractor next."],
     faq: [["Does it unpack anything?", "No. It only reads the list of entries stored in the ZIP."], ["What does Saved mean?", "How much smaller the file is inside the ZIP than it was on its own, as a percentage. Already compressed files such as JPEGs show close to 0%."], ["Which archive types work?", "ZIP only. RAR, 7z and tar files are not supported."], ["Can it preview a file's contents?", "No, only names and sizes. Extract the file to open it."]],

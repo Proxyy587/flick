@@ -6,23 +6,15 @@ Rule: layout and feel only. No copied logo, art, copy, or code. Dusk's source is
 ## Idea
 A calm, quiet tool app (`quiet-ui-taste`) with **one** personality moment: pixels. Pixel display type for big headings, a dithered pixel divider, and a small pixel mascot ("Bit", a cog-headed robot) used in empty/working/success states and the app icon. Everything else is plain, tonal, borderless.
 
-Differences from references: warm paper neutrals and a single tangerine accent (reference uses cobalt); mascot is ours; headline font is a pixel sans, not a pixel serif; no sponsor strip; no numbered 01/02/03 eyebrows.
+Differences from references: warm paper neutrals, ink-black buttons and one signal blue; the mascot is ours; headings are a pixel sans, not a pixel serif; no sponsor strip; no numbered 01/02/03 eyebrows.
 
-## Tokens
-- Surfaces (light): app `#f6f4ef`, panel `#efece5`, raised `#fbfaf7`, control `#e9e5dc`, inset `#e3dfd5`.
-- Surfaces (dark): app `#141312`, panel `#0f0e0d`, raised `#1d1b19`, control `#262321`, inset `#191715`.
-- Ink: light `#1d1a16`, dark `#f2efe9`; secondary 66%, tertiary 56% (contrast-checked).
-- Accent: tangerine `#e8590c` (light) / `#ff7a2f` (dark), `accent-text` variants, ink-on-accent `#fff` / `#1a0d03`.
-- Status: ok `#2f9e6b`, danger `#d6334a`, warn `#c77700`.
-- Radius ladder 6 · 8 · 12 · 14 · 16 · pill. Spacing 4-based. Type: Geist (UI), Geist Mono (data), Pixelify Sans (display only, ≥ 28px). Weights 400/500/600.
-- Motion tokens 100/150/200/300 ms, default out `cubic-bezier(0.22,1,0.36,1)`, `--motion-scale`, reduced-motion = fades only.
-- Focus ring neutral 2px, offset 2px.
+Colours, type and radii are in **Revision 3** below and in `apps/web/src/styles/tokens.css`. The first version used tangerine; nothing does any more.
 
 ## Screens
 1. **Shell:** left sidebar (logo, search field with ⌘K, Home / All tools / Favorites / Recent, 12 categories with live counts, footer: "Runs on this device", theme toggle). Main area scrolls. Under 860px the sidebar becomes a drawer.
 2. **Home:** pixel headline ("Drop a file. Get it done."), one large search/drop card (drop zone + "Choose file" + paste), detected-file result list, Quick actions row, Recent, Favorites, category list rows (not a card grid), pixel dither divider between hero and content, Download desktop app + GitHub links.
 3. **Category / All tools:** title, count, filter input, sort (A–Z, Recent), list rows with icon, name, one-line description, local badge.
-4. **Tool page:** header (name, description, favorite, "Runs on this device"), input area (text and/or drop), options card, primary button, result with copy/download and meta, related tools, supported-format line.
+4. **Tool page:** see **Tool pages** at the end. There is no general page with input, options and Run any more.
 5. **Workflows:** list of saved workflows + builder: ordered steps, add step picker, per-step options, Run/Cancel, per-step progress, export/import.
 6. **Command palette (⌘K):** centered 560px, grouped results, arrow/enter, recent first.
 7. **Desktop launcher:** compact 640×84+results window opened by global shortcut (⌥Space), same palette component.
@@ -51,3 +43,28 @@ Theme: calm and organised, pixelated only through dither, halftone and mono type
 - **Wheel scope.** The wheel never appears as decoration in the app; only for a selected file (shortcut, right-click) or while dragging a file.
 - **Desktop.** No marketing, no download links (`data-web-only`), no web footers. Home is file-first: badge, headline, one drop card, search, recent and favourites, categories.
 - **Motion.** 120-240ms ease-out hover/press, the dither reveal, the wheel. No idle loops.
+
+## Tool pages
+A page is described in `packages/tools/src/ui/<category>.ts` and drawn by `apps/web/src/components/tool/`. Nothing about one tool is written in a component.
+
+| Layout | For | The page |
+|---|---|---|
+| file | files in, files out | One big drop area. Then the files on the left, the finished file and Download on the right. |
+| visual | anything you judge by eye | The picture, page or CSS large on the left, controls on the right, live. **Show the original** flips back. |
+| text | text in, text out | Two boxes side by side, live. Settings are one row above them. |
+| calculator | a few inputs, one answer | The answer large, the working below it. |
+| generator | something new each time | The result first, Copy and **Make another** under it, settings last. |
+| document | bills, letters, forms | A form in sections, the page beside it. A marked sample until the required fields are filled; it cannot be downloaded. |
+| check | is this right? | The verdict, then why, then what to do. |
+| lookup | reference lists | A search box and cards, each with Copy. |
+| editor | 13 tools with their own screen | Drop or **Try with a sample**, then the editor. |
+
+Rules
+- **One main button**, black, named after the job: "Compress images", never "Run". Where the answer is live, the button is Copy or Download.
+- **One to three choices in view.** The rest sit under **More settings**, which lists what is inside. Something required is never in there.
+- **The right control.** Two to four short choices are a segmented row, longer lists a select, amounts a slider with a number box, colours a swatch, lists real rows, dates a date picker, passwords hidden with **Show**.
+- **Labels say what you get**, with the unit inside the field. A help line only where the label cannot carry it.
+- **Files are the one coloured moment**: a green mark, the size or the saving, Download, and "What next?" which hands the file on.
+- **Errors** say what is wrong and what to do, keep everything typed, and offer a report that leaves out file names and text.
+- **Phones**: one column, targets of 44 px, no sideways scrolling, and the result is scrolled into view.
+- **Motion** is 120 to 240 ms and stops with reduced motion.

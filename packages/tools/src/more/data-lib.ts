@@ -297,7 +297,7 @@ export function jsonErrorAt(s: string): { pos: number; msg: string } | null {
       if (s[i] === "}") { i++; return; }
       for (;;) {
         ws();
-        if (s[i] !== '"') err(s[i] === undefined ? "The JSON ends too early" : "Expected a property name in double quotes");
+        if (s[i] !== '"') err(s[i] === undefined ? "The JSON ends too early" : s[i] === "," ? "There is an extra comma here" : s[i] === "}" ? "There is an extra comma before this }" : "Expected a property name in double quotes");
         str(); ws();
         if (s[i] !== ":") err("Expected ':' after the property name");
         i++; val(); ws();
@@ -310,6 +310,7 @@ export function jsonErrorAt(s: string): { pos: number; msg: string } | null {
       i++; ws();
       if (s[i] === "]") { i++; return; }
       for (;;) {
+        ws(); if (s[i] === ",") err("There is an extra comma here"); if (s[i] === "]") err("There is an extra comma before this ]");
         val(); ws();
         if (s[i] === ",") { i++; continue; }
         if (s[i] === "]") { i++; return; }

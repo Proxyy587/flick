@@ -57,6 +57,10 @@ describe("password strength", () => {
   it("common is very weak", () => { expect(passwordStrength("password").score).toBe(0); expect(passwordStrength("P@ssw0rd").issues[0]).toMatch(/common/); });
   it("runs and repeats are caught", () => { expect(passwordStrength("qwerty12345").issues.join()).toMatch(/run/); expect(passwordStrength("aaaaaaaaaaaa").score).toBe(0); });
   it("long random is strong", () => { const s = passwordStrength("x7Kp!vR2qLm9#Zt4"); expect(s.score).toBeGreaterThanOrEqual(3); });
+  it("the verdict agrees with the time, and the tips answer the problems", () => {
+    const s = passwordStrength("summer2024"); expect(s.score).toBeLessThanOrEqual(1); expect(s.tips.join()).toMatch(/Take out the year.*unrelated words/);
+    for (const pw of ["summer2024", "Summer2024!", "kfjw8xq2", "Tr0ub4dor&3", "blue-tree-9"]) { const r = passwordStrength(pw); if (/instantly|second|minute|hour/.test(r.crackTime)) expect(r.score, pw).toBeLessThanOrEqual(1); }
+  });
   it("longer beats shorter", () => { expect(passwordStrength("correct horse battery staple").bits).toBeGreaterThan(passwordStrength("Tr0ub4dor&3").bits); });
   it("humanTime", () => { expect(humanTime(0.1)).toBe("instantly"); expect(humanTime(90)).toBe("about 2 minutes"); expect(humanTime(1e15)).toBe("longer than recorded history"); });
   it("tool only reads the first line and rejects empty", async () => { const r = await run(passwordChecker, { text: "password\nsecond" }); expect(r.meta.strength).toBe("Very weak"); await expect(run(passwordChecker, { text: "" })).rejects.toThrow(); });

@@ -17,13 +17,13 @@ test("Merge PDF keeps the order you drag files into, and the new keyword pages l
     { name: "a.pdf", mimeType: "application/pdf", buffer: await pdf("AAA") },
     { name: "b.pdf", mimeType: "application/pdf", buffer: await pdf("BBB", 200) },
   ]);
-  const rows = page.locator(".filerow");
+  const rows = page.getByRole("region", { name: "Your files" }).getByRole("listitem");
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0)).toContainText("a.pdf");
   await page.getByRole("button", { name: "Move a.pdf down" }).click();
   await expect(rows.nth(0)).toContainText("b.pdf");
-  await page.getByRole("button", { name: /^Run$/ }).click();
-  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save" }).first().click()]);
+  await page.getByRole("button", { name: "Merge PDFs" }).click();
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download", exact: true }).click()]);
   const out = await PDFDocument.load(new Uint8Array(readFileSync((await dl.path())!)));
   expect(out.getPageCount()).toBe(2);
   // b.pdf is 200pt wide and was moved to the front, so page 1 must be 200 wide and page 2 300 wide
@@ -40,7 +40,7 @@ test("a file dropped anywhere on a tool page is added", async ({ page }) => {
   await page.dispatchEvent("body", "dragenter", { dataTransfer: dt });
   await expect(page.locator(".page-drop")).toBeVisible();
   await page.dispatchEvent("body", "drop", { dataTransfer: dt });
-  await expect(page.locator(".filerow")).toContainText("dropped.pdf");
+  await expect(page.getByRole("region", { name: "Your files" })).toContainText("dropped.pdf");
 });
 
 for (const slug of ["compress-pdf", "jpg-to-pdf", "protect-pdf", "word-to-pdf", "redact-pdf"]) {
@@ -54,9 +54,8 @@ for (const slug of ["compress-pdf", "jpg-to-pdf", "protect-pdf", "word-to-pdf", 
 test("on a wide screen the result sits beside the input and is visible without scrolling", async ({ page }) => {
   await page.goto("/tools/json-formatter/");
   await page.getByRole("button", { name: "Try an example" }).click();
-  await page.getByRole("button", { name: /^Run/ }).click();
-  const input = page.getByRole("region", { name: "Input" }), result = page.getByRole("region", { name: "Result" });
-  await expect(result).toBeVisible();
+  const input = page.getByLabel("Paste your JSON"), result = page.getByRole("region", { name: "Result" });
+  await expect(result).toContainText("Copy");
   const a = (await input.boundingBox())!, b = (await result.boundingBox())!;
   expect(b.x).toBeGreaterThan(a.x + a.width - 4);   // to the right, not below
   expect(b.y).toBeLessThan(860);                     // on screen with no scrolling
@@ -66,13 +65,12 @@ test("on a phone the layout stacks and nothing scrolls sideways", async ({ page 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/tools/json-formatter/");
   await page.getByRole("button", { name: "Try an example" }).click();
-  await page.getByRole("button", { name: /^Run/ }).click();
-  await expect(page.getByRole("region", { name: "Result" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Result" })).toContainText("Copy");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
 test("hovering anything inside a tool row shows the pointer cursor", async ({ page }) => {
-  await page.goto("/tools/pdf-merge/");
+  await page.goto("/c/pdf/");
   for (const sel of [".tool-row h3", ".tool-row p", ".tool-row .ico"]) {
     expect(await page.locator(sel).first().evaluate((e) => getComputedStyle(e).cursor), sel).toBe("pointer");
   }
@@ -88,4 +86,17 @@ test("settings: wheel moves reorder by drag and drop, and the look controls chan
   await expect(page.locator(".wheel-stage .wheel")).toHaveAttribute("data-style", "orbit");
   await page.getByRole("group", { name: "Tone" }).getByRole("button", { name: "Light" }).click();
   await expect(page.locator(".wheel-stage .wheel")).toHaveAttribute("data-tone", "light");
+});
+
+test("an error is short, and goes away when the box is emptied", async ({ page }) => {
+  await page.goto("/tools/http-status-codes/"); await page.waitForSelector("html[data-ready]", { state: "attached" });
+  const box = page.locator("#tk-in"); await box.fill("nothing like this ".repeat(40));
+  const error = page.locator(".tk-error"); await expect(error).toContainText("No status code matches"); expect((await error.innerText()).length).toBeLessThan(400);
+  await box.fill(""); await expect(error).toHaveCount(0); await expect(page.locator(".tk-entries")).toContainText("404");
+});
+
+test("a picture that is not one is explained", async ({ page }) => {
+  await page.goto("/tools/add-caption-to-image/"); await page.waitForSelector("html[data-ready]", { state: "attached" });
+  await page.locator('.tk input[type="file"]').last().setInputFiles({ name: "broken.png", mimeType: "image/png", buffer: Buffer.from("no picture") });
+  await expect(page.locator(".tk")).toContainText("broken.png can’t be shown");
 });

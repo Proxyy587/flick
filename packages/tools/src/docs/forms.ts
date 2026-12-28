@@ -139,7 +139,7 @@ export function layoutBill(i: BillInput, lines: BillLine[], t: BillTotals, measu
   if (t.round) row("Round off", `${t.round > 0 ? "+" : "-"} ${money(Math.abs(t.round))}`);
   f.space(3); f.add({ k: "line", x1: M, y1: f.y + 3, x2: BILL_W - M, y2: f.y + 3, color: INK, w: 1.2 }); f.space(5);
   row("TOTAL", money(t.total), true, 12);
-  f.space(11); T(`Paid by ${i.payment.toLowerCase()}`, M, 8, "r", "l", MUTED);
+  f.space(11); T(`Paid by ${i.payment === "UPI" ? "UPI" : i.payment.toLowerCase()}`, M, 8, "r", "l", MUTED);
   if (i.upi.trim() && cur === "INR") {
     const size = 92; f.space(12);
     for (const c of qrCmds(upiLink(i.upi, i.shop, t.total, cur, `Bill ${i.billNo.trim()}`.trim()), cx - size / 2, f.y, size)) f.add(c);

@@ -5,7 +5,8 @@ const card = { f16: true, fallback: false, maxBuffer: 2 ** 32, maxBinding: 2 ** 
 const names = (m: BgMode, d: Partial<Device>) => chooseModels(m, { ...pc, ...d }).map((c) => `${c.model.id} ${c.provider}`);
 describe("choosing a model", () => {
   it("offers three modes and pins every download", () => {
-    expect(BG_MODES.map((m) => m.id)).toEqual(["auto", "lite", "full"]);
+    expect(BG_MODES.map((m) => m.id)).toEqual(["auto", "small", "lite", "full"]);
+    expect(names("small", {})).toEqual(["compact wasm"]);
     for (const m of [FULL, LITE]) { expect(m.urls[0]).toMatch(/\/resolve\/[0-9a-f]{40}\//); expect(m.sha256).toHaveLength(64); }
     expect(COMPACT.bytes / COMPACT.urls.length).toBeLessThan(25 * 1024 * 1024);
   });

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LIMITS as SERVER, POST, sniff, tooMany } from "../../api/feedback";
-import { LIMITS, browserName } from "./feedback";
+import { LIMITS, browserName, scrubError } from "./feedback";
 
 const HOOK = "https://discord.com/api/webhooks/123/abc-DEF_9";
 const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10, 0, 0]);
@@ -50,4 +50,17 @@ describe("feedback relay", () => {
   it("slows down repeats", () => { for (let i = 0; i < 5; i++) expect(tooMany("me", 1000 + i)).toBe(false); expect(tooMany("me", 2000)).toBe(true); expect(tooMany("me", 2000 + 11 * 60_000)).toBe(false); });
   it("knows a file by its contents", () => { expect(sniff(png)?.ext).toBe("png"); expect(sniff(new TextEncoder().encode("héllo"))?.ext).toBe("txt"); expect(sniff(new Uint8Array([1, 0, 2]))).toBeNull(); expect(sniff(new Uint8Array())).toBeNull(); });
   it("names browsers", () => expect(browserName("Mozilla/5.0 Chrome/140.0 Safari/537.36 Edg/140.0")).toBe("Edge 140"));
+});
+
+describe("what an error report says", () => {
+  it("leaves out file names, quoted text and anything the person typed", () => {
+    expect(scrubError("salary of maria.pdf could not be read as a PDF.", [], ["salary of maria.pdf"])).toBe("[file] could not be read as a PDF.");
+    expect(scrubError("b.pdf could not be read.", [], ["b.pdf"])).toBe("[file] could not be read.");
+    const typed = "Filter Coffee | two | 40\nBun | 1 | 30", s = scrubError('Line 1 (Filter Coffee): the quantity "two" must be a number above zero. Coffee!', [typed], []);
+    expect(s).not.toMatch(/coffee|filter|two/i); expect(s).toContain("must be"); expect(s).toContain("number above zero");
+    expect(scrubError("Unexpected token secret123 at line 4", ['{"a": secret123}'], [])).not.toContain("secret123");
+  });
+  it("tells the channel which tool, when the form was opened from one", async () => {
+    await post({ message: "hi", tool: "Merge PDF", error: "could not be read" }); expect(payload().embeds[0].fields.map((f: { name: string }) => f.name)).toEqual(["Tool", "Message shown"]);
+  });
 });

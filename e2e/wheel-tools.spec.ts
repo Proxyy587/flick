@@ -5,6 +5,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { unzipSync } from "../packages/tools/node_modules/fflate";
+import * as tool from "./tool";
 
 /** The tools and small editors the wheel opens, each run with a real file. */
 const test = base.extend({
@@ -27,24 +28,20 @@ test.beforeAll(async ({ browser }) => {
 });
 interface F { name: string; mimeType: string; buffer: Buffer }
 const mp = (name: string, buffer: Buffer, mimeType: string): F => ({ name, buffer, mimeType });
-async function run(page: Page, id: string, files: F | F[], opts: Record<string, string> = {}) {
-  await page.goto(`/tools/${id}/`); await page.locator('input[type="file"]').last().setInputFiles(files);
-  for (const [k, v] of Object.entries(opts)) { const f = page.locator(`#opt-${k}`); if (await f.evaluate((e) => e.tagName === "SELECT")) await f.selectOption(v); else await f.fill(v); }
-  await page.getByRole("button", { name: /^Run$/ }).click(); await expect(page.locator(".result")).toBeVisible({ timeout: 25_000 }); await expect(page.locator(".notice.err")).toHaveCount(0);
-}
+const run = tool.run;
 async function saved(page: Page, press: () => Promise<unknown>) { const [d] = await Promise.all([page.waitForEvent("download", { timeout: 25_000 }), press()]); return { name: d.suggestedFilename(), bytes: readFileSync((await d.path())!) }; }
-const first = (page: Page) => saved(page, () => page.locator(".result .filerow").first().getByRole("button", { name: "Save" }).click());
+const first = async (page: Page) => (await tool.save(page))[0]!;
 /** Length, size and streams, read by ffprobe where it is installed. */
 function probe(b: Buffer, ext: string): { format: { duration?: string }; streams: { codec_type: string; width?: number; height?: number }[] } | null { const f = join(mkdtempSync(join(tmpdir(), "flick-")), `x.${ext}`); writeFileSync(f, b); try { return JSON.parse(execFileSync("ffprobe", ["-v", "error", "-show_format", "-show_streams", "-of", "json", f]).toString()); } catch (e) { if ((e as { code?: string }).code === "ENOENT") return null; throw e; } }
-const calm = async (page: Page) => { await page.evaluate(async () => { await Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))); });   // the coffee nudge fades in when it likes
-  const r = await new AxeBuilder({ page }).exclude(".nudge").withTags(["wcag2a", "wcag2aa"]).analyze(); expect(r.violations.map((v) => `${v.id}: ${v.nodes[0]!.target}`)).toEqual([]); };
+const calm = async (page: Page) => { await page.evaluate(async () => { await Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))); });   // axe would measure a fade half way
+  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze(); expect(r.violations.map((v) => `${v.id}: ${v.nodes[0]!.target}`)).toEqual([]); };
 
 test.describe.configure({ mode: "parallel" });
 test("merge videos joins clips of different shapes", async ({ page }) => {
   await run(page, "video-joiner", [mp("a.webm", clip, "video/webm"), mp("b.webm", wide, "video/webm")]); const r = await first(page), p = probe(r.bytes, r.name.split(".").pop()!); expect(r.name).toMatch(/^a-merged\./);
   if (p) { const v = p.streams.find((s) => s.codec_type === "video")!; expect([v.width, v.height]).toEqual([320, 180]); expect(p.streams.some((s) => s.codec_type === "audio")).toBe(true); }
 });
-test("fit video under a size leaves a small one alone", async ({ page }) => { await run(page, "video-to-size", mp("a.webm", clip, "video/webm"), { mb: "25" }); await expect(page.locator(".result")).toContainText("nothing was changed"); });
+test("fit video under a size leaves a small one alone", async ({ page }) => { await run(page, "video-to-size", mp("a.webm", clip, "video/webm"), { mb: "25" }); await expect(page.locator(".tk")).toContainText("nothing was changed"); });
 test("fit video under a size really shrinks a big one", async ({ page }) => {
   test.setTimeout(60_000); await page.goto("/tools/video-to-size/");
   // 4 s of noise at a high bitrate is over the 1 MB minimum.
@@ -63,24 +60,24 @@ test("annotate: draw, number, write, undo, save", async ({ page }) => {
   const drag = async (x0: number, y0: number, x1: number, y1: number) => { await page.mouse.move(b.x + b.width * x0, b.y + b.height * y0); await page.mouse.down(); await page.mouse.move(b.x + b.width * x1, b.y + b.height * y1, { steps: 4 }); await page.mouse.up(); };
   await drag(0.6, 0.6, 0.8, 0.8); await expect(c).toHaveAttribute("aria-label", /1 marks/); await page.keyboard.press("b"); await drag(0.1, 0.1, 0.3, 0.3); await page.keyboard.press("n"); await page.mouse.click(b.x + b.width * 0.5, b.y + b.height * 0.2); await page.keyboard.press("t"); await page.mouse.click(b.x + b.width * 0.55, b.y + b.height * 0.45); await page.keyboard.type("Look here"); await page.keyboard.press("Enter"); await expect(c).toHaveAttribute("aria-label", /4 marks/);
   await page.keyboard.press("v"); await page.mouse.click(b.x + b.width * 0.9, b.y + b.height * 0.1); await page.getByRole("button", { name: "Undo" }).click(); await page.getByRole("button", { name: "Undo" }).click(); await expect(c).toHaveAttribute("aria-label", /3 marks|2 marks/); await calm(page);
-  const r = await saved(page, () => page.getByRole("button", { name: "Save picture" }).click()); expect(r.name).toBe("shot-marked.png"); expect(r.bytes.equals(shot)).toBe(false);
+  const r = await saved(page, () => page.getByRole("button", { name: "Download picture" }).click()); expect(r.name).toBe("shot-marked.png"); expect(r.bytes.equals(shot)).toBe(false);
 });
 test("share safely finds and covers private details by itself", async ({ page }) => {
   await page.goto("/tools/share-safely/"); await page.locator('input[type="file"]').first().setInputFiles(mp("shot.png", shot, "image/png")); await expect(page.locator(".mini-found li")).toHaveCount(2, { timeout: 25_000 }); await expect(page.locator(".mini-found")).toContainText("Email"); await expect(page.locator(".mini-found")).toContainText("Card number"); await calm(page);
-  const r = await saved(page, () => page.getByRole("button", { name: "Save picture" }).click()); const px = await page.evaluate(async (b64) => { const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob()), c = new OffscreenCanvas(bmp.width, bmp.height), g = c.getContext("2d")!; g.drawImage(bmp, 0, 0); return [[100, 160], [380, 160], [200, 290], [440, 290], [700, 500]].map(([x, y]) => g.getImageData(x!, y!, 1, 1).data[0]); }, r.bytes.toString("base64")); [17, 17, 17, 17, 255].forEach((want, i) => expect(Math.abs(px[i]! - want)).toBeLessThanOrEqual(2));   // Brave shifts canvas pixels by a hair to stop fingerprinting
+  const r = await saved(page, () => page.getByRole("button", { name: "Download picture" }).click()); const px = await page.evaluate(async (b64) => { const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob()), c = new OffscreenCanvas(bmp.width, bmp.height), g = c.getContext("2d")!; g.drawImage(bmp, 0, 0); return [[100, 160], [380, 160], [200, 290], [440, 290], [700, 500]].map(([x, y]) => g.getImageData(x!, y!, 1, 1).data[0]); }, r.bytes.toString("base64")); [17, 17, 17, 17, 255].forEach((want, i) => expect(Math.abs(px[i]! - want)).toBeLessThanOrEqual(2));   // Brave shifts canvas pixels by a hair to stop fingerprinting
 });
 test("scan to PDF finds the page and saves one page per photo", async ({ page }) => {
   await page.goto("/tools/scan-to-pdf/"); await page.locator('input[type="file"]').first().setInputFiles([mp("p1.png", paper, "image/png"), mp("p2.png", paper, "image/png")]); await expect(page.getByText("The page was found for you")).toBeVisible(); const at = await page.locator(".mini-corner").first().evaluate((e) => [parseFloat((e as HTMLElement).style.left), parseFloat((e as HTMLElement).style.top)]); expect(Math.abs(at[0]! - 22)).toBeLessThan(2.5); expect(Math.abs(at[1]! - 10)).toBeLessThan(2.5);
-  await page.getByRole("button", { name: "Result", exact: true }).click(); await expect(page.locator(".mini-page")).toBeVisible(); await calm(page); const r = await saved(page, () => page.getByRole("button", { name: /Save PDF \(2 pages\)/ }).click()); expect(r.bytes.subarray(0, 5).toString()).toBe("%PDF-"); expect(r.name).toBe("p1-scan.pdf");
+  await page.getByRole("button", { name: "Result", exact: true }).click(); await expect(page.locator(".mini-page")).toBeVisible(); await calm(page); const r = await saved(page, () => page.getByRole("button", { name: /Download PDF \(2 pages\)/ }).click()); expect(r.bytes.subarray(0, 5).toString()).toBe("%PDF-"); expect(r.name).toBe("p1-scan.pdf");
 });
 test("burn in subtitles from an SRT", async ({ page }) => {
   await page.goto("/tools/burn-subtitles/"); await page.locator('input[type="file"]').first().setInputFiles([mp("a.webm", clip, "video/webm"), mp("a.srt", Buffer.from("1\n00:00:00,000 --> 00:00:01,900\nHello there\n"), "application/x-subrip")]); await expect(page.locator(".mini-cues li")).toHaveCount(1); await calm(page);
-  const r = await saved(page, () => page.getByRole("button", { name: "Save video" }).click()); expect(r.name).toMatch(/^a-subtitled\./); expect(r.bytes.length).toBeGreaterThan(1000);
+  const r = await saved(page, () => page.getByRole("button", { name: "Download video" }).click()); expect(r.name).toMatch(/^a-subtitled\./); expect(r.bytes.length).toBeGreaterThan(1000);
 });
 test("read aloud opens a file and says so when no voice is installed", async ({ page }) => { await page.goto("/tools/read-aloud/"); await page.locator('input[type="file"]').first().setInputFiles(mp("a.txt", Buffer.from("One. Two. Three."), "text/plain")); await expect(page.getByLabel("Text to read")).toHaveValue("One. Two. Three."); await calm(page); });
 test("voice recorder records, and saves a WAV", async ({ browser }) => {
   const b = await browser.browserType().launch({ args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] }), page = await (await b.newContext({ baseURL: "http://localhost:3100", acceptDownloads: true })).newPage(); await page.goto("/tools/audio-recorder/"); await page.getByRole("button", { name: "Record" }).click(); await expect(page.getByRole("button", { name: "Finish" })).toBeVisible(); await page.waitForTimeout(1500); await page.getByRole("button", { name: "Pause" }).click(); await page.getByRole("button", { name: "Continue" }).click(); await page.waitForTimeout(400); await calm(page); await page.getByRole("button", { name: "Finish" }).click();
-  const r = await saved(page, () => page.getByRole("button", { name: "Save as WAV" }).click()); expect(r.bytes.subarray(0, 4).toString()).toBe("RIFF"); expect(r.bytes.length).toBeGreaterThan(40_000); await b.close();
+  const r = await saved(page, () => page.getByRole("button", { name: "Download as WAV" }).click()); expect(r.bytes.subarray(0, 4).toString()).toBe("RIFF"); expect(r.bytes.length).toBeGreaterThan(40_000); await b.close();
 });
 test("PDF to Word gives a file Word can open", async ({ page }) => {
   await page.goto("/tools/pdf-to-word/"); const pdf = Buffer.from(await page.evaluate(() => { const o = ["<</Type/Catalog/Pages 2 0 R>>", "<</Type/Pages/Kids[3 0 R]/Count 1>>", "<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 300]/Contents 4 0 R/Resources<</Font<</F 5 0 R>>>>>>", "<</Length 44>>stream\nBT /F 18 Tf 40 200 Td (Hello from Flick) Tj ET\nendstream", "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"]; let s = "%PDF-1.4\n"; const at = o.map((x, i) => { const p = s.length; s += `${i + 1} 0 obj${x}endobj\n`; return p; }); const x = s.length; return `${s}xref\n0 6\n0000000000 65535 f \n${at.map((p) => `${String(p).padStart(10, "0")} 00000 n \n`).join("")}trailer<</Size 6/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`; }));

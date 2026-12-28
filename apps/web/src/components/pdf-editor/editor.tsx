@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PDFDocument } from "pdf-lib";
 import { exportPdf, listFormFields, type Annot, type EditDoc, type FieldValue, type FormFieldInfo, type PageSpec } from "@flick/tools/src/pdf-edit";
 import { DropZone } from "../dropzone";
+import { TryOne, toFile } from "../mini/kit";
 import { useApp } from "../app";
 import { SIcon, type StudioIcon } from "../studio/icons";
 import { useHistory } from "../studio/history";
@@ -205,6 +206,7 @@ export function PdfEditor({ heading, blurb }: { heading?: string; blurb?: string
         <h1 className="page-title">{heading ?? "PDF Editor"}</h1>
         <p className="muted">{blurb ?? "Edit text, whiteout, highlight, draw, sign, fill forms, and rearrange pages. Your file never leaves this device."}</p>
         <DropZone multiple={false} accept="application/pdf,.pdf" title={busy ? "Opening…" : "Drop a PDF to edit"} hint="PDF · up to 200 MB" onFiles={(f) => void openFiles(f, true)} />
+        {!busy && <TryOne make={() => import("@flick/tools/src/example-files").then((m) => m.exampleFile("pdf")).then(toFile)} use={(f) => void openFiles([f], true)}>Try it with a sample PDF</TryOne>}
         {error && <div className="notice err" role="alert"><div><div style={{ fontWeight: 500 }}>That didn’t work</div><pre>{error}</pre></div></div>}
       </div>
       {locked && <PasswordDialog name={locked.name} error={pwErr} busy={busy === "Unlocking"} onSubmit={(pw) => void submitPassword(pw)} onClose={() => { setLocked(null); setPwErr(""); }} />}

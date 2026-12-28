@@ -8,7 +8,6 @@ test.beforeEach(async ({ page }) => {
   got = []; status = 200; process.env.DISCORD_FEEDBACK_WEBHOOK = "https://discord.com/api/webhooks/1/test";
   globalThis.fetch = (async (_u: string, o: RequestInit) => { const f = o.body as FormData; got.push({ payload: JSON.parse(f.get("payload_json") as string), files: [...f.entries()].filter(([k]) => k.startsWith("files")).map(([, v]) => v as File) }); return new Response("{}", { status }); }) as typeof fetch;
   await page.route("**/api/feedback/", async (r) => { const q = r.request(), h = await q.allHeaders(); const a = await POST(new Request(q.url(), { method: "POST", headers: { origin: "http://localhost:3100", host: "localhost:3100", "content-type": h["content-type"]!, "x-forwarded-for": `${Math.random()}` }, body: q.postDataBuffer()! as unknown as BodyInit })); await r.fulfill({ status: a.status, contentType: "application/json", body: await a.text() }); });
-  await page.addInitScript(() => localStorage.setItem("gb:support:v3", JSON.stringify({ last: Date.now(), asks: 1, done: true })));
 });
 const open = async (page: Page) => { await page.goto("/settings/"); await page.locator("main").getByRole("button", { name: "Send feedback" }).click(); return page.getByRole("dialog", { name: "Send feedback" }); };
 const picture = (page: Page, w: number, h: number) => page.evaluate(async ([w, h]) => { const c = document.createElement("canvas"); c.width = w!; c.height = h!; const g = c.getContext("2d")!, d = g.createImageData(w!, h!); for (let i = 0; i < d.data.length; i++) d.data[i] = i % 4 === 3 ? 255 : (Math.random() * 256) | 0; g.putImageData(d, 0, 0); return c.toDataURL("image/png").split(",")[1]!; }, [w, h]).then((b) => Buffer.from(b, "base64"));
@@ -40,4 +39,20 @@ test("feedback: paste, drop, search and footer; no access problems", async ({ pa
   await d.getByRole("button", { name: "Close" }).click(); await page.keyboard.press("ControlOrMeta+k"); await page.getByRole("combobox").fill("feedback"); await page.getByRole("option", { name: /Send feedback/ }).click(); await expect(d).toBeVisible();
   for (const path of ["/", "/download/"]) { await page.goto(path); await page.locator("header.l-nav").getByRole("button", { name: "feedback" }).click(); await expect(d).toBeVisible(); }
   await page.goto("/"); await page.locator("footer").getByRole("button", { name: "send feedback" }).click(); await expect(d).toBeVisible();
+});
+
+test("feedback: a failed tool can be reported without the file, its name or what was typed", async ({ page }) => {
+  await page.goto("/tools/pdf-merge/");
+  await page.locator('input[type="file"]').first().setInputFiles([{ name: "salary-of-maria.pdf", mimeType: "application/pdf", buffer: Buffer.from("no") }, { name: "b.pdf", mimeType: "application/pdf", buffer: Buffer.from("no") }]);
+  await page.getByRole("button", { name: "Merge PDFs" }).click(); await expect(page.locator(".tk-error")).toContainText("salary-of-maria.pdf"); await page.getByRole("button", { name: "Tell us what happened" }).click();
+  const d = page.getByRole("dialog", { name: "Send feedback" }); await expect(d.locator(".fb-about")).toContainText("About Merge PDF"); await expect(d.locator(".fb-about")).toContainText("could not be read as a PDF");
+  await d.getByRole("textbox").first().fill("It did not open"); await d.getByRole("button", { name: "Send feedback" }).click(); await expect(page.getByText("Your feedback was sent")).toBeVisible();
+  expect(JSON.stringify(got[0]!.payload)).toContain("Merge PDF"); expect(JSON.stringify(got[0]!.payload)).not.toContain("maria"); expect(got[0]!.files).toEqual([]);
+});
+test("feedback: the question after a result, and a button that is always there and covers nothing", async ({ page }) => {
+  await page.goto("/tools/password-strength-checker/"); await page.getByRole("button", { name: "Try an example" }).click();
+  const ask = page.getByRole("group", { name: "Did this work for you?" }); await ask.getByRole("button", { name: "No" }).click();
+  const d = page.getByRole("dialog", { name: "Send feedback" }); await expect(d.locator(".fb-about")).toContainText("Password Strength Checker"); await d.getByRole("button", { name: "Leave this out" }).click(); await expect(d.locator(".fb-about")).toHaveCount(0); await page.keyboard.press("Escape");
+  await ask.getByRole("button", { name: "Yes" }).click(); await expect(page.getByText("Good to hear. Thanks!")).toBeVisible(); expect(got).toEqual([]);
+  await expect(page.locator(".side-feedback")).toBeInViewport(); await page.setViewportSize({ width: 390, height: 844 }); await expect(page.locator(".top-feedback")).toBeInViewport();
 });

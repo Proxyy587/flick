@@ -88,7 +88,11 @@ export const imageCompressor = defineTool({
       before += f.size; after += keep ? f.size : bytes.length;
       return { name: `${stem(f.name)}-compressed.${EXT[mime]}`, mime, bytes: keep ? f.bytes : bytes };
     });
-    return result(r, { before: formatBytes(before), after: formatBytes(after), saved: `${Math.max(0, Math.round((1 - after / before) * 100))}%` });
+    const saved = Math.max(0, Math.round((1 - after / before) * 100));
+    return { ...result(r, { before: formatBytes(before), after: formatBytes(after), saved: `${saved}%` }), view: saved > 0
+      ? { kind: "headline" as const, title: `${saved}% smaller`, detail: `${formatBytes(before)} is now ${formatBytes(after)}` }
+      : after > before ? { kind: "headline" as const, title: "This file type made it bigger", detail: `${formatBytes(before)} became ${formatBytes(after)}. Choose “Same type as the original” to keep the smaller one.` }
+      : { kind: "headline" as const, title: "Already as small as it gets here", detail: `Still ${formatBytes(after)}. Lower the quality or shrink the picture to save more.` } };
   },
 });
 

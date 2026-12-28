@@ -23,7 +23,7 @@ export function autoToolSeo(t: ToolDefinition, siblings: ToolDefinition[]): Page
   const steps = [
     files ? "Drop your file onto the tool, or choose it from your device." : "Type or paste your input into the box.",
     ...(opts.length ? [`Set the options you need: ${opts.join(", ")}.`] : ["There are no settings to choose."]),
-    "Run the tool and read the result.",
+    "The result appears on the page.",
     "Download the result, or copy it if it is text.",
   ];
   const faq: [string, string][] = [
@@ -37,7 +37,7 @@ export function autoToolSeo(t: ToolDefinition, siblings: ToolDefinition[]): Page
   return {
     keyword: lower, more: [...new Set([...t.keywords, `${lower} online`, `free ${lower}`])].slice(0, 6),
     title, desc: cut(d, 155), h1: `${name} online`,
-    intro: `${desc} ${name} runs on your device, so nothing is sent to a server. ${opts.length ? "Choose your options, run it" : "Run it"}, then download or copy the result.`,
+    intro: `${desc} ${name} runs on your device, so nothing is sent to a server. Download or copy the result when it looks right.`,
     steps: steps.slice(0, 5), faq, related: rel,
   };
 }

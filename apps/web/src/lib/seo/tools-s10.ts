@@ -95,9 +95,9 @@ export const TOOL_SEO_S10: Record<string, PageCopy> = {
   "emi-calculator": {
     keyword: "emi calculator", more: ["loan emi calculator", "emi formula", "home loan emi calculator", "equated monthly installment", "car loan emi"],
     title: "EMI Calculator: Monthly Installment and Total Interest", desc: "Calculate the EMI (equated monthly installment) on a loan, with total interest and total payable. Optional payment table. Runs on your device.",
-    h1: "calculate the EMI on your loan",
+    h1: "Calculate the EMI on your loan",
     intro: "EMI stands for equated monthly installment, the fixed amount you pay each month on a loan. Enter the amount, the yearly rate and the length, and you get your EMI, total interest and total paid. It is rounded to the cent and runs on your device.",
-    steps: ["Enter the Loan amount and the Yearly interest rate (%).", "Enter the Loan length and choose whether it is in Years or Months.", "Pick a Payment table if you want to see the balance month by month or year by year.", "Read your Monthly EMI, the total interest and the number of payments."],
+    steps: ["Enter how much you are borrowing. Type it or use the slider.", "Enter the interest rate per year.", "Say how long you will pay, in months or years.", "Read your monthly EMI. Below it are the total interest and everything you will pay back.", "Choose By year or By month to see the payment table."],
     faq: [["What does EMI mean?", "Equated monthly installment: one fixed payment each month that covers both interest and part of the principal."], ["How does a longer loan change the EMI?", "The monthly amount falls, but you pay more total interest. Try both lengths and compare the totals."], ["Does it support part-payments or changing rates?", "No. It assumes a fixed rate and equal payments for the whole term."]],
     related: ["loan-calculator", "mortgage-calculator", "sip-calculator", "simple-interest-calculator"],
   },

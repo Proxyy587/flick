@@ -1,6 +1,5 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { SupportNudge } from "./support-nudge";
 
 interface Ctx { openPalette: () => void; toast: (msg: string) => void; openMenu: () => void }
 const AppCtx = createContext<Ctx>({ openPalette() {}, toast() {}, openMenu() {} });
@@ -16,7 +15,6 @@ export function AppProvider({ children, onPalette, onMenu }: { children: ReactNo
   return (
     <AppCtx.Provider value={{ openPalette: onPalette, openMenu: onMenu, toast }}>
       {children}
-      <SupportNudge />
       <div className="toasts" role="status" aria-live="polite">{toasts.map((t) => <div key={t.id} className="toast">{t.msg}</div>)}</div>
     </AppCtx.Provider>
   );

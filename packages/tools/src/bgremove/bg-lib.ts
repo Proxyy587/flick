@@ -29,28 +29,29 @@ export function cleanEdges(rgba: Uint8ClampedArray, mask: Uint8ClampedArray, fg:
 }
 
 /** What people choose. Auto picks one of the models below for the device. */
-export type BgMode = "auto" | "lite" | "full";
+export type BgMode = "auto" | "small" | "lite" | "full";
 export const BG_MODES: { id: BgMode; name: string; blurb: string }[] = [
   { id: "auto", name: "Auto", blurb: "Picks the best one your device can run well." },
-  { id: "lite", name: "Lite", blurb: "94 MB, downloaded once. Good edges on any computer." },
-  { id: "full", name: "Full", blurb: "451 MB, downloaded once. The most detail. Best with a graphics card." },
+  { id: "small", name: "Quick", blurb: "42 MB. The quickest to get. Rougher edges around hair." },
+  { id: "lite", name: "Better edges", blurb: "94 MB, downloaded once. Good edges on any computer." },
+  { id: "full", name: "Finest edges", blurb: "451 MB, downloaded once. The most detail. Best with a graphics card." },
 ];
 export const isMode = (v: unknown): v is BgMode => BG_MODES.some((m) => m.id === v);
 
 /** `urls` starting with "/" are served from this site. The BiRefNet weights (MIT) are too big for that and come from Hugging Face, pinned to one revision and checked by SHA-256. */
 export interface BgModel { id: "full" | "lite" | "compact"; name: string; urls: string[]; bytes: number; sha256: string; size: number; kind: "birefnet" | "u2net" }
 const HF = "https://huggingface.co";
-export const FULL: BgModel = { id: "full", name: "Full", size: 512, kind: "birefnet", bytes: 473_435_223, sha256: "6ea208a51de23aab41f42489e5764d1c9d70896fbef5f0a0666404dcd3c3b3d8", urls: [`${HF}/naddy24/birefnet-512-webgpu/resolve/ca02a86c094927479e2be583abe87f8ea73fcfda/onnx/model_fp16.onnx`] };
-export const LITE: BgModel = { id: "lite", name: "Lite", size: 512, kind: "birefnet", bytes: 98_484_532, sha256: "eff9216bb2f9d3f023d9c2b7196845a7485739ab1f231593633e4d2344ffc516", urls: [`${HF}/studioludens/birefnet-lite-512/resolve/4a3c40c36c94093cc1e724d9ea428b8fa4b57dc7/onnx/model_fp16.onnx`] };
+export const FULL: BgModel = { id: "full", name: "Finest edges", size: 512, kind: "birefnet", bytes: 473_435_223, sha256: "6ea208a51de23aab41f42489e5764d1c9d70896fbef5f0a0666404dcd3c3b3d8", urls: [`${HF}/naddy24/birefnet-512-webgpu/resolve/ca02a86c094927479e2be583abe87f8ea73fcfda/onnx/model_fp16.onnx`] };
+export const LITE: BgModel = { id: "lite", name: "Better edges", size: 512, kind: "birefnet", bytes: 98_484_532, sha256: "eff9216bb2f9d3f023d9c2b7196845a7485739ab1f231593633e4d2344ffc516", urls: [`${HF}/studioludens/birefnet-lite-512/resolve/4a3c40c36c94093cc1e724d9ea428b8fa4b57dc7/onnx/model_fp16.onnx`] };
 /** The small model that ships with the site. It is what phones can hold in memory, and the last resort when nothing else can be downloaded or started. */
-export const COMPACT: BgModel = { id: "compact", name: "Small", size: 320, kind: "u2net", bytes: 44_173_029, sha256: "75da6c8d2f8096ec743d071951be73b4a8bc7b3e51d9a6625d63644f90ffeedb", urls: ["/bg/models/silueta.onnx.0", "/bg/models/silueta.onnx.1"] };
+export const COMPACT: BgModel = { id: "compact", name: "Quick", size: 320, kind: "u2net", bytes: 44_173_029, sha256: "75da6c8d2f8096ec743d071951be73b4a8bc7b3e51d9a6625d63644f90ffeedb", urls: ["/bg/models/silueta.onnx.0", "/bg/models/silueta.onnx.1"] };
 
 export interface Choice { model: BgModel; provider: "webgpu" | "wasm" }
 /** What the page found out about the device. `gpu` is null when there is no usable one. */
 export interface Device { gpu: { f16: boolean; fallback: boolean; maxBuffer: number; maxBinding: number } | null; memoryGB?: number; phone: boolean; slowNet: boolean }
 /** Models to try, best first. The limits for the large model follow BG0 (Apache-2.0, github.com/opencoredev/bg0): they decide what to attempt, and a failure still falls through to the next one. */
 export function chooseModels(mode: BgMode, d: Device): Choice[] {
-  const small: Choice = { model: COMPACT, provider: "wasm" }; if (d.phone) return [small];   // BiRefNet needs over 1 GB and phones close the tab
+  const small: Choice = { model: COMPACT, provider: "wasm" }; if (d.phone || mode === "small") return [small];   // BiRefNet needs over 1 GB and phones close the tab
   const low = !!d.memoryGB && d.memoryGB < 4, gpu = !!d.gpu && d.gpu.f16 && !d.gpu.fallback, big = gpu && !low && d.gpu!.maxBuffer >= 256 * 1024 ** 2 && d.gpu!.maxBinding >= 128 * 1024 ** 2;
   const out: Choice[] = [];
   if (mode === "full") out.push({ model: FULL, provider: gpu ? "webgpu" : "wasm" }); else if (mode === "auto" && big && !d.slowNet) out.push({ model: FULL, provider: "webgpu" });

@@ -6,7 +6,7 @@ import { DropZone } from "../dropzone";
 import { useApp } from "../app";
 import { SIcon } from "../studio/icons";
 import { platform } from "@/lib/platform";
-import { Hero, Oops, Section, saveBlob, stem, useIncoming } from "./kit";
+import { Hero, Oops, Section, TryOne, saveBlob, stem, useIncoming } from "./kit";
 
 interface Page { id: number; name: string; url: string; bmp: ImageBitmap; quad: Quad; auto: boolean; turn: 0 | 90 | 180 | 270; ink: Ink }
 const MAX = 60, INKS: [Ink, string][] = [["clean", "Clean"], ["gray", "Grey"], ["bw", "B&W"], ["photo", "Photo"]], CORNERS = ["Top left", "Top right", "Bottom right", "Bottom left"];
@@ -48,7 +48,7 @@ export function ScanEditor({ heading, blurb }: { heading?: string; blurb?: strin
     } catch { toast("Could not make the PDF"); } finally { setBusy(null); }
   };
   const saveJpg = async () => { if (!p) return; setBusy("Saving"); try { await saveBlob(`${stem(p.name)}-scan.jpg`, await jpeg(develop(p, 2600), 0.9)); } catch { toast("Could not save the picture"); } finally { setBusy(null); } };
-  if (!p) return <Hero title={heading ?? "Scan to PDF"} error={error} blurb={blurb ?? "Turn photos of paper into a clean PDF. The page is found, straightened and whitened on your device."}><DropZone accept="image/*" title="Drop photos of your pages" hint="JPG · PNG · WebP, one photo per page" onFiles={(f) => void add(f)} /></Hero>;
+  if (!p) return <Hero title={heading ?? "Scan to PDF"} error={error} blurb={blurb ?? "Turn photos of paper into a clean PDF. The page is found, straightened and whitened on your device."}><DropZone accept="image/*" title="Drop photos of your pages" hint="JPG · PNG · WebP, one photo per page" onFiles={(f) => void add(f)} /><TryOne make={() => import("@/lib/example-art").then((m) => m.samplePaper())} use={(f) => void add([f])}>Try it with a sample photo</TryOne></Hero>;
   return (
     <div className="st bgr mini">
       <div className="st-bar ocr-bar">
@@ -70,8 +70,8 @@ export function ScanEditor({ heading, blurb }: { heading?: string; blurb?: strin
         <aside className="bgr-side" aria-label="Options">
           <Section title="Corners" hint={p.auto ? "The page was found for you. Drag a corner to fix it." : "Drag the corners onto the edges of the page."}><div className="row-flex"><button className="btn btn-secondary btn-sm" onClick={() => { const q = detect(p.bmp); patch({ quad: q, auto: q !== FULL }); if (q === FULL) toast("No clear page edge was found"); }}>Find again</button><button className="btn btn-ghost btn-sm" onClick={() => patch({ quad: FULL, auto: false })}>Whole photo</button></div></Section>
           <Section title="Look"><div className="seg" role="group" aria-label="Look">{INKS.map(([k, n]) => <button key={k} aria-pressed={p.ink === k} onClick={() => { patch({ ink: k }); setView("result"); }}>{n}</button>)}</div><div className="row-flex"><button className="btn btn-secondary btn-sm" onClick={() => { patch({ turn: ((p.turn + 90) % 360) as Page["turn"] }); setView("result"); }}>Turn right</button>{pages.length > 1 && <button className="btn btn-ghost btn-sm" onClick={() => { patch({ ink: p.ink }, true); toast("Same look on every page"); }}>Use on all</button>}</div></Section>
-          <Section title="Save"><label className="ocr-field"><span>Page size</span><select className="select" value={paper} onChange={(e) => setPaper(e.target.value)}><option value="a4">A4</option><option value="letter">US Letter</option><option value="fit">Same shape as the scan</option></select></label>
-            <button className="btn btn-primary" disabled={!!busy} onClick={() => void savePdf()}>{busy ?? `Save PDF (${pages.length} ${pages.length === 1 ? "page" : "pages"})`}</button><button className="btn btn-secondary btn-sm" disabled={!!busy} onClick={() => void saveJpg()}>Save this page as JPG</button></Section>
+          <Section title="Keep it"><label className="ocr-field"><span>Page size</span><select className="select" value={paper} onChange={(e) => setPaper(e.target.value)}><option value="a4">A4</option><option value="letter">US Letter</option><option value="fit">Same shape as the scan</option></select></label>
+            <button className="btn btn-primary" disabled={!!busy} onClick={() => void savePdf()}>{busy ?? `Download PDF (${pages.length} ${pages.length === 1 ? "page" : "pages"})`}</button><button className="btn btn-secondary btn-sm" disabled={!!busy} onClick={() => void saveJpg()}>Download this page as JPG</button></Section>
         </aside>
       </div>
     </div>

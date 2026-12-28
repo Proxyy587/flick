@@ -1,6 +1,7 @@
 import { expect, test as base, type Page } from "@playwright/test";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { readFileSync } from "node:fs";
+import * as tool from "./tool";
 
 const test = base.extend({
   page: async ({ page }, use) => {
@@ -9,17 +10,13 @@ const test = base.extend({
     await use(page);
   },
 });
-async function save(page: Page) {
-  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save" }).first().click()]);
-  return { name: dl.suggestedFilename(), bytes: new Uint8Array(readFileSync((await dl.path())!)) };
-}
-const run = (page: Page) => page.getByRole("button", { name: /^(Run|Generate)$/ }).click();
-const fill = async (page: Page, label: string | RegExp, v: string) => page.getByLabel(label).first().fill(v);
+const save = async (page: Page, index = 0) => (await tool.save(page))[index]!;
+const run = (page: Page) => tool.done(page);
 
 test("Rent Receipt makes twelve receipts, three to a page", async ({ page }) => {
   await page.goto("/tools/rent-receipt-generator/");
-  await fill(page, /Tenant/, "Asha Verma"); await fill(page, /Landlord's name/, "Ravi Kumar"); await fill(page, /PAN/, "ABCPE1234F"); await fill(page, /property address/, "Flat 4B, Lotus Apartments, Bengaluru");
-  await fill(page, /First month/, "2026-04");
+  await tool.set(page, { tenant: "Asha Verma", landlord: "Ravi Kumar", landlordPan: "ABCPE1234F", address: "Flat 4B, Lotus Apartments, Bengaluru" });
+  await tool.set(page, { startMonth: "2026-04" });
   await run(page);
   await expect(page.getByText(/12 receipts of ₹25,000\.00 for April 2026 to March 2027/)).toBeVisible();
   const f = await save(page);
@@ -28,25 +25,27 @@ test("Rent Receipt makes twelve receipts, three to a page", async ({ page }) => 
 });
 test("Rent Receipt refuses a bad PAN in plain words", async ({ page }) => {
   await page.goto("/tools/rent-receipt-generator/");
-  await fill(page, /Tenant/, "A"); await fill(page, /Landlord's name/, "B"); await fill(page, /PAN/, "ABCDE1234F"); await fill(page, /property address/, "Somewhere");
-  await run(page);
+  await tool.set(page, { tenant: "A", landlord: "B", landlordPan: "ABCDE1234F", address: "Somewhere" });
   await expect(page.getByText(/not a valid PAN/)).toBeVisible();
 });
 test("POS Bill makes an 80 mm page with CGST and SGST", async ({ page }) => {
   await page.goto("/tools/pos-bill-generator/");
-  await page.locator("summary", { hasText: /More options/ }).click(); await fill(page, /UPI ID/, "cafe@upi");
-  await run(page);
-  await expect(page.getByText(/3 items, total ₹311\.00/)).toBeVisible();
-  const f = await save(page), pg = (await PDFDocument.load(f.bytes)).getPage(0);
+  await expect(page.getByText("This is a sample")).toBeVisible(); await expect(page.getByRole("button", { name: "Download bill" })).toBeDisabled();
+  await page.getByRole("button", { name: "Fill the form with this sample" }).click();
+  await page.locator("summary", { hasText: "UPI QR code" }).click(); await page.getByLabel(/UPI ID/).first().fill("cafe@upi");
+  await expect(page.getByText("Total ₹311.00")).toBeVisible(); await expect(page.getByText(/3 lines/)).toBeVisible();
+  await page.waitForTimeout(1500);   // the preview redraws itself a moment after the last key
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download bill" }).click()]);
+  const f = { bytes: new Uint8Array(readFileSync((await dl.path())!)) }, pg = (await PDFDocument.load(f.bytes)).getPage(0);
   expect(Math.round(pg.getWidth())).toBe(227); expect(pg.getHeight()).toBeGreaterThan(400);
 });
 test("Salary Slip shows net pay in words and refuses deductions above earnings", async ({ page }) => {
   await page.goto("/tools/salary-slip-generator/");
+  await page.getByRole("button", { name: "Fill the form with this sample" }).click();
   await run(page);
   await expect(page.getByText(/net pay ₹/)).toBeVisible();
   expect((await PDFDocument.load((await save(page)).bytes)).getPageCount()).toBe(1);
-  await page.getByLabel(/Deductions/).fill("Loan | 900000");
-  await run(page);
+  await page.getByRole("textbox", { name: "Amount, line 1" }).last().fill("900000");
   await expect(page.getByText(/more than earnings/)).toBeVisible();
 });
 async function samplePdf(): Promise<Buffer> {

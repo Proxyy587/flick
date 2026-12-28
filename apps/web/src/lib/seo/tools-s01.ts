@@ -195,7 +195,7 @@ export const TOOL_SEO_S01: Record<string, PageCopy> = {
     keyword: "invert image colors", more: ["negative image online", "invert picture colors", "photo negative effect", "reverse colors of image", "color inverter"],
     title: "Invert Image Colors: Make a Photo Negative Online", desc: "Flip every color in an image to its opposite for a photographic negative. Fast, works on several files, and runs on your device.",
     h1: "flip a picture into its negative",
-    intro: "Inverting turns each color into its opposite, so white becomes black and blue becomes orange, like a film negative. Add images and run it, with no options to set. Applying it twice returns the original, and it all happens on your device.",
+    intro: "Inverting turns each color into its opposite, so white becomes black and blue becomes orange, like a film negative. Add your pictures, there are no options to set. Applying it twice returns the original, and it all happens on your device.",
     steps: ["Add one or more images.", "Choose Save as.", "Run the tool.", "Download the inverted images."],
     faq: [["Can I undo it?", "Yes. Inverting an inverted image gives back the original colors, at least when saved as PNG."], ["Is this useful for scans?", "It can turn a negative scan into a positive, though film negatives also have an orange base that this tool does not remove."], ["Does it invert transparency?", "No. Only the colors change."], ["Is it uploaded?", "No."]],
     related: ["solarize-image", "grayscale-image", "hue-shift", "image-effects"],

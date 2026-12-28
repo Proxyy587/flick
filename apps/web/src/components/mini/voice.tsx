@@ -48,7 +48,7 @@ export function VoiceRecorder({ heading, blurb }: { heading?: string; blurb?: st
         {phase === "done" && take ? <>
           <audio controls src={take.url} aria-label="Your recording" /><p className="muted rec-meta">{clock(take.ms)} · {(take.bytes.length / 1048576).toFixed(1)} MB · {take.ext.toUpperCase()}</p>
           <label className="field"><span className="label">File name</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></label>
-          <div className="row-flex"><button className="btn btn-primary" onClick={() => void save()}>Save</button><button className="btn btn-secondary" onClick={() => void save(true)}>Save as WAV</button><button className="btn btn-ghost" onClick={() => { setTake(null); setMs(0); setPhase("ready"); }}>Record again</button></div>
+          <div className="row-flex"><button className="btn btn-primary" onClick={() => void save()}>Download</button><button className="btn btn-secondary" onClick={() => void save(true)}>Download as WAV</button><button className="btn btn-ghost" onClick={() => { setTake(null); setMs(0); setPhase("ready"); }}>Record again</button></div>
           <div className="rec-next"><span className="muted">Next:</span><button className="btn btn-ghost btn-sm" onClick={() => send("audio-cleaner")}>Clean up</button><button className="btn btn-ghost btn-sm" onClick={() => send("audio-trimmer")}>Trim</button><button className="btn btn-ghost btn-sm" onClick={() => send("remove-silence-audio")}>Remove silence</button></div>
         </> : <>
           <canvas ref={meter} className="mini-meter" aria-hidden="true" data-on={on || undefined} />
