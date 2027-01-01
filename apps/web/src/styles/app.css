@@ -83,9 +83,9 @@ html[data-vibrancy="1"] .app-ui .toolbar { background: color-mix(in srgb, var(--
 .app-ui .tool-row p { font-size: var(--t-xs); }
 .app-ui .tool-head .ico { width: 40px; height: 40px; border-radius: var(--r-3); }
 .app-ui .tool-head .ico svg { width: 24px; height: 24px; }
-.app-ui .quick a { height: 30px; border-radius: var(--r-pill); font-size: var(--t-sm); }
-.app-ui .quick a .ico { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; }
-.app-ui .quick a .ico svg { width: 14px; height: 14px; }
+.app-ui .quick a, .app-ui .quick button { height: 30px; border-radius: var(--r-pill); font-size: var(--t-sm); }
+.app-ui .quick a .ico, .app-ui .quick button .ico { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; }
+.app-ui .quick a .ico svg, .app-ui .quick button .ico svg { width: 14px; height: 14px; }
 
 /* home */
 .home { display: flex; flex-direction: column; gap: var(--s-6); }

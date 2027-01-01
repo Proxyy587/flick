@@ -77,22 +77,48 @@ test("detects a PNG renamed to .txt by its contents and offers image moves", asy
   await expect(page.getByRole("menuitem", { name: "Crop" })).toBeVisible();
 });
 
-test("in the app, dropping a file shows the upload card and an Open with list, never the wheel", async ({ page }) => {
+test("in the app, dropping a file shows the upload card and asks what to do, never the wheel", async ({ page }) => {
   await page.goto("/home/");
   await fileInput(page).setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: await png(page, 60, 40) });
   await expect(page.getByRole("group", { name: /photo\.png/ })).toBeVisible();
-  await expect(page.getByText("Open with")).toBeVisible();
+  const ask = page.getByRole("combobox", { name: /What do you want to do/ });
+  await expect(ask).toBeFocused();
   await expect(page.getByRole("button", { name: /Image Compressor/ })).toBeVisible();
+  await expect(page.getByRole("option")).toHaveCount(0);   // no wall of tools until asked
+  await expect(page.getByRole("heading", { name: "Categories" })).toHaveCount(0);
   await expect(page.getByRole("menu")).toHaveCount(0);
   await page.evaluate(() => { const dt = new DataTransfer(); dt.items.add(new File(["{}"], "x.json", { type: "application/json" })); window.dispatchEvent(new DragEvent("dragenter", { dataTransfer: dt, bubbles: true, cancelable: true })); });
   await expect(page.getByRole("menu")).toHaveCount(0);
 });
 
-test("a file dropped on the page outside the drop card goes to Open with, not the browser", async ({ page }) => {
+test("a file dropped on the page outside the drop card is taken by Flick, not the browser", async ({ page }) => {
   await page.goto("/home/");
   await page.evaluate(() => { const dt = new DataTransfer(); dt.items.add(new File(["a,b\n1,2"], "t.csv", { type: "text/csv" })); document.querySelector("h1")!.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true })); });
-  await expect(page.getByText("Open with")).toBeVisible();
+  await expect(page.getByRole("combobox", { name: /What do you want to do/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /CSV to JSON/ })).toBeVisible();
+});
+
+test("the search bar under a dropped file understands a plain request and keeps the file", async ({ page }) => {
+  await page.goto("/home/");
+  await fileInput(page).setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: await png(page, 60, 40) });
+  const ask = page.getByRole("combobox", { name: /What do you want to do/ });
+  await ask.fill("zzzz"); await expect(page.getByText(/Nothing for this file matches/)).toBeVisible();
+  await ask.fill("make it smaller"); await expect(page.getByRole("option").first()).toContainText("Image Compressor");
+  await ask.press("ArrowDown"); await expect(page.getByRole("option").nth(1)).toHaveAttribute("aria-selected", "true");
+  await ask.press("ArrowUp"); await ask.press("Enter");
+  await expect(page).toHaveURL(/image-compressor|compress/);
+  await expect(page.getByText("photo.png").first()).toBeVisible();
+});
+
+test("See all lists every tool for the file, and removing the file brings the home page back", async ({ page }) => {
+  await page.goto("/home/");
+  await fileInput(page).setInputFiles({ name: "a.pdf", mimeType: "application/pdf", buffer: await pdf(1) });
+  await page.getByRole("button", { name: /^See all \d+$/ }).click();
+  expect(await page.getByRole("option").count()).toBeGreaterThan(10);
+  await page.getByRole("combobox", { name: /What do you want to do/ }).press("Escape");
+  await expect(page.getByRole("option")).toHaveCount(0);
+  await page.getByRole("group", { name: /a\.pdf/ }).getByRole("button").first().click();
+  await expect(page.getByRole("heading", { name: "Categories" })).toBeVisible();
 });
 
 test("a file dragged over the desktop window summons the wheel; dropping on a move runs it", async ({ page }) => {

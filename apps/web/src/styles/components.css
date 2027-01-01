@@ -116,8 +116,8 @@ html .ico[data-cat="social"] { --cat: var(--cat-social); } html .ico[data-cat="s
 .finder-input:focus-within { box-shadow: 0 0 0 2px var(--app), 0 0 0 4px var(--focus); }
 .matches { display: flex; flex-direction: column; }
 .quick { display: flex; flex-wrap: wrap; gap: var(--s-2); }
-.quick a { display: inline-flex; align-items: center; gap: var(--s-2); height: 32px; padding: 0 var(--s-3) 0 var(--s-2); border-radius: var(--r-pill); background: var(--card); font-size: var(--t-sm); transition: background var(--d-fast) var(--e-out); }
-@media (hover: hover) { .quick a:hover { background: var(--hover); } }
+.quick a, .quick button { display: inline-flex; align-items: center; gap: var(--s-2); height: 32px; padding: 0 var(--s-3) 0 var(--s-2); border-radius: var(--r-pill); background: var(--card); font-size: var(--t-sm); transition: background var(--d-fast) var(--e-out); }
+@media (hover: hover) { .quick a:hover, .quick button:hover { background: var(--hover); } }
 .dither { display: block; width: 100%; height: 96px; image-rendering: pixelated; }
 
 /* ---------- tool page ---------- */

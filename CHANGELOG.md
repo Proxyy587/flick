@@ -13,6 +13,7 @@
 - Releases publish only after every platform is uploaded, so installed apps never see a half-built `latest.json`.
 
 ## [Unreleased]
+- Home: after you drop a file, a search bar asks what you want to do with it. It understands plain requests like "make it smaller", only offers tools that open that file, and keeps the file when you pick one. The long list shows only if you ask for it.
 - Loan Calculator: the Balance column is in view again.
 
 ### Every tool is easier

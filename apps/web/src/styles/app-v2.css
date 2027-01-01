@@ -26,12 +26,25 @@ html[data-os="windows"] .app-ui, html[data-os="linux"] .app-ui { --ctl-r: 8px; -
 .app-ui .finder-input { height: 52px; padding: 0 18px; border-radius: 16px; background: var(--card); box-shadow: var(--shadow-card); }
 .app-ui .finder-input input { font-size: 16px; }
 .app-ui .quick { gap: 10px; }
-.app-ui .quick a { height: 40px; padding: 0 16px 0 10px; border-radius: 9999px; background: var(--card); box-shadow: var(--shadow-card); font-size: 14px; }
+.app-ui .quick a, .app-ui .quick button { height: 40px; padding: 0 16px 0 10px; border-radius: 9999px; background: var(--card); box-shadow: var(--shadow-card); font-size: 14px; }
 .app-ui .cat-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
 .app-ui .cat-card { padding: 16px; border-radius: 20px; gap: 4px 14px; }
 .app-ui .cat-card .ico { width: 40px; height: 40px; border-radius: 12px; } .app-ui .cat-card h3 { font-size: 15px; } .app-ui .cat-card .count { font-size: 12px; }
 .app-ui .trust { padding: 28px; border-radius: 28px; background: var(--control); }
 .app-ui .trust b { font-size: 15px; }
+/* A file is waiting: the intro steps back so the question and its answers fit on one screen. */
+.app-ui .home[data-file] { gap: 28px; }
+.app-ui .home[data-file] .home-head { padding-top: 0; }
+.app-ui .home[data-file] .home-head .pill-badge, .app-ui .home[data-file] .home-head p { display: none; }
+.app-ui .home[data-file] .home-head .page-title { font-size: clamp(26px, 3.4vw, 40px); max-width: none; }
+.app-ui .home[data-file] .ucard-stage { aspect-ratio: auto; height: 128px; }
+.app-ui .finder-input:focus-within { box-shadow: 0 0 0 2px var(--focus); } .app-ui .finder-input input:focus-visible { outline: none; }   /* one ring, around the whole bar */
+.app-ui .file-ask { display: grid; gap: 14px; min-width: 0; }
+.app-ui .file-ask .matches:empty { display: none; }
+.app-ui .file-ask .matches .tool-row { width: 100%; margin: 0; text-align: left; }
+.app-ui .file-ask .tool-row[aria-selected="true"] { background: var(--card); }
+.app-ui .file-ask-note { margin: 0; padding: 0 4px; font-size: 14px; }
+.app-ui .quick .file-ask-all { padding: 0 10px; background: none; box-shadow: none; color: var(--ink-2); }
 .app-ui .drop-result { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
 .app-ui .drop-result > *, .app-ui .matches, .app-ui .tool-row { min-width: 0; }
 .app-ui .matches { gap: 4px; }
