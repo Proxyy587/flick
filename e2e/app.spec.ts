@@ -319,11 +319,16 @@ test("generator tool runs with no input", async ({ page }) => {
   await expect(page.locator(".tk")).toContainText(/[0-9a-f]{8}-[0-9a-f]{4}-4/);
 });
 
-test("the sidebar is short: no counts, and every category is one press away", async ({ page }) => {
+// The owner wants these numbers: leave them in.
+test("every sidebar count matches its category page, and All tools has one too", async ({ page }) => {
   await page.goto("/c/security/");
-  await expect(page.locator(".sidebar .count")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Security", exact: true }).first()).toHaveAttribute("aria-current", "page");
-  expect(await page.locator(".tool-row").count()).toBeGreaterThan(5);
+  const n = await page.locator(".tool-row").count();
+  expect(n).toBeGreaterThan(5);
+  const security = page.getByRole("link", { name: /^Security\s*\d+$/ });
+  await expect(security).toContainText(String(n)); await expect(security).toHaveAttribute("aria-current", "page");
+  // A tool may stand in two categories, so they add up to more than there are.
+  const [all, ...each] = (await page.locator(".sidebar .count").allInnerTexts()).map(Number);
+  expect(each.length).toBeGreaterThan(5); expect(all).toBeGreaterThan(Math.max(...each)); expect(all).toBeLessThanOrEqual(each.reduce((a, b) => a + b, 0));
 });
 
 test("a file page has one clear button", async ({ page }) => {
@@ -345,7 +350,7 @@ test.describe("phone", () => {
   test("drawer opens, navigates, and nothing scrolls sideways", async ({ page }) => {
     await page.goto("/home/");
     await page.getByLabel("Open menu").click();
-    await page.locator(".sidebar").getByRole("link", { name: "Text", exact: true }).click();
+    await page.locator(".sidebar").getByRole("link", { name: /^Text\s*\d+$/ }).click();
     await expect(page).toHaveURL(/\/c\/text\//);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.goto("/tools/json-formatter/");

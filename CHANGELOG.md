@@ -15,7 +15,7 @@
 ## [Unreleased]
 - **Licence**: Flick is now under its own no-copy licence (`LICENSE.md`, PolyForm Strict 1.0.0 plus our terms). Using it stays free, at home and at work. Copies given out earlier keep the MIT License.
 - **Search engines**: canonicals, the sitemap, `robots.txt` and structured data use `https://www.useflick.site`, the address the site is really served from. Before, every page named an address that redirects.
-- **Simpler pages**: a file page has one clear **Choose files** button, the sidebar lost its counts and loud boxes, questions under a tool fold, and the steps come first.
+- **Simpler pages**: a file page has one clear **Choose files** button, the sidebar lost its loud boxes, questions under a tool fold, and the steps come first.
 - **Home page**: the demo sits on a Mac screen, and the wheel plays by itself when you reach it: it opens on a photo, makes it smaller, then opens on a PDF. Touch it and it is yours.
 - **Resume Builder**: starts empty beside a marked example, shows one step at a time with **Next**, and keeps backups and the example under **More**.
 - Home: after you drop a file, a search bar asks what you want to do with it. It understands plain requests like "make it smaller", only offers tools that open that file, and keeps the file when you pick one. The long list shows only if you ask for it.

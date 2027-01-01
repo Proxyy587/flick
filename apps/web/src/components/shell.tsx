@@ -12,7 +12,7 @@ import { PixelIcon } from "./pixel";
 import { Logo } from "./logo";
 import { DragPill } from "./dither";
 import { BRAND } from "@/lib/brand";
-import { CATEGORY_META, categories, getTool } from "@/lib/catalog";
+import { CATEGORY_META, categories, counts, getTool, tools } from "@/lib/catalog";
 import { applyTheme, themeStore, motionStore } from "@/lib/store";
 import { desktop, applyHost } from "@/lib/platform";
 import { runSelfTest } from "@/lib/selftest";
@@ -78,7 +78,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <button className="search-field side-search" onClick={() => setPal(true)} aria-label="Search tools"><PixelIcon name="search" size={16} /><span>Search</span><kbd className="kbd">{mod}K</kbd></button>
           <nav className="nav" aria-label="Main">
             <Link href="/home/" aria-current={cur("/home")}><PixelIcon name="home" />Home</Link>
-            <Link href="/tools/" aria-current={path === "/tools/" || path === "/tools" ? "page" : undefined}><PixelIcon name="grid" />All tools</Link>
+            <Link href="/tools/" aria-current={path === "/tools/" || path === "/tools" ? "page" : undefined}><PixelIcon name="grid" />All tools<span className="count">{tools.length}</span></Link>
             <Link href="/workflows/" aria-current={cur("/workflows")}><PixelIcon name="flow" />Workflows</Link>
             <Link href="/favorites/" aria-current={cur("/favorites")}><PixelIcon name="star" />Favorites</Link>
           </nav>
@@ -87,6 +87,7 @@ export function Shell({ children }: { children: ReactNode }) {
             {categories.map((c) => (
               <Link key={c} href={`/c/${c}/`} aria-current={path.startsWith(`/c/${c}`) ? "page" : undefined}>
                 <span className="tile ico" data-cat={c}><PixelIcon name={CATEGORY_META[c].icon} /></span>{CATEGORY_META[c].name}
+                <span className="count">{counts[c] ?? "–"}</span>
               </Link>
             ))}
           </nav>
