@@ -216,7 +216,7 @@ test("json file dropped: Format works; invalid JSON falls back to the general fi
 });
 
 test("landing: select a file in the Finder demo, press the shortcut, pick a move, a new file appears", async ({ page }) => {
-  await page.goto("/");
+  await page.emulateMedia({ reducedMotion: "reduce" }); await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/free file tools/i);
   const demo = page.getByRole("group", { name: /Interactive demo/ });
   await demo.getByRole("button", { name: /studio-shoot-04/ }).click();
@@ -227,8 +227,18 @@ test("landing: select a file in the Finder demo, press the shortcut, pick a move
   await expect(demo.getByRole("button", { name: /compress/i }).first()).toBeVisible({ timeout: 20000 });
 });
 
-test("landing: right-click a file shows a context menu with Open in Flick that opens the wheel", async ({ page }) => {
+test("landing: the download comes first, and the demo plays the wheel by itself until it is touched", async ({ page }) => {
   await page.goto("/");
+  await expect(page.locator(".l-hero .l-cta a").last()).toHaveText("start with a file");
+  const demo = page.getByRole("group", { name: /Interactive demo/ }); await demo.scrollIntoViewIfNeeded();
+  const wheel = demo.locator(".mac-wheel-layer").getByRole("menu");
+  await expect(wheel).toContainText("IMAGE", { timeout: 10000 });
+  await expect(demo.getByRole("button", { name: /studio-shoot-04.+(webp|compress|small)/i }).first()).toBeVisible({ timeout: 20000 });
+  await expect(wheel).toContainText("PDF", { timeout: 15000 });
+});
+
+test("landing: right-click a file shows a context menu with Open in Flick that opens the wheel", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" }); await page.goto("/");
   const demo = page.getByRole("group", { name: /Interactive demo/ });
   await demo.getByRole("button", { name: /project\.json/ }).click({ button: "right" });
   await demo.getByRole("menuitem", { name: "Open in Flick" }).click();
@@ -309,11 +319,15 @@ test("generator tool runs with no input", async ({ page }) => {
   await expect(page.locator(".tk")).toContainText(/[0-9a-f]{8}-[0-9a-f]{4}-4/);
 });
 
-test("every sidebar count matches its category page", async ({ page }) => {
+test("the sidebar is short: no counts, and every category is one press away", async ({ page }) => {
   await page.goto("/c/security/");
-  const n = await page.locator(".tool-row").count();
-  expect(n).toBeGreaterThan(5);
-  await expect(page.getByRole("link", { name: /^Security\s*\d+$/ })).toContainText(String(n));
+  await expect(page.locator(".sidebar .count")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Security", exact: true }).first()).toHaveAttribute("aria-current", "page");
+  expect(await page.locator(".tool-row").count()).toBeGreaterThan(5);
+});
+
+test("a file page has one clear button", async ({ page }) => {
+  await page.goto("/merge-pdf/"); await expect(page.getByRole("button", { name: "Choose files" })).toBeInViewport();
 });
 
 test("a new tool loads lazily and runs in the worker", async ({ page }) => {
@@ -331,7 +345,7 @@ test.describe("phone", () => {
   test("drawer opens, navigates, and nothing scrolls sideways", async ({ page }) => {
     await page.goto("/home/");
     await page.getByLabel("Open menu").click();
-    await page.getByRole("link", { name: /^Text\s*\d+$/ }).click();
+    await page.locator(".sidebar").getByRole("link", { name: "Text", exact: true }).click();
     await expect(page).toHaveURL(/\/c\/text\//);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.goto("/tools/json-formatter/");

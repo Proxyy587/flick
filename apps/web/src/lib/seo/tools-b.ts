@@ -7,7 +7,7 @@ export const TOOL_SEO_B: Record<string, PageCopy> = {
     title: "Merge PDF Files Online: Combine PDFs into One", desc: "Combine several PDF files into one, in the order you choose. Free, no sign-up, and your files are processed on your device, not uploaded.",
     h1: "Merge PDF files",
     intro: "Add two or more PDFs and the tool joins them into a single document, in the order you list them. The merging happens on your device with no upload, so private documents stay private.",
-    steps: ["Add two or more PDFs: drop them on the page or press “or browse”.", "Put them in order. Drag a file, or use its up and down arrows. They are joined from top to bottom.", "Press Merge PDFs.", "Press Download to save the combined PDF."],
+    steps: ["Add two or more PDFs: drop them on the page or press Choose files.", "Put them in order. Drag a file, or use its up and down arrows. They are joined from top to bottom.", "Press Merge PDFs.", "Press Download to save the combined PDF."],
     faq: [["Is there a limit on how many PDFs I can merge?", "You can add up to 50 files at a time."], ["Are my PDFs uploaded?", "No. They are read and merged on your device."], ["Does merging change the pages?", "Pages are copied as they are, in the order you add the files."], ["Can I reorder pages afterwards?", "Yes, use Reorder PDF Pages."]],
     related: ["pdf-split", "pdf-reorder-pages", "pdf-extract-pages", "pdf-rotate"],
   },

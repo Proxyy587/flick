@@ -65,3 +65,7 @@
 .toolbar .coffee-mini { display: none; } @media (max-width: 860px) { .toolbar .coffee-mini { display: grid; } }
 @media (pointer: coarse) { .coffee-mini { width: 44px; height: 44px; } }
 @media (prefers-reduced-motion: reduce) { :is(.side-coffee, .coffee-mini):hover .coffee-cup i { animation: none; opacity: 1; } } :root[data-reduced-motion="true"] :is(.side-coffee, .coffee-mini):hover .coffee-cup i { animation: none; opacity: 1; }
+/* The foot of the sidebar stays quiet: two plain rows, nothing louder than the tools. */
+.side-coffee, .side-feedback { min-height: 36px; margin: 0; padding: 0 10px; gap: 10px; background: none; color: var(--ink-2); font-weight: 400; border-radius: 12px; }
+.side-coffee .coffee-cup svg { width: 18px; height: 18px; }
+@media (pointer: coarse) { .side-coffee, .side-feedback { min-height: 44px; } }

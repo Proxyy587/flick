@@ -14,3 +14,10 @@ html[data-host="desktop"] .seo-block { display: none; }
 .seo-list { list-style: none; padding: 0; display: grid; gap: var(--s-3); }
 .seo-list a { font-weight: 500; }
 @media (max-width: 640px) { .seo-block { padding: var(--s-5) var(--s-4) var(--s-7); } }
+/* The answers are in the page for search engines and screen readers; folding them keeps the page short. */
+.seo-faq { display: grid; max-width: 68ch; }
+.seo-faq details { border-top: 1px solid var(--edge); } .seo-faq details:last-child { border-bottom: 1px solid var(--edge); }
+.seo-faq summary { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); min-height: 52px; cursor: pointer; list-style: none; }
+.seo-faq summary::-webkit-details-marker { display: none; }
+.seo-faq summary::after { content: "+"; flex: none; color: var(--ink-3); font-size: 20px; } .seo-faq [open] > summary::after { content: "–"; }
+.seo-faq h3 { margin: 0; } .seo-faq p { padding-bottom: var(--s-4); }

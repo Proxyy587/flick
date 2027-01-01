@@ -33,7 +33,9 @@ heic-to-jpg (no HEIC decoding), compress-png (output would be WebP or JPEG, not 
 PDF to Word is a tool now (`/tools/pdf-to-word/`, text only, no pictures, tables or exact layout). It has no separate keyword page because the tool page already targets that search.
 
 ## Environment
-The real origin is `https://useflick.site` (default in `lib/brand.ts`). Canonicals, sitemap, robots, `llms.txt` and Open Graph URLs all derive from it; set `NEXT_PUBLIC_SITE_URL` only to override it (for example a preview deploy).
+The bare domain redirects to www (set in Vercel), so www is the one address. If that is ever switched, change `lib/brand.ts` with it: a canonical must never point at a redirect.
+
+The real origin is `https://www.useflick.site` (default in `lib/brand.ts`). Canonicals, sitemap, robots, `llms.txt` and Open Graph URLs all derive from it; set `NEXT_PUBLIC_SITE_URL` only to override it (for example a preview deploy).
 
 ## Technical set (all generated at build time)
 - Per page: unique title and description, canonical, Open Graph and Twitter cards, and JSON-LD: BreadcrumbList, SoftwareApplication, HowTo, FAQPage (tools); ItemList (categories); WebSite with SearchAction and Organization (home).
@@ -41,7 +43,7 @@ The real origin is `https://useflick.site` (default in `lib/brand.ts`). Canonica
 - Most-used tools are ordered first (`lib/popular.ts`), so the pages people search for most are the easiest to reach and the most linked internally. Every tool page links to related tools.
 
 ## Launch checklist (needs the owner)
-1. The domain is `https://useflick.site`. Point DNS at the host and make sure the production build does not override `NEXT_PUBLIC_SITE_URL`.
+1. The domain is `https://www.useflick.site`. Point DNS at the host and make sure the production build does not override `NEXT_PUBLIC_SITE_URL`.
 2. Add the site to Google Search Console and Bing Webmaster Tools. Set `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` and `NEXT_PUBLIC_BING_SITE_VERIFICATION` to the tokens they give, rebuild, then submit `/sitemap.xml`.
 3. Optionally ping IndexNow (Bing, Yandex) after each deploy.
 4. Regenerate `public/og.png` if the name changes. Watch Search Console for "Duplicate" or "Crawled, not indexed" and adjust the copy for the pages it names.

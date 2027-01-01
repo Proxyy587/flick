@@ -9,4 +9,5 @@ Thanks for helping. The fastest way to contribute is **a new tool**: you only ne
 5. Add a line under *Unreleased* in `CHANGELOG.md`. Open a PR using the template.
 
 Rules: a tool counts only when it works; no placeholders. No network calls from a tool marked `local`. No code or art copied from other products; check the licence of every dependency (MIT/Apache-2.0/BSD/ISC are fine; GPL/AGPL are not).
+By sending a change you agree to section 2.5 of [`LICENSE.md`](LICENSE.md).
 Be kind; see [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md). Security issues: [`SECURITY.md`](SECURITY.md).

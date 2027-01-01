@@ -12,7 +12,7 @@ export function stepsFor(t: ToolDefinition, preset?: Options): string[] | null {
   const ui = t.ui; if (!ui) return null;
   const files = !!t.accepts.mime?.length, i = ui.input, reads = t.accepts.text && !!i && i.control !== "none", steps: string[] = [];
   const needsFile = files && (!t.accepts.text || ui.layout === "file" || (t.accepts.min ?? 0) > 0);
-  if (needsFile) steps.push(`${i!.label}, or press browse to choose ${(t.accepts.max ?? 50) > 1 ? "them" : "it"}.`);
+  if (needsFile) steps.push(`${i!.label}, or press Choose files to choose ${(t.accepts.max ?? 50) > 1 ? "them" : "it"}.`);
   else if (reads && i!.control === "pair" && i!.pair) steps.push(`Fill in ${and(i!.pair.labels.map(q))}.`);
   else if (reads && i!.control === "rows") steps.push(`Fill in the table ${q(i!.label)}, one line for each.`);
   else if (reads && ui.layout === "lookup") steps.push(`Type a word or number into the search box, or scroll the whole list.`);

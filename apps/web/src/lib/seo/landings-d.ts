@@ -18,7 +18,7 @@ export const LANDINGS_D: LandingCopy[] = [
     title: "JPG to PDF Converter: Free, Private, Many Images", desc: "Convert JPG, PNG and WebP images to one PDF free. Reorder, fit to A4 or Letter, add margins. Runs in your browser: no upload, no sign-up.",
     h1: "JPG to PDF converter",
     intro: "Turn photos, scans and screenshots into a single PDF, one image per page, in the order you add them. Choose A4, Letter or a page that fits each picture. Everything happens on your device.",
-    steps: ["Drop your images, or browse for them.", "Drag them into the order you want.", "Choose the page size and margin.", "Press Run and save your PDF."],
+    steps: ["Drop your images, or press Choose files.", "Drag them into the order you want.", "Choose the page size and margin.", "Press Run and save your PDF."],
     faq: [["Which image types work?", "JPG, PNG, WebP, GIF, BMP and AVIF."], ["How many images can I add?", "Up to 300 per PDF."], ["Are my pictures uploaded?", "No. The PDF is built in your browser."], ["Will my pictures lose quality?", "No. They are placed in the PDF as they are."]],
     related: ["pdf-merge", "pdf-compress", "pdf-to-images", "image-compressor", "scan-to-pdf"],
   },

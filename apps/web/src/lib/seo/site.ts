@@ -34,10 +34,10 @@ export const sitemapRoutes = () => allRoutes().filter((r) => r.index && r.canoni
 
 /** Most searched jobs, linked from every page footer for crawlers and people. */
 export const POPULAR: [slug: string, label: string][] = [
-  ["pdf-to-jpg", "PDF to JPG"], ["merge-pdf", "Merge PDF"], ["compress-image", "Compress image"], ["jpg-to-png", "JPG to PNG"],
-  ["png-to-jpg", "PNG to JPG"], ["webp-to-jpg", "WebP to JPG"], ["resize-image", "Resize image"], ["split-pdf", "Split PDF"],
-  ["pdf-editor", "PDF editor"], ["json-formatter", "JSON formatter"], ["jwt-decoder", "JWT decoder"], ["base64-encode", "Base64 encode"],
-  ["uuid-generator", "UUID generator"], ["pdf-to-text", "PDF to text"], ["crop-image", "Crop image"], ["rotate-pdf", "Rotate PDF"],
+  ["merge-pdf", "Merge PDF"], ["compress-pdf", "Compress PDF"], ["pdf-to-jpg", "PDF to JPG"], ["jpg-to-pdf", "JPG to PDF"],
+  ["split-pdf", "Split PDF"], ["pdf-editor", "PDF editor"], ["compress-image", "Compress image"], ["resize-image", "Resize image"],
+  ["crop-image", "Crop image"], ["remove-background", "Remove background"], ["image-to-text", "Image to text"], ["resume-builder", "Resume builder"],
+  ["jpg-to-png", "JPG to PNG"], ["webp-to-jpg", "WebP to JPG"], ["word-counter", "Word counter"], ["json-formatter", "JSON formatter"],
 ];
 
 export { CATEGORY_META, BRAND };

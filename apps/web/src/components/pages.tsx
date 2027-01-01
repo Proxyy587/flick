@@ -130,7 +130,7 @@ export function Settings() {
         <div><button className="btn btn-secondary" onClick={() => setConfirm(true)}>Clear local data…</button></div>
       </section>
       {confirm && <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && setConfirm(false)} style={{ alignItems: "center", paddingTop: 0 }}><div className="dialog stack gap-4" role="dialog" aria-modal="true" aria-label="Clear local data"><h2 className="section-title">Clear local data?</h2><p className="muted">This removes favorites, recent tools, saved workflows and settings from this device. It can’t be undone.</p><div className="row-flex gap-2" style={{ justifyContent: "flex-end" }}><button className="btn btn-ghost" onClick={() => setConfirm(false)}>Cancel</button><button className="btn" style={{ background: "var(--danger)", color: "#fff" }} onClick={clearAllLocalData}>Clear data</button></div></div></div>}
-      <p className="faint" style={{ fontSize: "var(--t-xs)" }}>{BRAND.name} beta · MIT licensed · {tools.length} tools · {Object.keys(CATEGORY_META).length} categories</p>
+      <p className="faint" style={{ fontSize: "var(--t-xs)" }}>{BRAND.name} beta · {tools.length} tools · {Object.keys(CATEGORY_META).length} categories</p>
     </div>
   );
 }

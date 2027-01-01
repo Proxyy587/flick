@@ -40,7 +40,7 @@ function Head({ tool, heading, blurb }: { tool: ToolDefinition; heading: string;
       <nav aria-label="Breadcrumb"><Link href={`/c/${tool.category}/`}><PixelIcon name={toolIcon(tool)} size={16} />{CATEGORY_META[tool.category].name}</Link></nav>
       <div className="tk-head-row"><div><h1 className="page-title">{heading}</h1><p>{blurb}</p></div>
         <div className="tk-head-act"><WheelToggle tool={tool} />
-          <Link className="btn btn-ghost btn-sm" href={`/workflows/?add=${tool.id}`} title="Chain this with other tools"><PixelIcon name="flow" size={16} />Add to workflow</Link>
+          <Link className="icon-btn" href={`/workflows/?add=${tool.id}`} aria-label="Add to workflow" title="Add to workflow: chain this with other tools"><PixelIcon name="flow" size={20} /></Link>
           <button type="button" className="icon-btn" aria-pressed={fav} aria-label={fav ? "Remove from favorites" : "Add to favorites"} title={fav ? "Remove from favorites" : "Add to favorites"} onClick={() => { toggleFavorite(tool.id); toast(fav ? "Removed from favorites" : "Added to favorites"); }}><PixelIcon name="star" size={20} /></button></div></div>
     </header>
   );

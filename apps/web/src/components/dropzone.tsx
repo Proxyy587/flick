@@ -27,10 +27,8 @@ export function DropZone({ onFiles, compact, title = "Drop to upload", overTitle
       <DitherBurst active={over} hover={hover} />
       <span className="dz-ico" ref={ico}><PixelIcon name="upload" size={compact ? 20 : 26} /></span>
       <h3 aria-live="polite">{over ? overTitle : title}</h3>
-      <p className="dz-sub">
-        <button type="button" onClick={() => input.current?.click()}>or browse</button>
-        {hint ? <> · <span className="mono-name">{hint}</span></> : null}
-      </p>
+      <button type="button" className="btn btn-primary dz-pick" onClick={() => input.current?.click()}>{multiple ? "Choose files" : "Choose a file"}</button>
+      {hint ? <p className="dz-sub"><span className="mono-name">{hint}</span></p> : null}
       {children}
       <input ref={input} type="file" hidden multiple={multiple} accept={accept} onChange={(e) => { take([...(e.target.files ?? [])]); e.target.value = ""; }} />
     </div>

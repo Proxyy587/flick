@@ -35,7 +35,7 @@ export const websiteLd = (): Json => ({
 });
 
 export const organizationLd = (): Json => ({
-  "@context": "https://schema.org", "@type": "Organization", "@id": abs("/#org"), name: BRAND.name, url: abs("/"), logo: abs("/icon-512.png"), sameAs: [BRAND.repo],
+  "@context": "https://schema.org", "@type": "Organization", "@id": abs("/#org"), name: BRAND.name, url: abs("/"), logo: abs("/icon-512.png"),
 });
 
 /** A crawlable list of the tools on a hub page. */

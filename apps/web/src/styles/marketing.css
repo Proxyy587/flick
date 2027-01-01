@@ -57,12 +57,6 @@
 .dl-card p { color: var(--l-ink-2); font-size: 16px; line-height: 1.5; }
 .dl-card ul { list-style: none; padding: 18px; margin: 0; background: var(--l-card); border-radius: 18px; display: grid; gap: 8px; font-size: 14px; }
 .dl-card li { display: flex; gap: 8px; align-items: baseline; } .dl-card li::before { content: ""; width: 6px; height: 6px; background: var(--l-blue); flex: none; transform: translateY(-1px); }
-.dl-build { max-width: 1200px; margin: 20px auto 0; padding: 0 20px; }
-.dl-build-in { background: var(--l-inset); border-radius: 32px; padding: 40px; display: grid; grid-template-columns: 1fr 1.2fr; gap: 40px; align-items: center; }
-.dl-build h2 { font-size: clamp(26px, 3vw, 40px); font-weight: 500; letter-spacing: -0.04em; line-height: 1.05; } .dl-build p { margin-top: 12px; color: var(--l-ink-2); font-size: 17px; }
-.dl-term { background: var(--l-card); border-radius: 20px; padding: 20px 22px; font: 400 14px/1.8 var(--font-mono); position: relative; white-space: pre-wrap; overflow: auto; }
-.dl-term button { position: absolute; top: 12px; right: 12px; height: 30px; padding: 0 12px; border-radius: 9999px; border: 0; background: var(--l-inset); color: var(--l-ink); font: 400 12px var(--font-mono); cursor: pointer; }
-.dl-term b { color: var(--l-ink-3); font-weight: 400; }
 .dl-faq { max-width: 1200px; margin: 120px auto 0; padding: 0 20px; display: grid; grid-template-columns: 1fr 1.4fr; gap: 40px; }
 .dl-faq h2 { font-size: clamp(30px, 4vw, 52px); font-weight: 500; letter-spacing: -0.045em; line-height: 1; max-width: 10ch; }
 .dl-faq dl { margin: 0; display: grid; } .dl-faq dl div { padding: 22px 0; border-top: 1px solid var(--l-line); } .dl-faq dl div:first-child { border-top: 0; padding-top: 0; }
@@ -92,11 +86,11 @@
 @media (prefers-reduced-motion: reduce) { .tx-strip-track { animation: none; } }
 
 @media (max-width: 900px) {
-  .l-feat-head, .l-feat-grid, .l-tape-cols, .dl-os, .dl-build-in, .dl-faq { grid-template-columns: 1fr; }
+  .l-feat-head, .l-feat-grid, .l-tape-cols, .dl-os, .dl-faq { grid-template-columns: 1fr; }
   .l-feat { padding-top: 72px; } .fcard { padding: 26px 20px; border-radius: 28px; } .fcard-in { padding: 16px; }
   .l-footer-in { grid-template-columns: 1fr 1fr; } .lf-brand { grid-column: 1 / -1; }
   .tape { margin: 0 -20px; } .l-tapesec, .l-final { margin-top: 80px; } .l-free { padding-top: 90px; }
-  .dl-build-in { padding: 24px 18px; } .dl-faq { margin-top: 80px; }
+  .dl-faq { margin-top: 80px; }
 }
 .dl-ring { display: grid; place-items: center; margin-top: 40px; padding: 40px 20px; border-radius: 36px; background: var(--l-inset); }
 
@@ -143,7 +137,6 @@
 .dl-hero { padding-top: 88px; }
 .dl-hero h1 { font-size: clamp(48px, 8vw, 112px); }
 .dl-os { margin-top: 80px; } .dl-card { border-radius: 32px; }
-.dl-build { margin-top: 20px; } .dl-build-in { border-radius: 32px; }
 .landing .dl-faq { display: grid; grid-template-columns: 1fr 1.4fr; gap: 40px; align-items: start; }
 .landing .dl-faq .h2 { max-width: 8ch; }
 .acc { display: grid; border-top: 1px solid var(--l-line); }
@@ -231,14 +224,13 @@ body > .seo-block { box-sizing: border-box; }
 .landing .l-sec { padding-top: 96px; }
 
 /* cards: hairline frames instead of soft grey slabs */
-.landing .fcard, .landing .l-how-card, .landing .dl-card, .landing .dl-build-in, .landing .l-plain { border-radius: 6px; background: var(--l-card); box-shadow: none; border: 1px solid var(--l-line); }
+.landing .fcard, .landing .l-how-card, .landing .dl-card, .landing .l-plain { border-radius: 6px; background: var(--l-card); box-shadow: none; border: 1px solid var(--l-line); }
 .landing .fcard-in { border-radius: 4px; background: var(--l-page); border: 1px solid var(--l-line); }
 .landing .fcard .code, .landing .fcard .outs li, .landing .flow li { background: var(--l-card); }
 .fcard-n { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 14px; font-size: 11px; letter-spacing: 0.14em; color: var(--l-ink-3); } .fcard-n b { font-weight: 400; color: var(--l-ink-2); }
 .landing .l-how-card .l-wheel { border-radius: 4px; background: var(--l-page); border: 1px solid var(--l-line); }
 .landing .l-how-card .chip { border-radius: 3px; }
 .landing .dl-card[data-you="true"] { box-shadow: none; border-color: var(--l-blue); }
-.landing .dl-term, .landing .dl-menu, .landing .dl-screen { border-radius: 4px; }
 .landing .l-final-panel, .landing .l-hero .l-panel { border-radius: 8px; }
 .landing .tape { border-block: 1px solid var(--l-line); }
 .landing .acc summary i { border-radius: 4px; }
@@ -312,7 +304,7 @@ body > .seo-block { box-sizing: border-box; }
 .l-bleed-blue { background: none; border-block: 1px solid var(--l-line); }
 
 /* pixel display type for every landing and download title, matching the hero heading */
-.landing h1, .landing h2, .landing .h2, .dl-hero h1, .dl-card h2, .dl-build h2, .dl-faq h2 { font-family: var(--font-pixel); font-weight: 500; letter-spacing: 0; line-height: 1.08; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+.landing h1, .landing h2, .landing .h2, .dl-hero h1, .dl-card h2, .dl-faq h2 { font-family: var(--font-pixel); font-weight: 500; letter-spacing: 0; line-height: 1.08; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
 .landing .h2 { font-size: clamp(28px, 3.9vw, 52px); max-width: 18ch; }
 .l-feat-head .h2, .l-tape-head .h2 { font-size: clamp(30px, 4.2vw, 54px); max-width: 16ch; }
 .l-final-in .h2 { font-size: clamp(34px, 5.6vw, 78px); letter-spacing: 0; }
@@ -343,3 +335,9 @@ body > .seo-block { box-sizing: border-box; }
 .dl-steps { display: grid; gap: 10px; max-width: 560px; margin: 20px auto 0; padding: 0 0 0 20px; text-align: left; }
 .dl-steps li { line-height: 1.5; }
 .dl-first > h2, .dl-first > p { margin-left: auto; margin-right: auto; }
+/* The demo sits on a Mac screen: dark bezel, menu bar, the pixel sky as wallpaper. */
+.landing .l-hero .l-panel { margin-top: 48px; padding: 0 60px; border: 10px solid #16150f; border-radius: 26px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--l-ink) 24%, transparent), 0 30px 70px rgb(28 27 25 / 0.22); }
+.mac-bar { position: relative; z-index: 2; display: flex; align-items: center; gap: 18px; height: 32px; margin: 0 -60px; padding: 0 16px; background: rgb(15 21 48 / 0.55); color: #fff; font-size: 13px; }
+.mac-bar b { font-weight: 600; } .mac-bar i { flex: 1; }
+.l-hero .l-panel .l-demo-wrap { margin: 40px 0 52px; } .l-hero .macwin { height: 580px; }
+@media (max-width: 900px) { .landing .l-hero .l-panel { padding: 0 10px; border-width: 6px; border-radius: 22px; margin-top: 36px; } .mac-bar { margin: 0 -10px; gap: 12px; } .mac-bar span:nth-of-type(n+2):not(:last-child) { display: none; } .l-hero .l-panel .l-demo-wrap { margin: 16px 0; } .l-hero .macwin { height: 540px; } }

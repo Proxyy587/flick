@@ -48,7 +48,7 @@ export const LANDINGS_C: LandingCopy[] = [
     title: "Remove Background from Image: Free, No Watermark", desc: "Remove the background from an image free and keep the picture private. No watermark, no sign-up, no upload. Save a transparent PNG in seconds.",
     h1: "Remove the background from an image",
     intro: "Drop your picture and the background disappears. Nothing is uploaded and nothing is added to your image: no watermark, no credits. If an edge is not right, paint over it, then save a see-through PNG.",
-    steps: ["Drop your picture, or press “or browse”.", "Wait while the background is removed. The first time also needs a one-time download, and you see its size.", "If something is missing or left over, press Fix the edges and paint over it.", "Press Download to save the see-through PNG."],
+    steps: ["Drop your picture, or press Choose files.", "Wait while the background is removed. The first time also needs a one-time download, and you see its size.", "If something is missing or left over, press Fix the edges and paint over it.", "Press Download to save the see-through PNG."],
     faq: [["Does it add a watermark?", "No."], ["Is my picture uploaded?", "No. It is processed in your browser."], ["Can I process many pictures?", "Yes, up to 40 at once. Download all saves them as one ZIP."], ["Why is part of my subject missing?", "Press Fix the edges, choose Bring back and paint over the missing part."]],
     related: ["background-remover", "image-compressor", "image-resizer", "image-converter"],
   },
@@ -95,11 +95,11 @@ export const LANDINGS_C: LandingCopy[] = [
   {
     slug: "resume-builder", tool: "resume-builder", primary: true,
     keyword: "resume builder", more: ["free resume builder", "online resume maker", "resume maker free download", "build a resume"],
-    title: "Free Resume Builder: Make a Resume PDF in Minutes", desc: "Make a professional resume free: live preview, three ATS-friendly templates, instant PDF. No sign-up, no watermark, no paywall. Stays on your device.",
+    title: "Free Resume Builder: Make a Resume PDF in Minutes", desc: "Make a professional resume free: live preview, five ATS-friendly templates, instant PDF. No sign-up, no watermark, no paywall. Stays on your device.",
     h1: "Free resume builder",
     intro: "Write your resume on the left and see the finished page on the right. Choose a template and colour, then download a clean PDF. It is free from start to finish: no account, no watermark and no premium tier to unlock the download.",
-    steps: ["Start from the example or a blank page.", "Fill in each section. One achievement per line works best.", "Choose a template, colour and spacing.", "Download your PDF."],
-    faq: [["Is the PDF free to download?", "Yes. There is no paywall and no watermark."], ["Do I need an account?", "No. Your resume is saved in your browser only."], ["Can I edit it later?", "Yes. It is saved automatically, and Save backup gives you a file to reopen on any device."], ["Which templates are included?", "Classic, Modern and Compact: all single column and ATS-friendly."]],
+    steps: ["Type your name and contact details. The example beside the form turns into your own resume.", "Press Next to go through work, education and skills. One achievement per line works best.", "Choose a template, colour and spacing.", "Download your PDF."],
+    faq: [["Is the PDF free to download?", "Yes. There is no paywall and no watermark."], ["Do I need an account?", "No. Your resume is saved in your browser only."], ["Can I edit it later?", "Yes. It is saved automatically, and Save backup gives you a file to reopen on any device."], ["Which templates are included?", "Classic, Modern, Compact, Bold and Minimal. All are a single column, which hiring software reads well."]],
     related: ["resume-builder", "invoice-generator", "pdf-editor", "markdown-to-pdf"],
   },
   {

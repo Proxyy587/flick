@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Reveal } from "./reveal";
-import { FinalCta, OS, SiteFooter, SiteNav, repo, useOs, type Os } from "./marketing";
+import { FinalCta, OS, SiteFooter, SiteNav, useOs, type Os } from "./marketing";
 import { PixelIcon } from "./pixel";
 import { applyTheme } from "@/lib/store";
 import { desktop } from "@/lib/platform";
@@ -21,18 +21,16 @@ const FIRST_OPEN: Record<Os, string[]> = {
   windows: ["Run the downloaded .exe.", "If Windows protected your PC appears, click More info, then Run anyway.", "Finish the installer and open Flick from the Start menu."],
   linux: ["Make the AppImage executable: chmod +x Flick*.AppImage", "Run it. A .deb and .rpm are on the releases page."],
 };
-const BUILD = [`git clone ${repo}.git`, "cd flick", "pnpm install", "pnpm --filter @flick/desktop tauri build"];
 const FAQ = [
-  ["Is it free?", `Yes. ${BRAND.name} is MIT licensed, with no account and no trial timer.`],
+  ["Is it free?", `Yes. ${BRAND.name} is free, at home and at work, with no account and no trial timer.`],
   ["Does it upload my files?", "No. Every tool runs on your device, in the app or in your browser. The app makes no network calls for tools."],
   ["Windows or macOS says it is unrecognised.", "The installers are not code-signed yet. On Windows choose More info, then Run anyway. On a Mac, click Done (not Move to Trash), open System Settings, Privacy & Security, and press Open Anyway. You only do this once."],
   ["What does the desktop app add?", "A global shortcut and a ring of moves on your selection, native file dialogs, right-click entries and batch jobs. The tools themselves are the same."],
 ] as const;
 
 export function DownloadPage() {
-  const os = useOs(), links = useInstallers(), [copied, setCopied] = useState(false);
+  const os = useOs(), links = useInstallers();
   useEffect(() => { if (desktop()) { location.replace("/home/"); return; } applyTheme(); document.documentElement.dataset.ready = "1"; }, []);
-  const copy = async () => { try { await navigator.clipboard.writeText(BUILD.join("\n")); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch { /* clipboard blocked */ } };
   return (
     <div className="landing" id="main">
       <SiteNav current="download" />
@@ -58,13 +56,6 @@ export function DownloadPage() {
             <div className="dl-get">{k === "macos" && <><a className="l-btn l-btn-dark" href={pick(links, k)} rel="noopener"><PixelIcon name="download" size={16} />Apple silicon (.dmg)</a><a className="l-btn l-btn-soft" href={links.macIntel ?? RELEASES_URL} rel="noopener">Intel (.dmg)</a></>}{k === "windows" && <><a className="l-btn l-btn-dark" href={pick(links, k)} rel="noopener"><PixelIcon name="download" size={16} />Installer (.exe)</a></>}{k === "linux" && <a className="l-btn l-btn-dark" href={pick(links, k)} rel="noopener"><PixelIcon name="download" size={16} />AppImage</a>}</div>
             <ul>{c.points.map((p) => <li key={p}>{p}</li>)}</ul>
           </article>); })}
-      </Reveal>
-
-      <Reveal as="section" className="dl-build" id="build">
-        <div className="dl-build-in">
-          <div><h2>for developers: build it yourself.</h2><p>you need Node, pnpm and Rust. the command below builds the desktop app for the machine you run it on.</p>{repo && <p><Link className="ul" href={repo}>source on github</Link></p>}</div>
-          <div className="dl-term"><button type="button" onClick={copy}>{copied ? "copied" : "copy"}</button>{BUILD.map((l) => <div key={l}><b>$ </b>{l}</div>)}</div>
-        </div>
       </Reveal>
 
       <Reveal as="section" className="l-sec" id="adds">

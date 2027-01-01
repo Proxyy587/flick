@@ -1,7 +1,7 @@
 # Flick beta spec
 
 ## One line
-A free, open-source (MIT) toolbox of everyday file, image, PDF, developer and text tools that runs on the web and as a native app on macOS, Windows and Linux. Files are processed on the device.
+A free toolbox of everyday file, image, PDF, developer and text tools that runs on the web and as a native app on macOS, Windows and Linux. Files are processed on the device.
 
 ## Who and what for
 Developers, designers and everyday users who want to drop a file and do one thing to it quickly. Primary action on every screen: **drop a file or type what you need** (⌘K).

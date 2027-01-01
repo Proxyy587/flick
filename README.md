@@ -1,7 +1,7 @@
 # Flick
 
-Free, open-source toolbox: **500+ tools** for PDFs, images, LaTeX, code, text and more. Drop a file, get it done.
-Use it in the browser at **[useflick.site](https://useflick.site)** or as a native app for macOS, Windows and Linux.
+Free toolbox: **500+ tools** for PDFs, images, LaTeX, code, text and more. Drop a file, get it done.
+Use it in the browser at **[useflick.site](https://www.useflick.site)** or as a native app for macOS, Windows and Linux.
 Your files are processed on your device. Nothing is uploaded and there are no accounts.
 
 ## Highlights
@@ -15,7 +15,7 @@ Your files are processed on your device. Nothing is uploaded and there are no ac
 - **⌘K / Ctrl+K** command palette, favorites, recent tools.
 
 ## Get it
-- **Web:** open [useflick.site](https://useflick.site). Nothing to install.
+- **Web:** open [useflick.site](https://www.useflick.site). Nothing to install.
 - **Desktop:** download the installer for your system from the [Releases](https://github.com/Proxyy587/flick/releases) page (macOS `.dmg`, Windows `.exe`, Linux AppImage). The app updates itself. Installers are not code-signed yet, so your system shows a security warning on first launch.
 - **LaTeX on desktop** needs a TeX distribution: [MacTeX/TeX Live](https://tug.org/texlive/), [MiKTeX](https://miktex.org) or [TinyTeX](https://yihui.org/tinytex/).
 
@@ -55,4 +55,4 @@ Issues and pull requests are welcome. See [`CONTRIBUTING.md`](CONTRIBUTING.md) a
 If Flick saves you time, you can [buy me a coffee](https://buymeacoffee.com/proxyy).
 
 ## Licence
-MIT. Third-party licences are in [`docs/THIRD_PARTY.md`](docs/THIRD_PARTY.md). This project was inspired by public products (see [`docs/COMPETITIVE_ANALYSIS.md`](docs/COMPETITIVE_ANALYSIS.md)) but contains none of their code, art or copy.
+[The Flick License](LICENSE.md): free to use, at home and at work. Where the code is published you may read it, but you may not copy, sell, publish or reuse the code, design or artwork. Flick is not open source. Third-party licences are in [`docs/THIRD_PARTY.md`](docs/THIRD_PARTY.md). This project was inspired by public products (see [`docs/COMPETITIVE_ANALYSIS.md`](docs/COMPETITIVE_ANALYSIS.md)) but contains none of their code, art or copy.

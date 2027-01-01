@@ -3,7 +3,7 @@ name = "gizmobit"
 version = "0.2.2"
 description = "Flick desktop app"
 edition = "2021"
-license = "MIT"
+license-file = "../../../LICENSE.md"
 
 [lib]
 name = "gizmobit_lib"

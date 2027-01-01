@@ -41,8 +41,9 @@ export function Field({ label, children, hint, wide, group }: { label: string; c
 export const Text = ({ value, onChange, ...p }: { value: string; onChange: (v: string) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "onChange" | "value">) => <input className="input" value={value} onChange={(e) => onChange(e.target.value)} {...p} />;
 export const Area = ({ value, onChange, rows = 3, ...p }: { value: string; onChange: (v: string) => void; rows?: number } & Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, "onChange" | "value">) => <textarea className="input doc-area" rows={rows} value={value} onChange={(e) => onChange(e.target.value)} {...p} />;
 
-export function Section({ title, hint, children, open = true, actions }: { title: string; hint?: string; children: ReactNode; open?: boolean; actions?: ReactNode }) {
-  return <details className="doc-sec" open={open}><summary><span>{title}</span>{actions}</summary>{hint && <p className="muted doc-hint">{hint}</p>}<div className="doc-sec-body">{children}</div></details>;
+/** `onOpen` hands the open state to the parent, so a form can show one section at a time. */
+export function Section({ title, hint, children, open = true, actions, onOpen }: { title: string; hint?: string; children: ReactNode; open?: boolean; actions?: ReactNode; onOpen?: (open: boolean) => void }) {
+  return <details className="doc-sec" open={open}><summary onClick={onOpen && ((e) => { e.preventDefault(); onOpen(!open); })}><span>{title}</span>{actions}</summary>{hint && <p className="muted doc-hint">{hint}</p>}<div className="doc-sec-body">{children}</div></details>;
 }
 /** One repeatable entry (a job, a school, an invoice line) with move and delete buttons. */
 export function Card({ title, onUp, onDown, onRemove, children }: { title: string; onUp?: () => void; onDown?: () => void; onRemove: () => void; children: ReactNode }) {

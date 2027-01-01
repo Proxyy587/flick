@@ -150,6 +150,6 @@ Pivot done: file-first experience. Landing page `/` (Dusk-style layout, own asse
 ## SEO: one URL per tool, real sitemap dates (2026-12-23, branch seo/one-url-and-lastmod)
 - `/tools/<id>/` 301s to its keyword page (`apps/web/vercel.json`); ten pages now run the dedicated tool. Sitemap dates come from `lastmod.json`.
 - NOT verified: the redirects on Vercel (assumes the project's root directory is `apps/web`). Check with `curl -sI <preview>/tools/pdf-to-jpg/`.
-- Owner: make `useflick.site` the primary domain in Vercel and redirect www to it (today it is the other way round, against every canonical).
+- Done 2027-01-01: www is the one address (`lib/brand.ts`), matching what Vercel serves.
 - Not merged: loan vs EMI calculator, batch vs single image tools. Next: titles and descriptions on the top 20, structured data gaps, speed, IndexNow.
 

@@ -63,8 +63,8 @@ export function MacDemo() {
 
   const place = useCallback((id: string) => {
     const b = body.current?.getBoundingClientRect(), r = refs.current[id]?.getBoundingClientRect(); if (!b || !r) return { x: 0, y: 0, size: 320 };
-    const size = Math.max(250, Math.min(340, b.width - 16, b.height - 16)), h = size / 2 + 6;
-    return { size, x: Math.min(b.width - h, Math.max(h, r.left + r.width / 2 - b.left)), y: Math.min(b.height - h, Math.max(h, r.top + r.height / 2 - b.top)) };
+    const size = Math.max(250, Math.min(430, b.width - 16, b.height - 16)), h = size / 2 + 6;
+    return { size, x: Math.max(h, b.width / 2), y: Math.max(h, b.height / 2) };   // the wheel is as tall as the window, so the middle is where it reads best
   }, []);
   const [pos, setPos] = useState({ x: 0, y: 0 });
   const openWheel = useCallback((id?: string) => {
@@ -106,9 +106,34 @@ export function MacDemo() {
     window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h);
   }, [wheel, spec, active, pick, openWheel]);
 
+  // The window plays one short round by itself once it is in view: the wheel opens on the photo, sweeps, makes it smaller,
+  // then opens on the PDF and rests there. Any touch, key or pointer over it hands the window to the visitor for good.
+  const win = useRef<HTMLDivElement>(null), auto = useRef(true), live = useRef({ openWheel, pick, spec, entries }); live.current = { openWheel, pick, spec, entries };
+  const ready = entries.length > 0;
+  useEffect(() => {
+    const el = win.current; if (!el || !ready || !auto.current) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.reducedMotion === "true") return;
+    let begun = false, gone = false;
+    const stop = () => { auto.current = false; }, wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)), on = () => auto.current && !gone;
+    const sweep = async (to: number, ms: number) => { for (let i = 0; i <= to && on(); i++) { setActive(i); await wait(ms); } };
+    const at = (...ids: string[]) => (live.current.spec?.items ?? []).findIndex((x) => ids.includes(x.id));
+    const play = async () => {
+      await wait(700); if (!on()) return; live.current.openWheel(live.current.entries[0]?.id); await wait(900);
+      const n = live.current.spec?.items.length ?? 0; await sweep(n - 1, 260); if (!on()) return;
+      const size = at("size"); if (size < 0) return; setActive(size); await wait(750); if (!on()) return; live.current.pick(size); await wait(900);
+      const small = at("compress"); if (!on() || small < 0) return; setActive(small); await wait(700); if (!on()) return; live.current.pick(small);
+      do await wait(300); while (busy.current && !gone); await wait(2200); if (!on()) return;
+      const pdf = live.current.entries.find((e) => e.kind === "pdf"); if (!pdf) return; live.current.openWheel(pdf.id); await wait(800);
+      await sweep((live.current.spec?.items.length ?? 1) - 1, 260); if (on()) setActive(0); stop();
+    };
+    const io = new IntersectionObserver(([x]) => { if (x?.isIntersecting && !begun) { begun = true; io.disconnect(); void play(); } }, { threshold: 0.45 });
+    io.observe(el); el.addEventListener("pointermove", stop); el.addEventListener("pointerdown", stop); window.addEventListener("keydown", stop);
+    return () => { gone = true; io.disconnect(); el.removeEventListener("pointermove", stop); el.removeEventListener("pointerdown", stop); window.removeEventListener("keydown", stop); };
+  }, [ready]);
+
   const selected = entries.find((e) => e.id === sel);
   return (
-    <div className="macwin" role="group" aria-label={`Interactive demo: a Finder window running ${BRAND.name}`}>
+    <div className="macwin" ref={win} role="group" aria-label={`Interactive demo: a Finder window running ${BRAND.name}`}>
       <div className="mac-title">
         <span className="lights" aria-hidden="true"><i /><i /><i /></span>
         <span className="mac-nav" aria-hidden="true"><PixelIcon name="chevron" size={14} /></span>

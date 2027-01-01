@@ -111,7 +111,7 @@ export function Home() {
       {!dropped && <>
       {(recent.length > 0 || favs.length > 0) && (
         <section className="home-sec">
-          {recent.length > 0 && <><h2 className="section-label">Recent</h2><ToolList ids={recent.slice(0, 4)} /></>}
+          {recent.length > 0 && <><h2 className="section-label">Recent</h2><ToolList ids={recent.slice(0, 4)} />{recent.length > 4 && <Link href="/recent/" className="faint" style={{ display: "inline-block", marginTop: "var(--s-3)", fontSize: "var(--t-sm)" }}>See all recent tools</Link>}</>}
           {favs.length > 0 && <><h2 className="section-label" style={{ marginTop: "var(--s-5)" }}>Favorites</h2><ToolList ids={favs.slice(0, 4)} /></>}
         </section>
       )}

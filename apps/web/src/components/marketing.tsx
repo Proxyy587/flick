@@ -13,7 +13,6 @@ import { CATEGORIES } from "@flick/core";
 import { CATEGORY_META } from "@/lib/catalog";
 import { pick, useInstallers } from "@/lib/releases";
 
-export const repo = BRAND.repo;
 export const OS = [["macos", "macOS"], ["windows", "Windows"], ["linux", "Linux"]] as const;
 export type Os = (typeof OS)[number][0];
 
@@ -24,8 +23,8 @@ export function useOs(): Os {
 }
 
 /** Primary download button: starts the .dmg / .exe download straight away. The menu picks another platform. */
-export function DownloadSplit({ os, soft }: { os: Os; soft?: boolean }) {
-  const tone = soft ? "l-btn l-btn-soft" : "l-btn l-btn-white";
+export function DownloadSplit({ os }: { os: Os }) {
+  const tone = "l-btn l-btn-white";
   const [menu, setMenu] = useState(false), name = OS.find(([k]) => k === os)![1], links = useInstallers();
   return (
     <div className="l-split">
@@ -73,7 +72,7 @@ export function SiteFooter() {
   return (
     <footer className="l-footer">
       <div className="l-footer-in">
-        <div className="lf-brand"><span className="l-logo"><LogoMark size={24} /><span>{BRAND.lower}</span></span><p>{BRAND.tagline} Free, local and open source.</p>
+        <div className="lf-brand"><span className="l-logo"><LogoMark size={24} /><span>{BRAND.lower}</span></span><p>{BRAND.tagline} Free, and your files stay with you.</p>
           <a className="lf-ph" href="https://www.producthunt.com/products/flick-13?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-flick-16" target="_blank" rel="noopener noreferrer">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img alt="Flick - Flick: Free Image, PDF and Developer Tools | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1345759&theme=neutral&t=1796885572414" />
@@ -81,9 +80,9 @@ export function SiteFooter() {
         </div>
         <div className="lf-col"><h4>product</h4><Link href="/download/">download</Link><Link href="/home/">open on the web</Link><Link href="/tools/">all tools</Link><Link href="/workflows/">workflows</Link></div>
         <div className="lf-col lf-cats"><h4>tools</h4>{cats.map((c) => <Link key={c} href={`/c/${c}/`}>{CATEGORY_META[c].name.toLowerCase()}</Link>)}</div>
-        <div className="lf-col"><h4>project</h4><Link href={repo} target="_blank" rel="noopener noreferrer">star on github</Link><Link href={BRAND.support} target="_blank" rel="noopener noreferrer">buy me a coffee</Link><button type="button" onClick={() => openFeedback()}>send feedback</button><span>MIT licensed</span><Link href="/#privacy">privacy</Link><Link href="/settings/">settings</Link></div>
+        <div className="lf-col"><h4>project</h4><Link href={BRAND.support} target="_blank" rel="noopener noreferrer">buy me a coffee</Link><button type="button" onClick={() => openFeedback()}>send feedback</button><a href="/license.txt">licence</a><Link href="/#privacy">privacy</Link><Link href="/settings/">settings</Link></div>
       </div>
-      <p className="lf-fine">© 2027 Flick. MIT licensed. Files you open are processed on your device and never uploaded. The website counts page views with Umami: no cookies, no file data.</p>
+      <p className="lf-fine">© 2027 Flick. All rights reserved. Files you open are processed on your device and never uploaded. The website counts page views with Umami: no cookies, no file data.</p>
     </footer>
   );
 }

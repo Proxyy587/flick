@@ -254,3 +254,6 @@ body:has(.wheel-layer) .drag-pill, html[data-surface] .drag-pill { display: none
 .page-drop > div { display: grid; justify-items: center; gap: var(--s-3); padding: 40px 56px; border-radius: 28px; border: 2px dashed var(--ink); background: var(--paper); font-size: var(--t-md); }
 .dz-ico.mag, .dropzone .dz-ico { will-change: transform; }
 @media (prefers-reduced-motion: reduce) { .page-drop, .filerow.sortable { animation: none; transition: none; } }
+/* The one thing to press on a page that starts with a file. */
+.app-ui .dz-pick { height: 48px; padding: 0 26px; margin: var(--s-2) 0; font-size: 16px; border-radius: var(--r-pill); }
+.app-ui .compact .dz-pick { height: 36px; padding: 0 16px; margin: 0; font-size: 14px; }

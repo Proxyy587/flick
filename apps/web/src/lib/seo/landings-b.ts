@@ -28,7 +28,7 @@ export const LANDINGS_B: LandingCopy[] = [
     title: "Merge PDF: Combine PDF Files into One Document", desc: "Merge two or more PDFs into a single file, in the order you choose. Free, no sign-up, and nothing is uploaded: it runs on your device.",
     h1: "Merge PDF files into one",
     intro: "Add the PDFs you want to join and download one combined document. Pages stay as they are and follow the order of your files. The merge runs on your device, so contracts and statements are not sent anywhere.",
-    steps: ["Add two or more PDFs: drop them on the page or press “or browse”.", "Put them in order. Drag a file, or use its up and down arrows. They are joined from top to bottom.", "Press Merge PDFs.", "Press Download to save the combined PDF."],
+    steps: ["Add two or more PDFs: drop them on the page or press Choose files.", "Put them in order. Drag a file, or use its up and down arrows. They are joined from top to bottom.", "Press Merge PDFs.", "Press Download to save the combined PDF."],
     faq: [["How many PDFs can I merge?", "Up to 50 in one go."], ["Is there a watermark?", "No watermark is added."], ["Are my files uploaded?", "No. They are merged in your browser or the desktop app."], ["How do I change the page order afterwards?", "Use Reorder PDF Pages on the merged file."]],
     related: ["pdf-merge", "split-pdf", "reorder-pdf-pages", "rotate-pdf"],
   },
